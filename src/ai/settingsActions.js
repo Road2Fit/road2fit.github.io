@@ -104,6 +104,7 @@ export function normalizeExercise(x, state) {
     else { const e = num(x.record.extraKg, 0, 200); const a = num(x.record.assistKg, 0, 150); if (e !== null) o.record = { extraKg: e }; else if (a !== null) o.record = { assistKg: a }; }
   }
   if (has(x, 'maxTestLoad')) { const v = x.maxTestLoad === null ? null : num(x.maxTestLoad, 1, 600); if (v !== undefined && (v !== null || x.maxTestLoad === null)) o.maxTestLoad = v; }
+  if (has(x, 'maxTestReps')) { const v = x.maxTestReps === null ? null : [1, 3, 5].includes(Number(x.maxTestReps)) ? Number(x.maxTestReps) : undefined; if (v !== undefined) o.maxTestReps = v; }
   if (has(x, 'maxTestAssist')) { const v = x.maxTestAssist === null ? null : num(x.maxTestAssist, -150, 150); if (v !== null || x.maxTestAssist === null) o.maxTestAssist = v; }
   return Object.keys(o).length > 1 ? o : null;
 }
@@ -119,6 +120,7 @@ export function applyExercise(state, o, today) {
       let n = { ...q };
       if (o.paused !== undefined) n.paused = o.paused;
       if (has(o, 'maxTestLoad')) { if (o.maxTestLoad === null) delete n.maxTestLoad; else n.maxTestLoad = o.maxTestLoad; }
+      if (has(o, 'maxTestReps')) { delete n.maxTestLoad; if (o.maxTestReps === null) delete n.maxTestReps; else n.maxTestReps = o.maxTestReps; }
       if (has(o, 'maxTestAssist')) { if (o.maxTestAssist === null) delete n.maxTestAssist; else n.maxTestAssist = o.maxTestAssist; }
       return n;
     }),
@@ -131,6 +133,7 @@ export function exerciseLabel(o, state) {
   if (o.paused !== undefined) bits.push(o.paused ? 'en pause' : 'repris');
   if (o.record) bits.push(o.record.kg ? `record ${o.record.kg} kg` : o.record.extraKg !== undefined ? `record lesté +${o.record.extraKg} kg` : `record avec ${o.record.assistKg} kg d’aide`);
   if (has(o, 'maxTestLoad')) bits.push(o.maxTestLoad === null ? 'test de max : charge du coach' : `test de max à ${o.maxTestLoad} kg`);
+  if (has(o, 'maxTestReps')) bits.push(o.maxTestReps === null ? 'test de max : type choisi par le coach' : `test de max en ${o.maxTestReps}RM`);
   if (has(o, 'maxTestAssist')) bits.push(o.maxTestAssist === null ? 'test de max : aide du coach' : o.maxTestAssist > 0 ? `test de max avec ${o.maxTestAssist} kg d’aide` : o.maxTestAssist < 0 ? `test de max lesté +${-o.maxTestAssist} kg` : 'test de max sans aide');
   return `${q.name} : ${bits.join(', ')}`.slice(0, 160);
 }

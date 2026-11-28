@@ -161,20 +161,25 @@ export function referenceExtra(state, q, today) {
  *  - '1rm' : base = max estimé ; essais à 95 %, 100 % puis 102,5 % (record), 3 à 4 min de repos.
  *  - '5rm' : base = charge de 5 reps (max / 1,167, Epley) ; deux essais de 5 reps à 95 % puis 100 %, 3 min de repos.
  */
+// 4.57 (Gabin : « choisir à tout moment 1, 3 ou 5 RM ») : nombre de reps de chaque essai selon le type de test
+export const MAX_TEST_REPS = [1, 3, 5];
+export const repsOfMode = mode => ({ '1rm': 1, '3rm': 3, '5rm': 5, lest: 1, lest3: 3, lest5: 5 }[mode] || 1);
+
 export function maxTestPlan(e, mode) {
   const W = Number(e.load) || 0;
   const q = { catalogId: e.catalogId, name: e.name };
   const step = coachStep(q, W);
   const rnd = x => Math.max(step, coachRound(x, step));
   const legs = isLegArena(e.arena) || isHinge(e);
-  if (mode === '5rm') {
+  const n = repsOfMode(mode);
+  if (n > 1) {
     const a = rnd(W * 0.95);
     const b = Math.max(a + step, rnd(W));
     const c = Math.max(b + step, rnd(W * (legs ? 1.04 : 1.025)));
     return [
-      { reps: 5, load: a, assist: 0, rest: 180, kind: 'max', label: 'Essai 1 : 5 reps propres' },
-      { reps: 5, load: b, assist: 0, rest: 180, kind: 'max', label: 'Essai 2 : 5 reps (ton max de 5 estimé)' },
-      { reps: 5, load: c, assist: 0, rest: 180, kind: 'max', label: 'Essai 3 : 5 reps (record), seulement si l’essai 2 est passé avec de la marge' },
+      { reps: n, load: a, assist: 0, rest: 180, kind: 'max', label: `Essai 1 : ${n} reps propres` },
+      { reps: n, load: b, assist: 0, rest: 180, kind: 'max', label: `Essai 2 : ${n} reps (ton max de ${n} estimé)` },
+      { reps: n, load: c, assist: 0, rest: 180, kind: 'max', label: `Essai 3 : ${n} reps (record), seulement si l’essai 2 est passé avec de la marge` },
     ];
   }
   const a = rnd(W * 0.95);
@@ -190,10 +195,10 @@ const fmt = x => String(Math.round(x * 100) / 100).replace('.', ',');
 
 /** Échauffement propre au test (NSCA) : 5-10 reps légères, 3-5 reps, 2-3 reps, puis 1 rep vers 90 %. Base = item.load. */
 export function maxTestWarmup(item) {
-  if (item.maxMode === 'lest' || item.maxMode === 'lest5') {
+  if (item.maxMode === 'lest' || item.maxMode === 'lest3' || item.maxMode === 'lest5') {
     // lesté : quelques reps au poids du corps, puis le lest monte vers le 1er essai
     const first = item.plan && item.plan[0] ? -Number(item.plan[0].assist) || 0 : 0;
-    const five = item.maxMode === 'lest5';
+    const five = item.maxMode !== 'lest';
     const out = [{ assist: 0, reps: 5, restSec: 90, label: '5 reps au poids du corps' }];
     const half = Math.round((first * 0.5) / 1.25) * 1.25;
     if (half >= 2.5) out.push({ assist: -half, reps: five ? 4 : 3, restSec: 120, label: `${five ? 4 : 3} reps lesté de ${fmt(half)} kg` });
@@ -201,15 +206,16 @@ export function maxTestWarmup(item) {
     if (!five && near > half && near >= 5) out.push({ assist: -near, reps: 1, restSec: 180, label: `1 rep lesté de ${fmt(near)} kg` });
     return out;
   }
-  if (item.maxMode !== '1rm' && item.maxMode !== '5rm') return null; // répétitions ou temps : échauffement habituel
+  if (!['1rm', '3rm', '5rm'].includes(item.maxMode)) return null; // répétitions ou temps : échauffement habituel
   const W = Number(item.load) || 0;
   if (!(W > 0)) return [];
   const step = coachStep({ catalogId: '', name: item.name }, W);
   const bar = /barre|squat|souleve|developpe couche|bench|deadlift/.test(norm(item.name)) ? 20 : step;
-  const five = item.maxMode === '5rm';
-  const plan = five
+  const plan = item.maxMode === '5rm'
     ? [{ pct: 0.5, reps: 8, restSec: 60 }, { pct: 0.7, reps: 5, restSec: 120 }, { pct: 0.85, reps: 3, restSec: 180 }]
-    : [{ pct: 0.5, reps: 8, restSec: 60 }, { pct: 0.7, reps: 4, restSec: 120 }, { pct: 0.8, reps: 2, restSec: 180 }, { pct: 0.9, reps: 1, restSec: 180 }];
+    : item.maxMode === '3rm'
+      ? [{ pct: 0.5, reps: 8, restSec: 60 }, { pct: 0.7, reps: 4, restSec: 120 }, { pct: 0.85, reps: 2, restSec: 180 }]
+      : [{ pct: 0.5, reps: 8, restSec: 60 }, { pct: 0.7, reps: 4, restSec: 120 }, { pct: 0.8, reps: 2, restSec: 180 }, { pct: 0.9, reps: 1, restSec: 180 }];
   const out = [];
   for (const p of plan) {
     const load = Math.max(bar, coachRound(W * p.pct, step));
@@ -245,11 +251,11 @@ export function adaptAfterAttempt(it, d, j, done) {
   return { load: Math.round((base * next / loads[j + 1]) * 100) / 100, next, text: `Essai manqué : le suivant à ${fmt(next)} kg ?`, button: `Baisser à ${fmt(next)} kg` };
 }
 
-const lestPlan = (extra, five, bestBw) => {
+const lestPlan = (extra, n, bestBw) => {
   const r = x => Math.max(1.25, Math.round(x / 1.25) * 1.25);
-  const at = (x, n, label) => ({ reps: n, load: 0, assist: -r(x), rest: 240, kind: 'max', label });
+  const at = (x, k, label) => ({ reps: k, load: 0, assist: -r(x), rest: 240, kind: 'max', label });
   const tail = { reps: Math.max(1, bestBw), load: 0, assist: 0, rest: 180, kind: 'amrap', label: 'Pour finir : le plus de répétitions possible au poids du corps' };
-  if (five) return [at(extra * 0.95, 5, 'Essai 1 : 5 reps lestées propres'), at(extra, 5, 'Essai 2 : 5 reps lestées, seulement si l’essai 1 était propre'), tail];
+  if (n > 1) return [at(extra * 0.95, n, `Essai 1 : ${n} reps lestées propres`), at(extra, n, `Essai 2 : ${n} reps lestées, seulement si l’essai 1 était propre`), tail];
   return [at(extra * 0.95, 1, 'Essai 1 lesté (doit passer)'), at(extra, 1, 'Essai 2 lesté (ton max estimé)'), at(Math.max(extra * 1.05, extra + 2.5), 1, 'Essai 3 lesté (record) : seulement si l’essai 2 est passé avec de la marge'), tail];
 };
 
@@ -265,6 +271,7 @@ export function buildMaxTest(state, targets, today) {
   const byId = Object.fromEntries((state.quests || []).map(q => [q.id, q]));
   const exercises = [];
   const fives = [];
+  const early = []; // 1RM choisi alors que le coach conseillerait d’attendre
   for (const t of targets) {
     const q = byId[t.questId];
     if (!q) continue;
@@ -293,32 +300,36 @@ export function buildMaxTest(state, targets, today) {
     // 4.53.2 (Gabin : « je veux pouvoir changer le poids proposé ») : aide ou lest choisis à la main pour un exercice au
     // poids du corps (q.maxTestAssist : aide > 0, sans aide = 0, lest < 0)
     const userAssist = Number.isFinite(Number(q.maxTestAssist)) && q.maxTestAssist !== null && q.maxTestAssist !== undefined && tk !== 'load' && tk !== 'perf' && tk !== 'time' ? Number(q.maxTestAssist) : null;
+    // 4.57 (Gabin : « pouvoir choisir 1, 3 ou 5 RM ») : q.maxTestReps choisi par la personne, sinon le coach décide
+    // (1 si prêt, 5 sinon) ; un 1RM choisi trop tôt est fait quand même, avec un avertissement (c'est elle qui choisit)
+    const chosenN = MAX_TEST_REPS.includes(Number(q.maxTestReps)) ? Number(q.maxTestReps) : null;
+    const n = chosenN || (r.ok ? 1 : 5);
+    if (chosenN === 1 && !r.ok && !who.forced) early.push(t.name);
     if (tk === 'load') {
-      const E = Number(q.maxTestLoad) > 0 ? Number(q.maxTestLoad) * (r.ok ? 1 : 1 + 5 / 30) : referenceMax(state, q, today);
+      const E = Number(q.maxTestLoad) > 0 ? Number(q.maxTestLoad) * (1 + (n > 1 ? n / 30 : 0)) : referenceMax(state, q, today);
       if (!(E > 0)) continue;
-      const mode = r.ok ? '1rm' : '5rm';
-      if (!r.ok) fives.push(t.name);
-      const load = coachRound(mode === '5rm' ? E / (1 + 5 / 30) : E, coachStep(q, E));
-      const base = { ...t, load: Number(q.maxTestLoad) > 0 ? Number(q.maxTestLoad) : load, restSec: 240, maxMode: mode, maxRef: Math.round(E * 2) / 2, userSet: Number(q.maxTestLoad) > 0 };
+      const mode = `${n}rm`;
+      if (!chosenN && n > 1) fives.push(t.name);
+      const load = coachRound(n > 1 ? E / (1 + n / 30) : E, coachStep(q, E));
+      const base = { ...t, load: Number(q.maxTestLoad) > 0 ? Number(q.maxTestLoad) : load, restSec: 240, maxMode: mode, maxRef: Math.round(E * 2) / 2, userSet: Number(q.maxTestLoad) > 0, maxReps: n, maxChosen: !!chosenN };
       const plan = maxTestPlan(base, mode);
       exercises.push({
         ...base, ...common, plan, sets: plan.length, targetReps: plan.map(p => p.reps),
-        reason: mode === '1rm' ? `Test de 1RM : ton max estimé est ${fmt(base.maxRef)} kg. Échauffement en montée, puis jusqu’à 3 essais à 1 rep.` : 'Test de 5 reps maximum : l’appli en tire ton max estimé (une série de 5 au maximum le prédit très bien, Reynolds 2006).',
-        methodWhy: mode === '1rm' ? 'Protocole NSCA : échauffement progressif, essais à 1 rep, 3 à 4 min de repos.' : `Pas de vrai 1RM pour l’instant : ${READINESS_TEXT[r.why]}.`,
+        reason: n === 1 ? `Test de 1RM : ton max estimé est ${fmt(base.maxRef)} kg. Échauffement en montée, puis jusqu’à 3 essais à 1 rep.` : `Test de ${n} reps maximum (${n}RM) : l’appli en tire ton max estimé (une série de 3 à 5 au maximum le prédit très bien, Reynolds 2006).`,
+        methodWhy: chosenN ? `${n}RM : c’est ton choix.${n === 1 ? ' Protocole NSCA : échauffement progressif, essais à 1 rep, 3 à 4 min de repos.' : ''}` : n === 1 ? 'Protocole NSCA : échauffement progressif, essais à 1 rep, 3 à 4 min de repos.' : `Pas de vrai 1RM pour l’instant : ${READINESS_TEXT[r.why]}.`,
       });
       continue;
     }
     if (tk === 'lest' || (userAssist !== null && userAssist < 0)) {
       const X = userAssist !== null && userAssist < 0 ? -userAssist : referenceExtra(state, q, today);
-      const five = !r.ok;
-      const extra = userAssist !== null && userAssist < 0 ? X : five ? X * 0.85 : X;
+      const extra = userAssist !== null && userAssist < 0 ? X : n === 5 ? X * 0.85 : n === 3 ? X * 0.92 : X;
       if (extra >= 2.5) {
-        if (five) fives.push(t.name);
-        const plan = lestPlan(extra, five, best);
+        if (!chosenN && n > 1) fives.push(t.name);
+        const plan = lestPlan(extra, n, best);
         exercises.push({
-          ...t, ...common, assist: plan[0].assist, restSec: 240, maxMode: five ? 'lest5' : 'lest', maxRef: Math.round(X * 4) / 4, plan, sets: plan.length, targetReps: plan.map(p => p.reps),
-          reason: `Test lesté : lest estimé pour 1 rep ${fmt(Math.round(X * 4) / 4)} kg. Essais lestés, puis une série au maximum au poids du corps. Change le lest avec − / + si besoin.`,
-          methodWhy: five ? `Essais de 5 reps lestées : ${READINESS_TEXT[r.why]}.` : 'Échauffement au poids du corps puis lest qui monte, essais à 1 rep, 4 min de repos.',
+          ...t, ...common, assist: plan[0].assist, restSec: 240, maxMode: n === 1 ? 'lest' : `lest${n}`, maxRef: Math.round(X * 4) / 4, plan, sets: plan.length, targetReps: plan.map(p => p.reps), maxReps: n, maxChosen: !!chosenN,
+          reason: `Test lesté : lest estimé pour 1 rep ${fmt(Math.round(X * 4) / 4)} kg. Essais lestés${n > 1 ? ` de ${n} reps` : ''}, puis une série au maximum au poids du corps. Change le lest avec − / + si besoin.`,
+          methodWhy: chosenN ? `Essais de ${n} rep${n > 1 ? 's' : ''} lestée${n > 1 ? 's' : ''} : c’est ton choix.` : n > 1 ? `Essais de ${n} reps lestées : ${READINESS_TEXT[r.why]}.` : 'Échauffement au poids du corps puis lest qui monte, essais à 1 rep, 4 min de repos.',
         });
         continue;
       }
@@ -337,10 +348,11 @@ export function buildMaxTest(state, targets, today) {
     notes.push('Test de max prévu, mais aucun exercice déjà pratiqué ne s’y prête : fais d’abord quelques séances normales.');
     return { exercises, notes, mode: null };
   }
-  const mode = exercises.some(e => e.maxMode === '1rm' || e.maxMode === 'lest') ? '1rm' : exercises.some(e => e.maxMode === '5rm' || e.maxMode === 'lest5') ? '5rm' : 'reps';
+  const mode = exercises.some(e => e.maxMode === '1rm' || e.maxMode === 'lest') ? '1rm' : exercises.some(e => e.maxMode === '3rm' || e.maxMode === 'lest3') ? '3rm' : exercises.some(e => e.maxMode === '5rm' || e.maxMode === 'lest5') ? '5rm' : 'reps';
+  if (early.length) notes.push(`Vrai test à 1 répétition sur ${early.join(', ')} : c’est ton choix, mais le coach conseillerait plutôt un 3RM ou un 5RM pour l’instant (${READINESS_TEXT[who.ok ? 'sessions' : who.why]}). Échauffe-toi bien et arrête un essai dès que la technique se dégrade.`);
   notes.push(`Test de max : ${exercises.length} exercice${exercises.length > 1 ? 's' : ''} sur des muscles différents, rien d’autre aujourd’hui. Échauffement général 5 à 10 min, puis l’échauffement de chaque exercice. Retire ou ajoute des exercices si tu veux : c’est toi qui règles.`);
   if (who.forced) notes.push('Vrai test à 1 répétition : c’est ton choix. Au début, le geste est encore fragile et un 1RM n’apporte rien de plus qu’un test de 5 reps : échauffe-toi bien, un pareur ou des barres de sécurité, et arrête un essai dès que la technique se dégrade.');
-  if (!who.ok && exercises.some(e => ['5rm', 'lest5'].includes(e.maxMode))) notes.push(`Pas de vrai test à 1 répétition pour l’instant : ${READINESS_TEXT[who.why]}. Le coach fait des tests de 5 reps maximum, plus sûrs, d’où il tire ton max. Tester tôt n’apporte rien : tu progresses déjà à chaque séance (Mattocks 2017).`);
+  if (!who.ok && fives.length) notes.push(`Pas de vrai test à 1 répétition pour l’instant : ${READINESS_TEXT[who.why]}. Le coach fait des tests de 5 reps maximum, plus sûrs, d’où il tire ton max. Tester tôt n’apporte rien : tu progresses déjà à chaque séance (Mattocks 2017).`);
   else if (fives.length) notes.push(`Test de 5 reps sur ${fives.join(', ')} : le geste n’est pas encore assez rodé pour un 1RM.`);
   notes.push('Sécurité : barres de sécurité ou pareur au squat et au développé couché ; un essai s’arrête dès que la technique se dégrade ; pas de test si tu as mal, si tu es malade ou très fatigué. Repos complet entre les essais (3 à 4 min).');
   return { exercises, notes, mode };

@@ -7,7 +7,7 @@ afterEach(() => { while (open.length) open.pop().close(); });
 const q = (h, id) => h.doc.querySelector(`[data-testid="${id}"]`);
 const qa = (h, id) => [...h.doc.querySelectorAll(`[data-testid="${id}"]`)];
 const saved = h => JSON.parse(h.w.localStorage.getItem('rondoudou_save_v1'));
-const MAX = /test de (5 reps max|1RM)|max de répétitions|tenue au maximum|test lesté/;
+const MAX = /test de (1|3|5)RM|max de répétitions|tenue au maximum|test lesté/;
 
 describe('façon de travailler d’un seul exercice', () => {
   it('séance perso normale, sauf un test de max sur un exercice : testé en premier, le reste ne change pas', async () => {

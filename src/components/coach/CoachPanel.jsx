@@ -360,6 +360,8 @@ export function CoachPanel({
     quests: prev.quests.map(q => {
       if (q.id !== e.questId) return q;
       if (dir === 'reset') { const { maxTestLoad, maxTestAssist, ...rest } = q; return rest; }
+      // 4.57 : 1, 3 ou 5 RM (null = le coach choisit) ; la charge réglée à la main valait pour l'ancien type : oubliée
+      if (dir && typeof dir === 'object' && 'reps' in dir) { const { maxTestLoad, maxTestReps, ...rest } = q; return dir.reps ? { ...rest, maxTestReps: dir.reps } : rest; }
       if (e.kind === 'load') { const step = coachStep(q, e.load || 20); return { ...q, maxTestLoad: Math.max(step, Math.round(((Number(e.load) || 0) + dir * step) * 100) / 100) }; }
       if (dir && typeof dir === 'object' && Number.isFinite(dir.assist)) return { ...q, maxTestAssist: Math.round(dir.assist * 100) / 100 };
       return q;
