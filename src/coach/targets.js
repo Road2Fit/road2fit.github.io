@@ -1,4 +1,5 @@
 import { profileFor } from './profiles';
+import { isUnilateral } from '../lib/unilateral';
 import { repSchemeOf } from './repScheme';
 import { restFor } from './rest';
 import { assistChangeText, assistText, nextAssistDown } from '../lib/assist';
@@ -185,7 +186,7 @@ export function computeExerciseTarget(q, opts = {}) {
   }
 
   return {
-    questId: q.id, catalogId: q.catalogId, name: q.name, icon: q.icon, arena, kind, compound,
+    questId: q.id, catalogId: q.catalogId, name: q.name, icon: q.icon, arena, kind, compound, uni: isUnilateral(q),
     // repos calculé pour CET exercice et cette charge (coach/rest.js) ; profil endurance : repos courts voulus (≤ 90 s, ACSM 2009)
     restSec: restOf(q, arena, reps, T, compound, pr ? opts.profile : null), sets, targetReps: reps, goalReps: pr ? pr.hi : R,
     profile: pr ? opts.profile : null, scheme: scheme ? scheme.id : null, repRange: pr ? [pr.lo, pr.hi] : null,

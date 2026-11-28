@@ -91,6 +91,7 @@ add('fp_preacher_bar', 'Curl pupitre barre', curl({ tool: 'preacher' }));
 add('fp_preacher_machine', 'Curl pupitre machine', curl({ tool: 'preacherMachine' }));
 add('fp_biceps_machine', 'Biceps machine', curl({ tool: 'machine' }));
 add('fp_wrist_curl', 'Curl poignets', wristCurl());
+add('fp_wrist_curl_db', 'Curl poignets haltère', wristCurl({ tool: 'db' }));
 add('fp_pushdown', 'Pushdown corde', pushdown({}));
 add('fp_pushdown_bar', 'Pushdown barre', pushdown({ rope: false }));
 add('fp_skull', 'Barre au front', skullCrusher());

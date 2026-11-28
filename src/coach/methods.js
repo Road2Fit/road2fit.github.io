@@ -6,6 +6,7 @@
 import { pctForReps } from './profiles';
 import { coachRound, coachStep } from './settings';
 import { holdPoint, negativesFit } from './contraction';
+import { isUnilateral } from '../lib/unilateral';
 
 const r1 = x => Math.round(x * 10) / 10;
 
@@ -288,9 +289,8 @@ export function setWorkSec(reps, { plyo = false, timed = false, uni = false } = 
   if (timed) return 10 + r;
   return plyo ? 10 + 2 * r : 15 + 3 * r;
 }
-// exercices faits un côté après l'autre (répétitions comptées par côté)
-const UNI = /bulgare|une jambe|un bras|unilat|pistol|archer|concentr|single.?leg|split squat/i;
-const kindOf = e => ({ plyo: /^ply_/.test(String((e && e.catalogId) || '')), timed: !!(e && e.timed), uni: UNI.test(String((e && e.name) || '')) });
+// exercices faits un côté après l'autre (répétitions comptées par côté) : lib/unilateral.js (4.58)
+const kindOf = e => ({ plyo: /^ply_/.test(String((e && e.catalogId) || '')), timed: !!(e && e.timed), uni: isUnilateral(e) });
 
 /** Durée estimée (minutes) d'un plan série par série (forme de séries). `e` = l'exercice (sauts, tenue). */
 export const planMinutes = (plan, e = null) => {

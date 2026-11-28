@@ -131,6 +131,7 @@ const NEW_STRENGTH_ROWS = [
   ['fp_dip_machine','Dips Machine Assise','Épaules & Bras','Machine guidée','kg',30,70,3,10,'💎'],
   ['fp_bench_dips','Dips sur Banc','Épaules & Bras','Poids du corps','reps',8,20,3,15,'💎'],
   ['fp_wrist_curl','Curl Poignets (Avant-Bras)','Épaules & Bras','Barre','kg',10,30,3,15,'✊'],
+  ['fp_wrist_curl_db','Curl Poignets Haltère (une main puis l’autre)','Épaules & Bras','Haltères','kg',4,14,3,15,'✊'], // 4.58 : une main puis l'autre à chaque série
   // ABDOMINAUX
   ['fp_ab_machine','Crunch Machine (Abdominal Crunch)','Abdominaux','Machine guidée','kg',20,60,3,15,'🍫'],
   ['fp_captain_knee','Relevé de Genoux Chaise Romaine','Abdominaux','Poids du corps','reps',8,15,3,12,'🦿'],

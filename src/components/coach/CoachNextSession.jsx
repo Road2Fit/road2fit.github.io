@@ -17,6 +17,7 @@ import { CustomSetsEditor } from './CustomSetsEditor';
 import { HomeOnceToggle } from './CoachPlace';
 import { DayThemePicker } from './DayTheme';
 import { EX_STYLE_IDS, exStylesOf, styleInfo } from '../../coach/contraction';
+import { isUnilateral, sideWord } from '../../lib/unilateral';
 import { sportInfo } from '../../data/sports';
 import { hasArena } from '../../data/muscles';
 
@@ -259,6 +260,14 @@ export function CoachNextSession({
                               {METHOD_IDS.filter(id => methodFits(id, e)).map(id => <option key={id} value={id}>{METHODS[id].label}</option>)}
                             </select>
                             {q.coachMethod === 'custom' && customFor !== e.questId && <button type="button" onClick={() => setCustomFor(e.questId)} className="px-2 py-1 rounded-lg bg-violet-900/60 border border-violet-500/50 text-violet-100" data-testid="custom-edit">Modifier mes séries</button>}
+                          </label>
+                        )}
+                        {/* 4.58 : un côté puis l'autre (curl poignets avec un haltère…) : gardé pour les séances suivantes */}
+                        {setGameState && !e.timed && !/^ply_/.test(String(e.catalogId || '')) && (
+                          <label className="flex items-center gap-2 text-xs font-bold text-slate-300">
+                            <input type="checkbox" checked={isUnilateral(q)} data-testid="ex-uni"
+                              onChange={ev => { const on = ev.target.checked; setGameState(prev => ({ ...prev, quests: prev.quests.map(x => (x.id === e.questId ? { ...x, unilateral: on } : x)) })); }} />
+                            Un côté puis l’autre à chaque série <span className="font-normal text-slate-500">({sideWord(q)} gauche, puis {sideWord(q)} droit{sideWord(q) === 'côté' ? '' : 'e'})</span>
                           </label>
                         )}
                         {customFor === e.questId && setCustom && (

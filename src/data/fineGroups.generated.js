@@ -138,6 +138,7 @@ export const FINE_BY_CATALOG_ID = {
   "fp_wall_sit": "Quadriceps",
   "fp_woodchop": "Obliques",
   "fp_wrist_curl": "Avant-bras",
+  "fp_wrist_curl_db": "Avant-bras",
   "hanging_leg_raises": "Abdominaux",
   "home_incline_pushups": "Pectoraux",
   "home_lunge": "Quadriceps",

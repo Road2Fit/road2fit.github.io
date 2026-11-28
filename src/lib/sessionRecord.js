@@ -13,7 +13,7 @@ import { fmtLoads, isMixed } from './setLoads';
 //   guidedLabel : « A », « B »… pour la note automatique d'une séance guidée
 // résultat : { quest, entry, xp, unlocked[], banner: {title, subtitle, badge}, bossDefeated }
 export function applyStrengthSession(q, input) {
-  const { date, setDetails, loads = null, assists = null, rpe, rpeSet, calories, note = '', guidedLabel, method = null, kinds = null, perf = null } = input;
+  const { date, setDetails, loads = null, assists = null, rpe, rpeSet, calories, note = '', guidedLabel, method = null, kinds = null, perf = null, sides = null } = input;
   const perfCm = Number(perf) > 0 && Number(perf) <= 1000 ? Math.round(Number(perf) * 10) / 10 : 0; // saut : hauteur ou distance en cm (4.52)
   const isKg = q.unit === 'kg';
   const goalSets = Math.max(1, Number(q.goalSets) || 3);
@@ -75,6 +75,8 @@ export function applyStrengthSession(q, input) {
         ? `Séries : ${formatSetsBreakdown(setDetails)} reps (${assistTxt}) • ${validatedNow}/${goalSets} séries validées`
         : `${loadTxt} • Séries : ${formatSetsBreakdown(setDetails)} reps (${validatedNow}/${goalSets} validées)`;
 
+  // 4.58 : un côté puis l'autre : détail gauche / droite dans la note
+  const sideTxt = Array.isArray(sides) && sides.length === setDetails.length ? ` • gauche / droite : ${sides.map(s => `${s[0]}/${s[1]}`).join(' - ')}` : '';
   const entry = {
     id: `h_${Date.now()}_${q.id}`,
     date,
@@ -92,11 +94,13 @@ export function applyStrengthSession(q, input) {
     ...(Array.isArray(kinds) && kinds.length === setDetails.length && kinds.some(k => k && k !== 'work') ? { setKinds: kinds } : {}),
     ...(assistList && isMixed(assistList) ? { setAssists: assistList } : {}),
     ...(perfCm ? { perfCm } : {}),
+    // 4.58 : un côté puis l'autre : [gauche, droite] de chaque série (setDetails = le côté le plus faible)
+    ...(Array.isArray(sides) && sides.length === setDetails.length ? { sideReps: sides } : {}),
     rpe,
     ...(rpeSet !== undefined ? { rpeSet: !!rpeSet } : {}), // ressenti vraiment donné (sinon 7 par défaut) : seul un vrai ressenti compte pour le max
     calories,
     goalBeaten: ev.isBossDefeated,
-    note: note || (perfCm ? `${defaultNote} • ${perfCm} cm` : defaultNote),
+    note: note || `${perfCm ? `${defaultNote} • ${perfCm} cm` : defaultNote}${sideTxt}`,
   };
   const quest = { ...candidate, history: [...(q.history || []), entry] };
   return { quest, entry, xp, unlocked, banner, bossDefeated: ev.isBossDefeated };

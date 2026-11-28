@@ -24,6 +24,7 @@ import { PainPicker } from './coach/CoachPains';
 import { clearClip } from '../form/clip';
 import { applyChinCal, chinCalToPassAll } from '../form/analyze';
 import { setChinCal } from '../form/calibration';
+import { isUnilateral, sideLabel, sideWord } from '../lib/unilateral';
 
 const MiniMovement = safeLazy(() => import('./MiniMovement'));
 // analyse vidéo d'une série (4.19) : chargée à la demande (préchargée dès l'ouverture de la séance, 4.34). Si elle ne
@@ -147,6 +148,9 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
   const warmIdx = warmRows.findIndex((_, k) => !(d.wdone && d.wdone[k]));
   const inWarm = !!(d && warmRows.length && warmIdx >= 0 && !d.wskip && !anyWorkDone);
   const j = d ? d.done.findIndex(x => !x) : -1; // série en cours
+  // 4.58 : exercice fait un côté puis l'autre (réglable pendant la séance : d.uni) ; firstSide = 1er côté déjà fait
+  const uniOn = !!(it && d && !perfOf(it) && (d.uni !== undefined ? d.uni : isUnilateral(it)));
+  const firstSide = uniOn && d.side1 && d.side1.j === j ? d.side1 : null;
   // repos fini pendant la deuxième analyse : l'écran de repos reste (holdRest) jusqu'à « Série suivante »
   const rest = g.rest && (g.rest.endAt > now || pass2Busy || holdRest) ? g.rest : null;
   if (pass2Busy && g.rest && g.rest.endAt <= now && !holdRest) setHoldRest(true);
@@ -189,7 +193,22 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
 
   const doneSet = (repsOverride, form = null, aiCtx = null) => {
     if (!it || j < 0) return;
-    const reps = repsOverride !== undefined ? d.reps.map((r, k) => (k === j ? repsOverride : r)) : d.reps;
+    // 4.58 : un côté puis l'autre : le 1er côté est noté, on enchaîne sur l'autre côté (pas de repos entre les deux)
+    if (uniOn && !firstSide) {
+      const first = Math.max(0, Number(repsOverride !== undefined ? repsOverride : d.reps[j]) || 0);
+      setSw(null);
+      patch(it.questId, { side1: { j, reps: first } });
+      return;
+    }
+    let reps = repsOverride !== undefined ? d.reps.map((r, k) => (k === j ? repsOverride : r)) : d.reps;
+    // la série compte pour le côté le plus faible (progression prudente) ; les deux côtés sont gardés
+    let sides = d.sides;
+    if (uniOn && firstSide) {
+      const L = firstSide.reps;
+      const R = Math.max(0, Number(reps[j]) || 0);
+      reps = reps.map((r, k) => (k === j ? Math.min(L, R) : r));
+      sides = { ...(d.sides || {}), [j]: [L, R] };
+    }
     // analyse vidéo de CETTE série (affichée pendant le repos) ; série faite sans caméra : l'ancienne analyse disparaît
     const fx = form ? { formLast: { result: form, questId: it.questId, j, noted: Number(reps[j]) || 0, at: Date.now(), ai: aiForm && form.ok ? { idle: true } : null, aiCtx }, formAuto: it.questId } : { formLast: null };
     if (!form) clearClip(); // vidéo de la série précédente non gardée : effacée
@@ -208,7 +227,7 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
     }
     if (pr) { playGameSound('xp', soundEnabled); try { navigator.vibrate && navigator.vibrate([60, 40, 60]); } catch (e) {} }
     const prX = pr ? { pr: { questId: it.questId, text: pr } } : {};
-    const data = { ...g.data, [it.questId]: { ...d, reps, done, best } };
+    const data = { ...g.data, [it.questId]: { ...d, reps, done, best, sides, side1: null } };
     setSw(null);
     // séance finie : résumé
     if (items.every(x => (data[x.questId].done || []).every(Boolean))) {
@@ -658,6 +677,17 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
                 {it.superset && <span className="px-2 py-0.5 rounded-full bg-sky-900/60 border border-sky-500/50 text-xs font-bold text-sky-200">Superset avec {(items[partnerIdx] || {}).name}</span>}
                 <span className="text-xs text-slate-500">repos {restText(restAfter(j))}</span>
               </div>
+              {/* 4.58 : un côté puis l'autre à chaque série */}
+              {uniOn && (
+                <p className="mt-2 text-lg font-black text-amber-200" data-testid="set-side">
+                  {sideLabel(it, firstSide ? 'R' : 'L')} <span className="text-sm text-slate-400">({firstSide ? 2 : 1}/2)</span>
+                  {firstSide && <span className="block text-xs font-bold text-slate-400">{sideLabel(it, 'L')} : {firstSide.reps} {it.timed ? 's' : 'reps'}, enchaîne avec l’autre côté</span>}
+                </p>
+              )}
+              {!perfOf(it) && !sw && !firstSide && (
+                <button type="button" onClick={() => patch(it.questId, { uni: !uniOn, side1: null })} aria-pressed={uniOn} data-testid="set-uni-toggle"
+                  className="mt-1 text-xs font-bold text-slate-400 underline underline-offset-2">{uniOn ? 'Les deux côtés en même temps' : `Une ${sideWord(it) === 'jambe' ? 'jambe' : sideWord(it) === 'côté' ? 'côté' : 'main'} puis l’autre`}</button>
+              )}
             </div>
             <div className="flex-1 flex flex-col justify-center gap-3">
               {it.timed && sw ? (
@@ -712,7 +742,7 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
                 </div>
               )
             ) : (
-              <button type="button" onClick={() => doneSet()} className={big} data-hero data-key data-testid="set-done">Série faite</button>
+              <button type="button" onClick={() => doneSet()} className={big} data-hero data-key data-testid="set-done">{uniOn && !firstSide ? `${sideLabel(it, 'L')} : ${sideWord(it) === 'côté' ? 'fait' : 'faite'}` : 'Série faite'}</button>
             )}
           </div>
         )}
