@@ -12,6 +12,7 @@ import { warmupSets } from '../coach/warmup';
 import { formatDayFr, getTodayISODate, toLocalISODate } from '../lib/dates';
 import { isTimedQuest } from '../lib/quests';
 import { applyStrengthSession } from '../lib/sessionRecord';
+import { isUnilateral } from '../lib/unilateral';
 import { endSessionStatus, pushSessionStatus } from '../lib/sessionNotify';
 import { perfOf } from '../data/perfMeasure';
 import { assistsOf, loadsOf, weightedMean } from '../lib/setLoads';
@@ -186,12 +187,15 @@ export function useGuidedSession({
       const idx = g.items.indexOf(it);
       const warmDone = warmupSets(it, g.items.slice(0, Math.max(0, idx)), dd.load, dd.assist).filter((_, k) => dd.wdone && dd.wdone[k]);
       const warmKcal = warmupCalories({ unit: q.unit, timed: isTimedQuest(q), userWeightKg: gameState.userWeightKg }, warmDone);
+      // 4.58 : un côté puis l'autre : chaque côté a ses répétitions (calories des deux côtés ; le détail est gardé)
+      const uni = dd.uni !== undefined ? !!dd.uni : isUnilateral(it);
+      const sideReps = uni ? dd.reps.map((r, i) => (dd.sides && dd.sides[i] ? dd.sides[i] : [Number(r) || 0, Number(r) || 0])).filter((_, i) => dd.done[i]) : null;
       const calories = warmKcal + calculateStrengthCalories({
         unit: q.unit,
         timed: isTimedQuest(q),
         weightKg: isKg ? avgLoad : 0,
         assistanceKg: avgAssist,
-        setDetails,
+        setDetails: sideReps ? sideReps.map(s => s[0] + s[1]) : setDetails,
         rpe: exerciseRpe,
         userWeightKg: gameState.userWeightKg
       });
@@ -215,11 +219,13 @@ export function useGuidedSession({
         method: it.method && it.method !== 'straight' ? it.method : null,
         kinds: Array.isArray(dd.kinds) ? dd.reps.map((_, i) => dd.kinds[i] || 'work').filter((_, i) => dd.done[i]) : null,
         perf: perfDone || null,
+        sides: sideReps,
       });
       xpEarned += r.xp;
       r.unlocked.forEach(u => newUnlocked.add(u));
       if (r.bossDefeated && !bossQuest) bossQuest = r.quest;
-      return r.quest;
+      // choix fait pendant la séance (« Une main puis l'autre ») : gardé pour les séances suivantes
+      return dd.uni !== undefined ? { ...r.quest, unilateral: !!dd.uni } : r.quest;
     });
     if (doneEx === 0) {
       setGuided(null); setGuidedOpen(false);

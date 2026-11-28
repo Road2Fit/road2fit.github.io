@@ -1204,7 +1204,7 @@ export const INFO_FAMILY = {
   fp_lateral_db: 'lateralRaise', fp_lateral_machine: 'lateralRaise', fp_lateral_cable: 'lateralRaise', fp_front_raise: 'frontRaise', fp_rear_fly_db: 'rearFly', fp_reverse_pec_deck: 'reversePecDeck',
   fp_face_pull: 'facePull', fp_upright_row: 'uprightRow', fp_ext_rotation: 'extRotation',
   barbell_curl: 'curl', fp_db_curl: 'curl', fp_hammer_curl: 'curlHammer', fp_cable_curl: 'curl', fp_incline_curl: 'curlIncline', fp_concentration_curl: 'curlConcentration',
-  fp_preacher_bar: 'curlPreacher', fp_preacher_machine: 'curlMachine', fp_biceps_machine: 'curlMachine', fp_wrist_curl: 'wristCurl',
+  fp_preacher_bar: 'curlPreacher', fp_preacher_machine: 'curlMachine', fp_biceps_machine: 'curlMachine', fp_wrist_curl: 'wristCurl', fp_wrist_curl_db: 'wristCurl',
   fp_pushdown: 'pushdown', fp_pushdown_bar: 'pushdown', fp_skull: 'skull', fp_overhead_ext_db: 'overheadExt', fp_overhead_ext_cable: 'overheadExt', fp_kickback: 'kickback', fp_triceps_machine: 'tricepsMachine',
   squat: 'squat', fp_front_squat: 'squatFront', fp_smith_squat: 'squatSmith', fp_goblet: 'goblet', fp_bulgarian: 'bulgarian', fp_hack_squat: 'hackSquat', fp_wall_sit: 'wallSit',
   home_lunge: 'lungeBody', home_squat: 'squatBody', home_incline_pushups: 'pushUpIncline',

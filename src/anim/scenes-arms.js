@@ -60,7 +60,8 @@ export function curl({ tool = 'barbell' }) {
 }
 
 // ---------------- Curl des poignets ----------------
-export function wristCurl() {
+// 4.58 : tool 'db' = un haltère (une main puis l'autre)
+export function wristCurl({ tool = 'barbell' } = {}) {
   const hip = [140, 140];
   const torso = -38;
   const c = { torso, foot: [190, ANKLE_Y], footBend: -1 };
@@ -68,7 +69,7 @@ export function wristCurl() {
     keys: [P(hip, torso, { ...c, arm: [80, 6], flex: 40 }), P(hip, torso, { ...c, arm: [80, 6], flex: -50 })],
     trace: 'fist', loop: 'pingpong',
     equip: [pad([112, 152], [160, 152], 9), line([120, 157], [120, G], 3), line([152, 157], [152, G], 3)],
-    follow: [plate('fist', 8)],
+    follow: [tool === 'db' ? db('fist', 8) : plate('fist', 8)],
   };
 }
 

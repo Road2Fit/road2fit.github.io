@@ -2,6 +2,16 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.58',
+    date: '2026-11-28',
+    title: 'Un côté puis l’autre',
+    items: [
+      'Nouvel exercice : curl poignets avec un haltère, une main puis l’autre.',
+      'Séance guidée : pour un exercice fait un côté après l’autre, chaque série se fait main gauche, puis main droite, sans repos entre les deux. Tu notes les répétitions de chaque côté ; la série compte pour le côté le plus faible, et le journal garde le détail.',
+      'Pour n’importe quel exercice : « Une main puis l’autre » pendant la séance, ou la case « Un côté puis l’autre » dans le crayon de l’exercice. Ton choix est gardé pour les séances suivantes, et le coach intelligent peut le régler.',
+    ],
+  },
+  {
     version: '4.57',
     date: '2026-11-28',
     title: 'Test de max : 1RM, 3RM ou 5RM au choix',

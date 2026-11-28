@@ -425,6 +425,7 @@ const VOICE_ALIASES_EXTRA = {
   fp_dip_machine: ['dips machine', 'dip machine', 'dips assis machine'],
   fp_bench_dips: ['dips banc', 'dips sur banc', 'bench dips'],
   fp_wrist_curl: ['curl poignets', 'curl poignet', 'avant bras', 'wrist curl'],
+  fp_wrist_curl_db: ['curl poignet haltère', 'curl poignets haltère', 'curl poignet une main', 'wrist curl haltère', 'dumbbell wrist curl'],
 
   hs_oblique_crunch: ['oblique crunch', 'hammer strength obliques', 'machine obliques', 'obliques machine', 'abdominal oblique', 'obliques', 'rotation buste'],
   tg_total_abdominal: ['total abdominal', 'technogym abdos', 'machine abdos technogym', 'abdos transverse', 'transverse'],
