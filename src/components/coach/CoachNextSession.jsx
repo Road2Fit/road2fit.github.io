@@ -226,8 +226,21 @@ export function CoachNextSession({
                         )}
                         {/* Tu décides : charge (ou aide), répétitions, séries */}
                         {/* 4.53.2 (Gabin : « on devrait toujours pouvoir modifier ») : test de max : charge, aide ou lest du test */}
-                        {e.method === 'max_test' && adjustMaxTest && e.kind === 'load' && stepper(e.maxMode === '5rm' ? 'Charge (5 reps)' : 'Charge (1 rep)', `${coachFmt(e.load)} kg`, () => adjustMaxTest(e, -1), () => adjustMaxTest(e, 1), 'adj-max-load')}
-                        {e.method === 'max_test' && adjustMaxTest && e.kind !== 'load' && ['reps', 'lest', 'lest5'].includes(e.maxMode) && (() => {
+                        {/* 4.57 (Gabin : « choisir à tout moment 1, 3 ou 5 RM ») : test en charge ou lesté */}
+                        {e.method === 'max_test' && adjustMaxTest && e.maxReps && (
+                          <div className="space-y-1" data-testid="max-rm">
+                            <p className="text-xs font-bold text-slate-400">Type de test</p>
+                            <div className="flex flex-wrap gap-1.5">
+                              {[[null, 'Le coach choisit'], [1, '1RM'], [3, '3RM'], [5, '5RM']].map(([v, label]) => {
+                                const on = v ? e.maxChosen && e.maxReps === v : !e.maxChosen;
+                                return <button key={label} type="button" onClick={() => adjustMaxTest(e, { reps: v })} aria-pressed={on} data-testid={`max-rm-${v || 'auto'}`}
+                                  className={`tap-free px-2.5 py-1.5 rounded-lg text-xs font-black border ${on ? 'bg-pink-600 border-pink-400 text-white' : 'bg-slate-900 border-slate-700 text-slate-300'}`}>{label}{!v && !e.maxChosen ? ` (${e.maxReps}RM)` : ''}</button>;
+                              })}
+                            </div>
+                          </div>
+                        )}
+                        {e.method === 'max_test' && adjustMaxTest && e.kind === 'load' && stepper(`Charge (${e.maxReps || 1} rep${(e.maxReps || 1) > 1 ? 's' : ''})`, `${coachFmt(e.load)} kg`, () => adjustMaxTest(e, -1), () => adjustMaxTest(e, 1), 'adj-max-load')}
+                        {e.method === 'max_test' && adjustMaxTest && e.kind !== 'load' && ['reps', 'lest', 'lest3', 'lest5'].includes(e.maxMode) && (() => {
                           const a = e.maxMode === 'reps' ? Number(e.assist) || 0 : Number(e.plan && e.plan[1] ? e.plan[1].assist : e.assist) || 0;
                           return stepper(a > 0 ? 'Aide' : a < 0 ? 'Lest' : 'Sans aide', a > 0 ? `${coachFmt(a)} kg` : a < 0 ? `+${coachFmt(-a)} kg` : '0 kg', () => adjustMaxTest(e, { assist: a > 0 ? a - 2.5 : a + 2.5 }), () => adjustMaxTest(e, { assist: a > 0 ? a + 2.5 : a - 2.5 }), 'adj-max-assist');
                         })()}

@@ -187,3 +187,26 @@ describe('4.53.3 : jambes au test de max', () => {
     expect(s1.notes.join(' ')).toMatch(/tu as choisi de les tester/);
   });
 });
+
+describe('4.57 : 1RM, 3RM ou 5RM au choix', () => {
+  it('développé couché : 3RM choisi → essais de 3 reps, charge entre le 1RM et le 5RM ; 1RM choisi par un débutant → fait, avec avertissement', () => {
+    const b = quest('bench_press', 80, 10);
+    const run = (q, st) => buildMaxTest({ ...st, quests: [q] }, [computeExerciseTarget(q, { today })], today);
+    const adv = mk('advanced');
+    const one = run(b, adv).exercises[0];
+    const three = run({ ...b, maxTestReps: 3 }, adv).exercises[0];
+    const five = run({ ...b, maxTestReps: 5 }, adv).exercises[0];
+    expect(one.maxMode).toBe('1rm');
+    expect(three.maxMode).toBe('3rm');
+    expect(three.plan.every(p => p.reps === 3)).toBe(true);
+    expect(three.plan[1].load).toBeLessThan(one.plan[1].load);
+    expect(three.plan[1].load).toBeGreaterThan(five.plan[1].load);
+    expect(five.maxMode).toBe('5rm');
+    expect(maxTestWarmup(three).length).toBeGreaterThan(1);
+    const beg = mk('beginner', 6);
+    const forced = run({ ...quest('bench_press', 80, 6), maxTestReps: 1 }, beg);
+    expect(forced.exercises[0].maxMode).toBe('1rm');
+    expect(forced.notes.join(' ')).toMatch(/c’est ton choix/);
+    expect(run(quest('bench_press', 80, 6), beg).exercises[0].maxMode).toBe('5rm');
+  });
+});

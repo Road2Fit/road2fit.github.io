@@ -2,6 +2,16 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.57',
+    date: '2026-11-28',
+    title: 'Test de max : 1RM, 3RM ou 5RM au choix',
+    items: [
+      'Pour chaque exercice testé (en charge ou lesté), le crayon propose « Type de test » : 1RM, 3RM ou 5RM, ou « Le coach choisit ». Ton choix reste pour tes tests suivants.',
+      'Les essais, la charge proposée et l’échauffement s’adaptent : en 3RM, trois essais de 3 reps, entre la charge d’un 1RM et celle d’un 5RM.',
+      'Un 1RM choisi alors que le coach conseillerait d’attendre est fait quand même, avec un avertissement : c’est toi qui choisis. Le coach intelligent peut aussi le régler pour toi.',
+    ],
+  },
+  {
     version: '4.56.1',
     date: '2026-11-27',
     title: 'Ton record est ton max',
