@@ -201,8 +201,9 @@ export function useGuidedSession({
       });
       if (it.method === 'max_test' && (it.maxMode === '1rm' || it.maxMode === 'lest')) {
         // essai à 1 rep réussi le plus lourd (charge, ou lest pour un exercice au poids du corps)
+        // 4.58.1 : un essai fait à plusieurs reps n'est pas un 1RM (la séance l'estime avec ses vraies reps)
         const lds = isKg ? loadsOf(dd) : assistsOf(dd).map(a => -(Number(a) || 0));
-        const top = dd.reps.reduce((m, r, i) => (dd.done[i] && Number(r) >= 1 && (!dd.kinds || dd.kinds[i] === 'max') ? Math.max(m, Number(lds[i]) || 0) : m), 0);
+        const top = dd.reps.reduce((m, r, i) => (dd.done[i] && Number(r) === 1 && (!dd.kinds || dd.kinds[i] === 'max') ? Math.max(m, Number(lds[i]) || 0) : m), 0);
         if (top > 0) records[q.id] = isKg ? { kg: top } : { extraKg: top };
       }
       // saut mesuré : la plus haute (ou la plus longue) valeur des séries réussies

@@ -2,6 +2,15 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.58.1',
+    date: '2026-11-29',
+    title: 'Max corrigé après un test à plusieurs reps',
+    items: [
+      'Un test de max fait à 3 reps (par exemple 67,5 kg × 3 au développé couché) était compté comme un record à 1 rep : ton max sortait trop bas (70 kg). Il est maintenant estimé avec ses vraies répétitions (environ 74 kg dans cet exemple).',
+      'Seul un essai réussi à 1 rep devient ton « max réel ».',
+    ],
+  },
+  {
     version: '4.58',
     date: '2026-11-28',
     title: 'Un côté puis l’autre',
