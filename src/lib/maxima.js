@@ -191,7 +191,8 @@ function personalK(q, state, kind, sets, effective) {
   const from = addDaysISO(m.date, -60);
   let base = null;
   for (const s of sets) {
-    if (s.entry.date < from || s.entry.date > m.date) continue;
+    // 4.58.1 : pas les séries du jour du record (les essais d'un test de max ne sont pas faits à l'échec)
+    if (s.entry.date < from || s.entry.date >= m.date) continue;
     const e = effective(s);
     if (!e || e.reff < 2 || !(s.load < total)) continue;
     const est = estimateOneRm(s.load, e.reff);
@@ -234,7 +235,13 @@ export function estimateQuestMax(q, state, { useRpe = false, today } = {}) {
     const reff = s.reps + (rir || 0);
     return reff <= MAX_EFFECTIVE_REPS ? { reff, rir: rir || 0 } : null;
   };
-  const k = personalK(q, state, kind, sets, effective);
+  // 4.58.1 (Gabin : « 3 reps à 67,5 kg au développé couché, et tu me mets 70 kg de max ») : un record fait en plusieurs
+  // répétitions (test de 3RM / 5RM, ou un test de 1RM fait à 3 reps, enregistré à tort comme 1 rep) n'est PAS un 1RM :
+  // il ne sert ni de max direct ni à calibrer le k ; sa séance compte déjà, estimée avec ses vraies répétitions
+  const recTotal = manual ? (kind === 'load' ? Number(manual.kg) || 0 : manual.date ? bodyweightAt(state, manual.date) * bodyweightFactor(q.name) - (Number(manual.assistKg) || 0) + (Number(manual.extraKg) || 0) : 0) : 0;
+  const recReps = !manual ? 1 : Number(manual.reps) > 1 ? Number(manual.reps)
+    : sets.reduce((m, s) => (s.entry.date === manual.date && s.entry.method === 'max_test' && Math.abs(s.load - recTotal) < 0.01 ? Math.max(m, s.reps) : m), 1);
+  const k = recReps > 1 ? null : personalK(q, state, kind, sets, effective);
   // une valeur par séance : sa meilleure série (avec un k donné, ou les équations si k est vide)
   const sessionsWith = kv => {
     const bySession = new Map();
@@ -252,8 +259,7 @@ export function estimateQuestMax(q, state, { useRpe = false, today } = {}) {
   let cands = sessionsWith(k ? k.k : undefined);
   // 4.56.1 (Gabin : « ma meilleure performance est forcément mon maximum ») : le record réel noté (« Mon max réel ») compte
   // comme une séance à 1 répétition : s'il est au-dessus de l'estimation, c'est lui le max
-  const recTotal = manual ? (kind === 'load' ? Number(manual.kg) || 0 : manual.date ? bodyweightAt(state, manual.date) * bodyweightFactor(q.name) - (Number(manual.assistKg) || 0) + (Number(manual.extraKg) || 0) : 0) : 0;
-  const recCand = recTotal > 0 && manual.date
+  const recCand = recTotal > 0 && manual.date && recReps === 1
     ? { entry: { date: manual.date, id: 'record' }, reps: 1, load: recTotal, bw: kind === 'load' ? 0 : bodyweightAt(state, manual.date) * bodyweightFactor(q.name), est: { mean: recTotal, min: recTotal, max: recTotal }, rir: 0, reff: 1, record: true }
     : null;
   if (recCand) cands = [...cands, recCand];

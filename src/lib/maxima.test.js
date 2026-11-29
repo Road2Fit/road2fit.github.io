@@ -192,6 +192,20 @@ describe('la meilleure performance est le max', () => {
     expect(only.empty).toBeFalsy();
     expect(only.estimate).toBe(100);
   });
+  it('4.58.1 : test de max à 3 reps (60, 65, 67,5 kg × 3) enregistré comme record de 1 rep : max ≈ 73-75 kg, pas 70', () => {
+    const hist = [entry('w', '2026-11-22', [8, 8, 8, 8], 40, { rpe: 9, rpeSet: true }),
+      entry('t', '2026-11-28', [3, 3, 3], 67.5, { setLoads: [60, 65, 67.5], setKinds: ['max', 'max', 'max'], rpe: 9, rpeSet: true, method: 'max_test' })];
+    const b = { ...bench(hist), currentValue: 40 };
+    const st = { maxRecords: { q_b: { kg: 67.5, date: '2026-11-28' } } }; // ancien enregistrement (avant la correction)
+    const r = estimateQuestMax(b, st, { useRpe: true, today: '2026-11-29' });
+    expect(r.estimate).toBeGreaterThanOrEqual(72.5);
+    expect(r.estimate).toBeLessThanOrEqual(76);
+    expect(r.fromRecord).toBe(false);
+    expect(r.k).toBeNull(); // un 3RM ne calibre pas le k comme un vrai 1RM
+    expect(r.basis).toMatchObject({ reps: 3, load: 67.5, test: true });
+    // même chose sans record noté
+    expect(estimateQuestMax(b, {}, { useRpe: true, today: '2026-11-29' }).estimate).toBe(r.estimate);
+  });
   it('gainage : 110 s noté en record réel, séances à 95 s → 110 s', () => {
     const plank = { id: 'q_p', name: 'Gainage Planche (en secondes)', type: 'strength', unit: 'reps', timed: true, history: [entry('g', '2026-11-26', [95], 95, { method: 'max_test' })] };
     const r = estimateQuestMax(plank, { maxRecords: { q_p: { seconds: 110, date: '2026-11-26' } } }, { useRpe: true, today: T });
