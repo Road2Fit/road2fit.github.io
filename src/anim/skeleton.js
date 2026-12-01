@@ -98,9 +98,12 @@ export const easeInOut = t => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2)
 /** Pose à l'instant `u` ∈ [0,1] d'une séquence de poses (aller simple, de la première à la dernière). */
 export function poseAt(keys, u) {
   if (keys.length === 1) return keys.sync ? syncWithSide(keys[0], keys.sync, u) : keys[0];
-  const x = Math.min(0.9999, Math.max(0, u)) * (keys.length - 1);
+  // keys.smooth (4.60.4) : une seule accélération / décélération sur tout le trajet (les clés intermédiaires guident le
+  // trajet sans arrêt à chaque clé) ; sinon chaque passage d'une clé à l'autre accélère puis ralentit
+  const uu = Math.min(0.9999, Math.max(0, u));
+  const x = (keys.smooth ? Math.min(0.9999, easeInOut(uu)) : uu) * (keys.length - 1);
   const i = Math.floor(x);
-  const p = lerpPose(keys[i], keys[i + 1], easeInOut(x - i));
+  const p = lerpPose(keys[i], keys[i + 1], keys.smooth ? x - i : easeInOut(x - i));
   return keys.sync ? syncWithSide(p, keys.sync, u) : p;
 }
 
