@@ -4,6 +4,7 @@ import { coachBalance } from './advice';
 import { coachRealEntries, coachSetsOf } from './settings';
 import { estimateQuestMax } from '../lib/maxima';
 import { addDaysISO } from '../lib/dates';
+import { isTimedQuest } from '../lib/quests';
 
 export { GOAL_KINDS } from './goals';
 
@@ -26,8 +27,16 @@ export function goalProgress(state, goal, today) {
   }
   if (goal.kind === 'reps' && q) {
     const since = addDaysISO(today, -90);
-    const best = coachRealEntries(q).filter(e => e.date >= since).reduce((b, e) => Math.max(b, ...coachSetsOf(e, 1, 0).map(Number)), 0);
-    return out(best || null, 'reps', best ? `Meilleure série : ${best} reps${target ? ` sur ${target} visées` : ''}` : 'Pas encore de séance récente');
+    // 4.60.2 (Gabin : « 10 reps, c'était avec de l'aide ; ma meilleure série c'est 8 sans aide, au test de max ») :
+    // exercice au poids du corps (tractions, dips…) : un objectif de répétitions se compte SANS aide ni lest
+    const bw = q.unit !== 'kg' && !isTimedQuest(q);
+    const assistOf = (e, i) => (Array.isArray(e.setAssists) && e.setAssists[i] !== undefined ? Number(e.setAssists[i]) || 0 : Number(e.assistanceKg) || 0);
+    const bestOf = list => list.reduce((b, e) => Math.max(b, ...coachSetsOf(e, 1, 0).map((r, i) => (!bw || assistOf(e, i) === 0 ? Number(r) || 0 : 0))), 0);
+    const recent = coachRealEntries(q).filter(e => e.date >= since);
+    const best = bestOf(recent);
+    const free = bw ? ' sans aide' : '';
+    if (!best && bw && recent.length) return out(null, 'reps', 'Pas encore de série sans aide ni lest : elle comptera dès la première.');
+    return out(best || null, 'reps', best ? `Meilleure série${free} : ${best} reps${target ? ` sur ${target} visées` : ''}` : 'Pas encore de séance récente');
   }
   if (goal.kind === 'muscle' && goal.arena) {
     const row = coachBalance(state, today).rows.find(r => r.arena === goal.arena);

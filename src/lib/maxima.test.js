@@ -213,3 +213,22 @@ describe('la meilleure performance est le max', () => {
     expect(estimateQuestMax(plank, {}, { useRpe: true, today: T }).best.seconds).toBe(95);
   });
 });
+
+describe('exercice au poids du corps : lest max et reps max sans aide (4.60.2)', () => {
+  it('tractions : 8 reps sans aide au test de max, 10 reps avec 20 kg d’aide', async () => {
+    const { bodyweightMax } = await import('./maxima');
+    const pull = { id: 'q_p', name: 'Tractions Pronation', type: 'strength', unit: 'reps', startAssistanceKg: 25, currentAssistanceKg: 10, history: [
+      entry('a', '2026-11-22', [10, 10, 10, 8], 0, { assistanceKg: 20, rpe: 9, rpeSet: true }),
+      entry('t', '2026-11-26', [8], 0, { assistanceKg: 0, method: 'max_test', rpe: 10, rpeSet: true }),
+    ] };
+    const st = { weightHistory: [{ date: '2026-11-20', weightKg: 85 }] };
+    const r = estimateQuestMax(pull, st, { useRpe: true, today: '2026-12-01' });
+    const b = bodyweightMax(pull, r);
+    expect(b.best).toEqual({ reps: 8, date: '2026-11-26' }); // les 10 avec aide ne comptent pas
+    expect(b.reps).toBeGreaterThanOrEqual(8);
+    expect(b.reps).toBeLessThanOrEqual(9);
+    expect(b.extra).toBeGreaterThan(15); // lest possible pour 1 rep
+    expect(b.help).toBe(0);
+    expect(bodyweightMax({ ...pull, unit: 'kg' }, { ...r, kind: 'load' })).toBeNull();
+  });
+});

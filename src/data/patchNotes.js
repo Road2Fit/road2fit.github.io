@@ -2,6 +2,15 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.60.2',
+    date: '2026-12-01',
+    title: 'Poids du corps : sans aide, ça compte',
+    items: [
+      'Objectif de répétitions sur un exercice au poids du corps (tractions, dips…) : seules les séries SANS aide ni lest comptent. Tes 10 tractions avec élastique ne passent plus pour ta meilleure série ; tes 8 sans aide du test de max, oui.',
+      'Mes maxima : pour ces exercices, deux repères : le lest max estimé pour 1 rep, et le nombre de reps max estimé au poids du corps (avec ton record réel sans aide).',
+    ],
+  },
+  {
     version: '4.60.1',
     date: '2026-12-01',
     title: 'Objectifs : modifier, et progresser sans chiffre',

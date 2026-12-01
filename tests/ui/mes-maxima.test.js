@@ -16,6 +16,10 @@ describe('mes maxima', () => {
     const rows = [...h.doc.querySelectorAll('[data-testid^="maxima-row-"]')];
     expect(rows.length).toBeGreaterThan(1);
     expect(h.doc.querySelectorAll('[data-testid="maxima-est"]').length).toBeGreaterThan(0);
+    // 4.60.2 : tractions (poids du corps) : lest max ET reps max sans aide
+    const pull = q(h, '[data-testid="maxima-row-q_pullups_3x6"]');
+    expect(pull.querySelector('[data-testid="maxima-lest"]')).toBeTruthy();
+    expect(pull.querySelector('[data-testid="maxima-reps"]').textContent).toMatch(/reps max|pas encore sans aide/);
     const withEst = rows.find(r => r.querySelector('[data-testid="maxima-est"]'));
     await clickEl(h, withEst);
     expect(q(h, '[data-testid="quest-max"]')).toBeTruthy();

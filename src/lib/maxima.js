@@ -317,3 +317,29 @@ export function estimateQuestMax(q, state, { useRpe = false, today } = {}) {
   result.estimate = kind === 'load' ? round05(result.estimate) : result.estimate;
   return result;
 }
+
+/**
+ * 4.60.2 (Gabin : « dans Maxima, pour les exercices au poids du corps : une ligne lest max estimé, une ligne reps max au
+ * poids du corps estimé ») : exercice au poids du corps (tractions, dips…), d'après le résultat d'estimateQuestMax :
+ *  - extra : lest possible pour 1 rep (kg, > 0), ou aide nécessaire pour 1 rep (`help`) ;
+ *  - reps : répétitions possibles au poids du corps, sans aide ni lest (mêmes équations, ou k personnel, inversées) ;
+ *  - best : meilleure série RÉELLE sans aide ni lest (toutes séances confondues) et sa date.
+ * null pour un autre type d'exercice ou sans estimation.
+ */
+export function bodyweightMax(q, r) {
+  if (!q || !r || r.empty || (r.kind !== 'assisted' && r.kind !== 'bodyweight')) return null;
+  const E = Number(r.estimate) || 0;
+  const bw = Number(r.bodyweight) || 0;
+  let reps = 0;
+  if (bw > 0 && E >= bw) {
+    reps = 1;
+    for (let n = 2; n <= MAX_REPS_FOR_ESTIMATE; n++) { const e = estimateOneRm(bw, n, r.k || undefined); if (e && e.mean <= E + 1e-9) reps = n; else break; }
+  }
+  let best = null;
+  for (const e of realEntries(q)) {
+    const sets = Array.isArray(e.setDetails) && e.setDetails.length ? e.setDetails : [e.reps || 0];
+    const as = entryAssists({ ...e, setDetails: sets });
+    sets.forEach((n, i) => { if ((Number(as[i]) || 0) === 0 && Number(n) > (best ? best.reps : 0)) best = { reps: Number(n), date: e.date }; });
+  }
+  return { extra: Math.max(0, E - bw), help: Math.max(0, bw - E), reps, capped: reps >= MAX_REPS_FOR_ESTIMATE, best };
+}
