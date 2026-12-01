@@ -349,6 +349,42 @@ function coachBuildMaxTest(state, di, chosen, exStyles = {}) {
   };
 }
 
+// 4.59 (Gabin : « le coach peut mettre plusieurs fois le même exercice, travaillé autrement : tractions 3 × 10 puis, plus
+// tard, tractions en isométrique ») : passages EN PLUS d'un exercice déjà dans la séance, avec leur propre façon de
+// travailler. Chaque passage a un identifiant de séance à lui (`questId` = « id#2 », « id#3 »…) et garde l'exercice dans
+// `baseId` ; à l'enregistrement il rejoint l'entrée du jour de l'exercice (lib/sessionRecord.js, `extraBlocks`).
+export const REPEAT_STYLES = ['normal', 'iso', 'iso_hold', 'ecc', 'expl'];
+export const MAX_REPEATS = 4;
+export const baseQuestId = id => String(id || '').split('#')[0];
+export function addRepeats(state, exercises, repeats, iso, { deload = false } = {}) {
+  if (!Array.isArray(repeats) || !repeats.length) return exercises;
+  const byId = Object.fromEntries((state.quests || []).map(q => [q.id, q]));
+  const out = exercises.slice();
+  const count = {};
+  repeats.slice(0, MAX_REPEATS).forEach(r => {
+    const q = r && byId[r.questId];
+    if (!q || q.type !== 'strength' || q.goalMode === 'free_mode' || !REPEAT_STYLES.includes(r.style)) return;
+    const e = computeExerciseTarget(q, { ...profileOpts(state, iso), today: iso, deload });
+    const n = Math.round(Number(r.sets));
+    if (n >= 1 && n <= 8) {
+      e.targetReps = Array.from({ length: n }, (_, i) => e.targetReps[Math.min(i, e.targetReps.length - 1)]);
+      e.sets = n;
+      e.manualSets = true;
+    }
+    const x = applyMethods(state, [e], { iso, deload, minutes: 0, dayStyle: [], exStyles: { [q.id]: r.style } }).exercises[0] || e;
+    count[q.id] = (count[q.id] || 1) + 1;
+    const k = count[q.id];
+    const item = {
+      ...x, questId: `${q.id}#${k}`, baseId: q.id, repeat: k, superset: null,
+      name: `${q.name} (${k}e passage)`,
+      reason: `${k}e passage de cet exercice dans la séance, travaillé autrement. ${x.reason || ''}`.trim(),
+    };
+    const at = Number.isInteger(r.at) && r.at >= 0 && r.at < out.length ? r.at : out.length;
+    out.splice(at, 0, item);
+  });
+  return out;
+}
+
 // Séance construite à la main par l'utilisateur (liste d'exercices + date choisie)
 export function coachBuildCustomSession(state, questIds, dateIso, opts = {}) {
   const byId = {};
@@ -405,7 +441,7 @@ export function coachBuildCustomSession(state, questIds, dateIso, opts = {}) {
   const maxNotes = [];
   const withTests = applyExMax(state, exercises, dateIso, exSt, maxNotes);
   const meth = applyMethods(state, withTests, { iso: dateIso, deload: deloadOn, minutes: 0, dayStyle: styles.filter(x => x !== 'max'), exStyles: exSt });
-  const exercisesM = meth.exercises;
+  const exercisesM = addRepeats(state, meth.exercises, opts.repeats, dateIso, { deload: deloadOn });
   const w = Number(state.userWeightKg) || 82;
   const estMin = Math.round(coachEstimateMin(exercisesM) + testWarmMin(exercisesM));
   const estKcal = exercisesM.reduce(

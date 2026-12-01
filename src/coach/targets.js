@@ -180,6 +180,8 @@ export function computeExerciseTarget(q, opts = {}) {
     if (choice.repsDelta) reps = reps.map(r => Math.max(1, r + choice.repsDelta));
     // nombre de séries choisi (1 à 10) : la dernière série est répétée, ou on retire les dernières
     if (choice.sets) { sets = Math.max(1, Math.min(10, Math.round(Number(choice.sets)) || sets)); reps = Array.from({ length: sets }, (_, i) => (reps[i] !== undefined ? reps[i] : reps[reps.length - 1])); }
+    // 4.59 : répétitions imposées série par série (coach IA : « 6, 6, 6, 6 ») : telles quelles
+    if (Array.isArray(choice.reps) && choice.reps.length) { reps = choice.reps.map(r => Math.max(1, Math.round(Number(r)) || 1)).slice(0, 10); sets = reps.length; }
     change = 'manual';
     const was = kind === 'load' ? `${suggested.load} kg` : kind === 'assisted' ? assistText(suggested.assist) : suggested.targetReps.join(' - ') + (T ? ' s' : ' reps');
     reason = `Ta décision : tu as choisi toi-même cet objectif. Le coach proposait ${was}.`;
@@ -190,7 +192,7 @@ export function computeExerciseTarget(q, opts = {}) {
     // repos calculé pour CET exercice et cette charge (coach/rest.js) ; profil endurance : repos courts voulus (≤ 90 s, ACSM 2009)
     restSec: restOf(q, arena, reps, T, compound, pr ? opts.profile : null), sets, targetReps: reps, goalReps: pr ? pr.hi : R,
     profile: pr ? opts.profile : null, scheme: scheme ? scheme.id : null, repRange: pr ? [pr.lo, pr.hi] : null,
-    load, assist, change, reason, unit: q.unit, equip: coachEquip(q), timed: T, manual, manualSets: !!(manual && choice.sets), suggested,
+    load, assist, change, reason, unit: q.unit, equip: coachEquip(q), timed: T, manual, manualSets: !!(manual && (choice.sets || (Array.isArray(choice.reps) && choice.reps.length))), repsFixed: !!(manual && Array.isArray(choice.reps) && choice.reps.length), suggested,
     perf: perfTarget(q), // sauts mesurés en hauteur ou en distance (4.52)
     // réglage annulé par « Revenir à la proposition du coach » : on peut le remettre tant qu'aucune séance n'a été faite
     canRestore: !manual && !!(q.coachOverridePrev && q.coachOverridePrev.entries === entries.length)

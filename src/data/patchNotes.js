@@ -2,6 +2,17 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.59',
+    date: '2026-12-01',
+    title: 'Le même exercice deux fois, et des séries imposées',
+    items: [
+      'Le coach IA peut remettre un exercice plus loin dans la séance, travaillé autrement : par exemple tractions en séries normales au début, puis tractions en tenues isométriques à la fin. Le 2e passage a son crayon pour le retirer.',
+      'En séance guidée, chaque passage se fait à son tour ; le journal les garde dans la même séance de l’exercice. La progression et ton max suivent le premier passage.',
+      'Le coach IA impose maintenant exactement ce que tu demandes : « mes dips en 6, 6, 6, 6 » donne 4 séries de 6, et rien ne vient l’écraser ensuite.',
+      'Le coach IA voit ta séance personnalisée telle que tu la vois (avant, il ne voyait que la séance prévue d’origine).',
+    ],
+  },
+  {
     version: '4.58.1',
     date: '2026-11-29',
     title: 'Max corrigé après un test à plusieurs reps',

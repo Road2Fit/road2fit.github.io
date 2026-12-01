@@ -12,6 +12,7 @@ import { warmupSets } from '../coach/warmup';
 import { formatDayFr, getTodayISODate, toLocalISODate } from '../lib/dates';
 import { isTimedQuest } from '../lib/quests';
 import { applyStrengthSession } from '../lib/sessionRecord';
+import { METHODS } from '../coach/methods';
 import { isUnilateral } from '../lib/unilateral';
 import { endSessionStatus, pushSessionStatus } from '../lib/sessionNotify';
 import { perfOf } from '../data/perfMeasure';
@@ -98,8 +99,8 @@ export function useGuidedSession({
         done: (plan || e.targetReps).map(() => false),
         load: e.load || 0,
         assist: e.assist || 0,
-        prev: prevOf(e.questId),
-        best: bestOf(e.questId),
+        prev: prevOf(e.baseId || e.questId), // 4.59 : 2e passage d'un exercice (« id#2 ») : l'exercice lui-même
+        best: bestOf(e.baseId || e.questId),
       };
   };
 
@@ -168,17 +169,16 @@ export function useGuidedSession({
     let doneEx = 0;
     const newUnlocked = new Set(gameState.unlockedAchievements || []);
     const records = {}; // test de max (4.50) : essai à 1 rep réussi le plus lourd → « Mon max réel »
-    const updatedQuests = gameState.quests.map(q => {
-      const it = g.items.find(x => x.questId === q.id);
-      if (!it) return q;
-      const dd = g.data[q.id];
+    // un passage d'un exercice dans la séance (4.59 : un exercice peut revenir, travaillé autrement : « id#2 »…)
+    const blockOf = (q, it) => {
+      const dd = g.data[it.questId];
+      if (!dd) return null;
       const setDetails = dd.reps.map(r => Math.max(0, Number(r) || 0)).filter((r, i) => dd.done[i]);
-      if (!setDetails.length) return q;
+      if (!setDetails.length) return null;
       const isKg = q.unit === 'kg';
       // charge / aide de chaque série réalisée
       const doneLoads = loadsOf(dd).filter((_, i) => dd.done[i]).map(x => Math.max(0, Number(x) || 0));
       const doneAssists = assistsOf(dd).filter((_, i) => dd.done[i]).map(x => Number(x) || 0); // négatif = lest (4.51 : était ramené à 0)
-      doneEx++;
       // ressenti de cet exercice (1 à 10) ; sinon le ressenti global de la séance
       const exerciseRpe = Math.min(10, Math.max(1, Number(dd.rpe) || g.rpe || 7));
       const avgLoad = isKg && setDetails.reduce((a, r) => a + r, 0) > 0 ? weightedMean(setDetails, doneLoads) : Math.max(...doneLoads, 0);
@@ -199,6 +199,22 @@ export function useGuidedSession({
         rpe: exerciseRpe,
         userWeightKg: gameState.userWeightKg
       });
+      return { it, dd, setDetails, isKg, doneLoads, doneAssists, exerciseRpe, sideReps, calories };
+    };
+    const updatedQuests = gameState.quests.map(q => {
+      const blocks = g.items.filter(x => (x.baseId || x.questId) === q.id).map(x => blockOf(q, x)).filter(Boolean);
+      if (!blocks.length) return q;
+      doneEx++;
+      // le premier passage fait est l'entrée de l'exercice (progression, max) ; les autres s'y ajoutent (extraBlocks)
+      const [{ it, dd, setDetails, isKg, doneLoads, doneAssists, exerciseRpe, sideReps }, ...more] = blocks;
+      const calories = blocks.reduce((t, b) => t + b.calories, 0);
+      const extra = more.map(b => ({
+        label: (METHODS[b.it.method] || METHODS.straight).label, method: b.it.method || 'straight', setDetails: b.setDetails,
+        ...(b.isKg ? { loads: b.doneLoads } : b.it.kind === 'assisted' ? { assists: b.doneAssists } : {}),
+        ...(Array.isArray(b.dd.kinds) ? { kinds: b.dd.reps.map((_, i) => b.dd.kinds[i] || 'work').filter((_, i) => b.dd.done[i]) } : {}),
+        ...(b.sideReps ? { sideReps: b.sideReps } : {}),
+        ...(b.it.method === 'iso_hold' && Array.isArray(b.it.plan) && b.it.plan[0] && b.it.plan[0].hold ? { holdSec: b.it.plan[0].hold } : {}),
+      }));
       if (it.method === 'max_test' && (it.maxMode === '1rm' || it.maxMode === 'lest')) {
         // essai à 1 rep réussi le plus lourd (charge, ou lest pour un exercice au poids du corps)
         // 4.58.1 : un essai fait à plusieurs reps n'est pas un 1RM (la séance l'estime avec ses vraies reps)
@@ -221,12 +237,14 @@ export function useGuidedSession({
         kinds: Array.isArray(dd.kinds) ? dd.reps.map((_, i) => dd.kinds[i] || 'work').filter((_, i) => dd.done[i]) : null,
         perf: perfDone || null,
         sides: sideReps,
+        extra,
       });
       xpEarned += r.xp;
       r.unlocked.forEach(u => newUnlocked.add(u));
       if (r.bossDefeated && !bossQuest) bossQuest = r.quest;
       // choix fait pendant la séance (« Une main puis l'autre ») : gardé pour les séances suivantes
-      return dd.uni !== undefined ? { ...r.quest, unilateral: !!dd.uni } : r.quest;
+      const uniSet = blocks.find(b => b.dd.uni !== undefined && !b.it.baseId);
+      return uniSet ? { ...r.quest, unilateral: !!uniSet.dd.uni } : r.quest;
     });
     if (doneEx === 0) {
       setGuided(null); setGuidedOpen(false);
