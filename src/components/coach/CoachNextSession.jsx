@@ -185,7 +185,14 @@ export function CoachNextSession({
                       {e.manual && <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400" title="Modifié par toi" />}
                     </button>}
                   </div>
-                  {!preview && openEx[e.questId] && (() => {
+                  {/* 4.59 : 2e (3e…) passage d'un exercice, mis par le coach : sa raison, et on peut le retirer */}
+                  {!preview && openEx[e.questId] && e.repeat && (
+                    <div className="mt-2 space-y-2" data-testid="repeat-panel">
+                      <p className="text-xs text-slate-300 leading-snug">{e.reason}</p>
+                      {plan && <button type="button" onClick={() => planRemove(e.questId)} className="tap-free w-full py-2 rounded-xl bg-slate-800 border border-rose-500/50 text-xs font-bold text-rose-300" data-testid="ex-remove">✕ Retirer ce passage</button>}
+                    </div>
+                  )}
+                  {!preview && openEx[e.questId] && !e.repeat && (() => {
                     const q = gameState.quests.find(x => x.id === e.questId) || {};
                     const hasCustom = Array.isArray(q.coachCustom) && q.coachCustom.length > 0;
                     // « Personnalisée » : ouvre le réglage série par série (déjà réglée : on la reprend tout de suite)

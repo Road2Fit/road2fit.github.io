@@ -91,7 +91,7 @@ export function applyMethods(state, exercises, { iso, deload = false, minutes = 
   let out = exercises.map(e => {
     if (e.method === 'max_test') return e; // test de max choisi pour cet exercice : déjà construit (maxTest.js)
     const mine = own(e.questId);
-    if (e.dictated && !mine) return e; // séance dictée : forme de séries telle quelle
+    if ((e.dictated || e.repsFixed) && !mine) return e; // séance dictée ou séries imposées (4.59) : forme de séries telle quelle
     const q = byId[e.questId] || {};
     let ex = e;
     // objectif « plus de muscle » sur un groupe : une série de plus sur ses exercices (relation dose-réponse, Schoenfeld 2017)

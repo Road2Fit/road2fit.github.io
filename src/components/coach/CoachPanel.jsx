@@ -295,7 +295,7 @@ export function CoachPanel({
   const tiredToday = !!(coach.readiness && coach.readiness.date === today && coach.readiness.level === 'low');
   const planWeek = useMemo(() => (plan ? coachPlanWeek(gameState, getWeekStart(plan.date), today) : null), [gameState.quests, gameState.coach]);
   const customSession = useMemo(
-    () => (plan ? coachBuildCustomSession(gameState, plan.questIds, plan.date, { dayStyle: dayStylesOf(coach, plan.date), exStyles: exStylesOf(coach, plan.date), deload: planWeek.deload, matchWeek: planWeek.matchInWeek, sets: plan.sets, targets: plan.targets, tired: tiredToday && plan.date === today }) : null),
+    () => (plan ? coachBuildCustomSession(gameState, plan.questIds, plan.date, { dayStyle: dayStylesOf(coach, plan.date), exStyles: exStylesOf(coach, plan.date), deload: planWeek.deload, matchWeek: planWeek.matchInWeek, sets: plan.sets, repeats: plan.repeats, targets: plan.targets, tired: tiredToday && plan.date === today }) : null),
     [gameState.quests, gameState.coach]
   );
   const shownSession = plan ? customSession : ov.session;
@@ -309,7 +309,7 @@ export function CoachPanel({
   const sessionToStart = coachOff ? null : (() => {
     if (plan) {
       if (!plan.questIds.length) return null;
-      return coachBuildCustomSession(gameState, plan.questIds, today, { dayStyle: dayStylesOf(coach, plan.date), exStyles: exStylesOf(coach, plan.date), deload: w0.deload, matchWeek: w0.matchInWeek, sets: plan.sets, targets: plan.targets, tired: tiredToday });
+      return coachBuildCustomSession(gameState, plan.questIds, today, { dayStyle: dayStylesOf(coach, plan.date), exStyles: exStylesOf(coach, plan.date), deload: w0.deload, matchWeek: w0.matchInWeek, sets: plan.sets, repeats: plan.repeats, targets: plan.targets, tired: tiredToday });
     }
     if (!first || !ov.hasExercises) return null;
     if (first.iso === today) return ov.session;
@@ -333,7 +333,13 @@ export function CoachPanel({
     updateCoach({ plan: { date: first ? first.iso : today, questIds: ids, sets }, planBackup: null });
   };
   const planAdd = ids => patchPlan(pl => ({ ...pl, questIds: [...pl.questIds, ...ids.filter(i => i && !pl.questIds.includes(i))] }));
-  const planRemove = id => patchPlan(pl => ({ ...pl, questIds: pl.questIds.filter(x => x !== id) }));
+  // 4.59 : « id#k » = k-ième passage d'un exercice (plan.repeats) : seul ce passage part ; retirer l'exercice retire aussi ses passages
+  const planRemove = id => patchPlan(pl => {
+    const [base, k] = String(id).split('#');
+    const reps = Array.isArray(pl.repeats) ? pl.repeats : [];
+    if (k) { let n = 1; return { ...pl, repeats: reps.filter(r => r.questId !== base || ++n !== Number(k)) }; }
+    return { ...pl, questIds: pl.questIds.filter(x => x !== id), repeats: reps.filter(r => r.questId !== id) };
+  });
   const planMove = (id, dir) =>
     patchPlan(pl => {
       const arr = pl.questIds.slice();

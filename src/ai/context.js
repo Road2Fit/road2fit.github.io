@@ -9,6 +9,7 @@ import { experienceLine } from '../coach/experience';
 import { maxTestLine } from '../coach/maxTest';
 import { settingsLine } from './settingsActions';
 import { coachDayInfo } from '../coach/planning';
+import { coachBuildCustomSession } from '../coach/sessions';
 import { equipmentLine } from '../coach/equipment';
 import { painsLine } from '../coach/pains';
 import { cardioLine } from '../coach/cardio';
@@ -137,9 +138,13 @@ export function coachContext(state, today, { overview } = {}) {
 
   try {
     const ov = overview || coachOverview(state, today);
-    if (ov && ov.session && ov.hasExercises) {
-      const s = ov.session;
-      lines.push(`Prochaine séance prévue par l'appli${ov.program ? ' (programme de son coach)' : ''} : ${s.date || (ov.first && ov.first.iso) || ''}${s.estMin ? `, environ ${s.estMin} min` : ''}.`);
+    // 4.59 : séance personnalisée (coach.plan) : c'est elle que la personne voit et fera, pas la séance prévue d'origine
+    const pl = c.plan && Array.isArray(c.plan.questIds) && c.plan.questIds.length && c.plan.date >= today ? c.plan : null;
+    let custom = null;
+    if (pl) { try { custom = coachBuildCustomSession(state, pl.questIds, pl.date, { sets: pl.sets, repeats: pl.repeats, targets: pl.targets }); } catch (e) { custom = null; } }
+    if ((ov && ov.session && ov.hasExercises) || (custom && custom.exercises.length)) {
+      const s = custom && custom.exercises.length ? custom : ov.session;
+      lines.push(custom && custom.exercises.length ? `Prochaine séance (PERSONNALISÉE, coach.plan, c'est celle-ci que la personne fera) : ${s.date}${s.estMin ? `, environ ${s.estMin} min` : ''}.` : `Prochaine séance prévue par l'appli${ov.program ? ' (programme de son coach)' : ''} : ${s.date || (ov.first && ov.first.iso) || ''}${s.estMin ? `, environ ${s.estMin} min` : ''}.`);
       s.exercises.forEach(e => {
         const tgt = `${e.sets}x${(e.targetReps || []).join('-')}${e.timed ? ' s' : ''}${e.kind === 'load' ? ` à ${e.load} kg` : e.kind === 'assisted' ? ` (${assistText(e.assist)})` : ''}`;
         const form = e.plan ? ` — forme : ${e.method} (${e.plan.map(p => `${p.reps}${e.kind === 'load' ? '×' + p.load : ''}`).join(', ')})` : '';

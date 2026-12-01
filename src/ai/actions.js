@@ -9,6 +9,7 @@ import { EXERCISE_CATALOG } from '../data/catalog';
 import { SPORTS } from '../data/sports';
 import { makeQuestFromCatalog } from '../lib/questFactory';
 import { METHODS, methodFits } from '../coach/methods';
+import { MAX_REPEATS, REPEAT_STYLES } from '../coach/sessions';
 import { GOAL_KINDS } from '../coach/goal';
 import { COACH_ARENAS } from '../coach/settings';
 import { fromAiDay } from './context';
@@ -92,12 +93,22 @@ export function normalizeAction(a, state, today) {
       if (['low', 'ok', 'high'].includes(x.level)) args = { level: x.level };
       break;
     case 'session': {
+      // 4.59 : un exercice peut revenir plus tard dans la séance, travaillé autrement (`style` obligatoire pour ce passage)
       const seen = new Set();
-      const exercises = (Array.isArray(x.exercises) ? x.exercises : [])
-        .filter(e => e && strengthQuest(state, e.questId) && !seen.has(e.questId) && seen.add(e.questId))
-        .map(e => ({ questId: e.questId, sets: Math.round(inRange(e.sets, 1, 8) || 3) }))
-        .slice(0, 12);
-      if (exercises.length) args = { date: ISO.test(String(x.date)) && String(x.date) >= today ? String(x.date) : today, exercises };
+      const exercises = [];
+      const repeats = [];
+      (Array.isArray(x.exercises) ? x.exercises : []).forEach(e => {
+        if (!e || !strengthQuest(state, e.questId)) return;
+        const sets = Math.round(inRange(e.sets, 1, 8) || 3);
+        if (!seen.has(e.questId)) {
+          if (exercises.length >= 12) return;
+          seen.add(e.questId);
+          exercises.push({ questId: e.questId, sets, ...(EX_STYLE_IDS.includes(e.style) ? { style: e.style } : {}) });
+        } else if (REPEAT_STYLES.includes(e.style) && repeats.length < MAX_REPEATS) {
+          repeats.push({ questId: e.questId, sets, style: e.style, at: exercises.length + repeats.length });
+        }
+      });
+      if (exercises.length) args = { date: ISO.test(String(x.date)) && String(x.date) >= today ? String(x.date) : today, exercises, ...(repeats.length ? { repeats } : {}) };
       break;
     }
     case 'adjust': {
@@ -109,6 +120,12 @@ export function normalizeAction(a, state, today) {
       if (q.unit === 'reps' && !q.timed && inRange(x.assist, -150, 80) !== null && x.assist !== undefined) o.assist = Math.round(num(x.assist) * 2) / 2;
       const rd = inRange(x.repsDelta, -5, 5);
       if (rd !== null && Math.round(rd) !== 0) o.repsDelta = Math.round(rd);
+      // 4.59 (Gabin : « mets mes dips en 6, 6, 6, 6 », sans effet avant) : séries et répétitions IMPOSÉES
+      // reps = liste (une valeur par série) ou un nombre (toutes les séries) ; sets = nombre de séries (1 à 10)
+      const st = inRange(x.sets, 1, 10);
+      if (st !== null) o.sets = Math.round(st);
+      const rl = (Array.isArray(x.reps) ? x.reps : x.reps !== undefined ? [x.reps] : []).map(r => inRange(r, 1, q.timed ? 600 : 100)).filter(r => r !== null).map(Math.round).slice(0, 10);
+      if (rl.length) { o.reps = rl.length === 1 && o.sets ? Array.from({ length: o.sets }, () => rl[0]) : rl; delete o.repsDelta; }
       if (Object.keys(o).length > 1) args = o;
       break;
     }
@@ -317,8 +334,13 @@ export function applyAction(state, a, today) {
     }
     case 'feeling':
       return withCoach({ readiness: { date: today, level: x.level } });
-    case 'session':
-      return withCoach({ plan: { date: x.date, questIds: x.exercises.map(e => e.questId), sets: Object.fromEntries(x.exercises.map(e => [e.questId, e.sets])) } });
+    case 'session': {
+      // façon de travailler donnée pour le premier passage : comme le crayon (coach.exStyles de ce jour)
+      let exStyles = coach.exStyles;
+      x.exercises.forEach(e => { if (e.style) exStyles = setExStyle({ ...coach, exStyles }, x.date, e.questId, e.style, today); });
+      const repeats = x.repeats || [];
+      return withCoach({ plan: { date: x.date, questIds: x.exercises.map(e => e.questId), sets: Object.fromEntries(x.exercises.map(e => [e.questId, e.sets])), ...(repeats.length ? { repeats } : {}) }, ...(exStyles !== coach.exStyles ? { exStyles } : {}) });
+    }
     case 'adjust':
       return {
         ...state,
@@ -328,6 +350,8 @@ export function applyAction(state, a, today) {
           if (x.load !== undefined) o.load = x.load;
           if (x.assist !== undefined) o.assist = x.assist;
           if (x.repsDelta) o.repsDelta = x.repsDelta;
+          if (x.sets) o.sets = x.sets;
+          if (Array.isArray(x.reps) && x.reps.length) { o.reps = x.reps; o.sets = x.reps.length; }
           // lest sur un exercice qui était au poids du corps seul : il devient un exercice lesté (réglé en kg, la progression ajoute du lest)
           if (x.assist !== undefined && x.assist < 0 && !(Number(q.currentAssistanceKg) < 0)) return { ...q, currentAssistanceKg: x.assist, coachOverride: o };
           return { ...q, coachOverride: o };
@@ -421,7 +445,7 @@ export function applyAction(state, a, today) {
 // Réglages du coach touchés par chaque type d'action (pour pouvoir annuler)
 const COACH_KEYS = {
   schedule: ['sessionsPerWeek', 'sessionMinutes', 'gymSlots', 'splitMode'], sport: ['sport', 'volleyDays'], matches: ['matchDates'], sport_dates: ['volleySkips', 'volleyExtra'], settings: ['place', 'equipment', 'pains', 'homeDays', 'deloadWeeks', 'cycleWeeks', 'cycleStart', 'cycleProfiles', 'gymSlots', 'experience', 'maxTest1rm'], goal: ['workProfile'],
-  body: ['profile'], feeling: ['readiness'], session: ['plan'], skip: ['gymSkips'], extra_session: ['gymExtra', 'gymSkips'], day_theme: ['dayTypes', 'gymExtra', 'gymSkips'], day_style: ['dayStyles', 'exStyles', 'plan', 'gymExtra', 'gymSkips'], plyo: ['plyo'], method_style: ['methodStyle'], main_goal: ['mainGoal'], cardio: ['cardio'], remember: ['memory'], forget: ['memory'],
+  body: ['profile'], feeling: ['readiness'], session: ['plan', 'exStyles'], skip: ['gymSkips'], extra_session: ['gymExtra', 'gymSkips'], day_theme: ['dayTypes', 'gymExtra', 'gymSkips'], day_style: ['dayStyles', 'exStyles', 'plan', 'gymExtra', 'gymSkips'], plyo: ['plyo'], method_style: ['methodStyle'], main_goal: ['mainGoal'], cardio: ['cardio'], remember: ['memory'], forget: ['memory'],
 };
 
 /** Ce qu'il faut remettre pour annuler ces actions : anciennes valeurs des réglages touchés (à prendre AVANT d'appliquer). */
@@ -475,7 +499,8 @@ export function applyActions(state, actions, today) {
     if (a.type === 'session') {
       const ids = a.args.exercises.filter(e => strengthQuest(s, e.questId));
       if (!ids.length) return s;
-      return applyAction(s, { ...a, args: { ...a.args, exercises: ids } }, today);
+      const repeats = (a.args.repeats || []).filter(r => strengthQuest(s, r.questId));
+      return applyAction(s, { ...a, args: { ...a.args, exercises: ids, repeats } }, today);
     }
     return applyAction(s, a, today);
   }, state);
