@@ -2,6 +2,15 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.60',
+    date: '2026-12-01',
+    title: 'Plusieurs objectifs',
+    items: [
+      'En plus de ton objectif principal (perdre du poids, par exemple), tu peux donner au coach jusqu’à 4 objectifs en plus : progresser aux tractions, au développé couché, prendre du muscle sur un groupe… Coach → Réglages → Mon objectif → « + Ajouter un objectif », ou demande-le au coach IA.',
+      'Le coach assemble tout : un exercice visé revient dans chaque séance où il a sa place, en premier quand tu es frais, avec la forme de séries de ton objectif ; ton objectif de poids continue de guider le cardio.',
+    ],
+  },
+  {
     version: '4.59',
     date: '2026-12-01',
     title: 'Le même exercice deux fois, et des séries imposées',

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Art } from '../Art';
 import { goalProgress } from '../../coach/goal';
+import { MAX_EXTRA_GOALS, extraGoals, sameGoal } from '../../coach/goals';
 import { getCoachSettings, COACH_ARENAS } from '../../coach/settings';
 import { GOAL_GUIDES, METHOD_SOURCES } from '../../data/methodSources';
 import { formatDayFr, getTodayISODate } from '../../lib/dates';
@@ -16,7 +17,8 @@ export function CoachGoal({ gameState, setGameState }) {
   const today = getTodayISODate();
   const coach = getCoachSettings(gameState);
   const goal = coach.mainGoal && coach.mainGoal.kind ? coach.mainGoal : null;
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(false); // false | true (objectif principal) | 'extra' (objectif en plus, 4.60)
+  const extras = extraGoals(coach);
   const [form, setForm] = useState({ kind: 'strength', questId: '', arena: '', target: '', deadline: '' });
   const strength = (gameState.quests || []).filter(q => q.type === 'strength' && q.goalMode !== 'free_mode');
   const prog = useMemo(() => (goal ? goalProgress(gameState, goal, today) : null), [gameState.quests, gameState.weightHistory, gameState.coach, today]);
@@ -33,14 +35,17 @@ export function CoachGoal({ gameState, setGameState }) {
         : kind === 'muscle' ? `Plus de muscle : ${form.arena}`
           : kind === 'weight' ? `Poids : ${target} kg` : 'Forme générale';
     const cur = (gameState.weightHistory || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).pop();
-    setCoach({ mainGoal: { kind, text, questId: q ? q.id : undefined, arena: kind === 'muscle' ? form.arena : undefined, target: target || undefined, deadline: form.deadline || undefined, startWeight: kind === 'weight' ? (cur ? Number(cur.weightKg) : Number(gameState.userWeightKg) || undefined) : undefined, createdAt: today } });
+    const g = { kind, text, questId: q ? q.id : undefined, arena: kind === 'muscle' ? form.arena : undefined, target: target || undefined, deadline: form.deadline || undefined, startWeight: kind === 'weight' ? (cur ? Number(cur.weightKg) : Number(gameState.userWeightKg) || undefined) : undefined, createdAt: today };
+    // 4.60 : objectif en plus (perdre du poids ET progresser aux tractions…) : le coach assemble tout
+    if (editing === 'extra') setCoach({ goals: [...extras.filter(x => !sameGoal(x, g)), g].slice(-MAX_EXTRA_GOALS) });
+    else setCoach({ mainGoal: g, goals: extras.filter(x => !sameGoal(x, g)) });
     setEditing(false);
   };
 
   if (!goal || editing) {
     return (
       <section className="rounded-2xl border border-slate-700 bg-slate-900 p-4 space-y-3" data-testid="coach-goal">
-        <h3 className="font-black text-white"><Art name="target" />{goal ? 'Changer mon objectif' : 'Ton objectif'}</h3>
+        <h3 className="font-black text-white"><Art name="target" />{editing === 'extra' ? 'Un objectif en plus' : goal ? 'Changer mon objectif' : 'Ton objectif'}</h3>
         {!editing ? (
           <button type="button" onClick={() => setEditing(true)} data-testid="goal-add" className="w-full py-2.5 rounded-xl bg-pink-600 text-white text-sm font-black">Choisir mon objectif</button>
         ) : (
@@ -112,7 +117,27 @@ export function CoachGoal({ gameState, setGameState }) {
         </ul>
         <p className="mt-2 text-slate-500">✔ chiffres lus dans le résumé publié ; ◐ référence réelle, chiffres d’un résumé secondaire. Des repères, pas un avis médical.</p>
       </details>
-      <button type="button" onClick={() => { if (window.confirm('Retirer cet objectif ?')) setCoach({ mainGoal: null }); }} className="text-xs text-slate-500 hover:text-rose-300">Retirer l’objectif</button>
+      {/* 4.60 : objectifs en plus (ex. perdre du poids + progresser aux tractions) */}
+      <div className="space-y-2 border-t border-slate-800 pt-3" data-testid="goal-extras">
+        <p className="text-xs font-black text-slate-300">Objectifs en plus</p>
+        {extras.map((x, i) => {
+          const p = goalProgress(gameState, x, today);
+          return (
+            <div key={`${x.kind}-${x.questId || x.arena || i}`} className="flex items-start gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2" data-testid="goal-extra">
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold text-white">{x.text}</p>
+                {p && p.label && <p className="text-xs text-slate-400">{p.label}</p>}
+              </div>
+              <button type="button" onClick={() => setCoach({ goals: extras.filter(y => y !== x) })} aria-label={`Retirer l’objectif ${x.text}`} data-testid="goal-extra-remove" className="shrink-0 text-xs text-slate-500 hover:text-rose-300">✕</button>
+            </div>
+          );
+        })}
+        {extras.length < MAX_EXTRA_GOALS && (
+          <button type="button" onClick={() => { setForm({ kind: 'strength', questId: '', arena: '', target: '', deadline: '' }); setEditing('extra'); }} data-testid="goal-extra-add" className="w-full py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-100 text-xs font-black">+ Ajouter un objectif</button>
+        )}
+        {extras.length > 0 && <p className="text-xs text-slate-500">Le coach assemble tout : un exercice visé revient dans chaque séance où il a sa place, en premier.</p>}
+      </div>
+      <button type="button" onClick={() => { if (window.confirm('Retirer cet objectif ?')) setCoach({ mainGoal: extras[0] || null, goals: extras.slice(1) }); }} className="text-xs text-slate-500 hover:text-rose-300">Retirer l’objectif</button>
     </section>
   );
 }

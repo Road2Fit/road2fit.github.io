@@ -132,7 +132,10 @@ export function coachContext(state, today, { overview } = {}) {
   if (extra.length) lines.push(`Séances en plus (exceptionnelles) : ${extra.join(', ')}.`);
   lines.push(`Journée double possible : une séance de muscu peut se faire un jour de sport (ex. salle puis ${c.sport || 'sport'} le même jour). Pour ça, extra_session à cette date (séance exceptionnelle, le reste de la semaine ne bouge pas) ; l’appli retire alors les jambes ce jour-là. Ne touche pas aux jours de sport pour ça.`);
   const g = c.mainGoal && c.mainGoal.kind ? c.mainGoal : null;
-  lines.push(`Objectif principal : ${g ? `${g.text} (type ${g.kind}${g.target ? `, cible ${g.target}` : ''}${g.deadline ? `, pour le ${g.deadline}` : ''})` : 'aucun'}. Forme des séries : ${c.methodStyle === 'classic' ? 'classique (séries fixes)' : c.methodStyle === 'variety' ? 'variée à sa demande (le coach alterne les formes)' : 'selon les études (séries classiques, dégressives et supersets seulement si la séance est courte, repos-pause pour un objectif de répétitions)'}.`);
+  const gTxt = x => `${x.text} (type ${x.kind}${x.questId ? `, questId ${x.questId}` : ''}${x.arena ? `, groupe ${x.arena}` : ''}${x.target ? `, cible ${x.target}` : ''}${x.deadline ? `, pour le ${x.deadline}` : ''})`;
+  const ex = Array.isArray(c.goals) ? c.goals.filter(x => x && x.kind) : [];
+  lines.push(`Objectifs en plus (4 au plus ; main_goal avec "extra":true) : ${ex.length ? ex.map(gTxt).join(' ; ') : 'aucun'}. L'appli les assemble : exercice visé = dans chaque séance où il a sa place, en premier, avec la forme de séries de l'objectif ; groupe visé = une série de plus ; poids = cardio et profil adaptés.`);
+  lines.push(`Objectif principal : ${g ? gTxt(g) : 'aucun'}. Forme des séries : ${c.methodStyle === 'classic' ? 'classique (séries fixes)' : c.methodStyle === 'variety' ? 'variée à sa demande (le coach alterne les formes)' : 'selon les études (séries classiques, dégressives et supersets seulement si la séance est courte, repos-pause pour un objectif de répétitions)'}.`);
   const mem = Array.isArray(c.memory) ? c.memory : [];
   lines.push(`Ce que tu as retenu de la personne : ${mem.length ? mem.map(m => `[${m.id}] ${m.text}`).join(' ; ') : 'rien pour l’instant'}.`);
 

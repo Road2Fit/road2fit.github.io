@@ -5,6 +5,7 @@ import { dayTypeOf, themeLabel } from './dayTheme';
 import { COACH_ARENAS, COACH_TYPES, coachDaysBetween, coachIsCompound, coachRealEntries, coachRound, coachStep, getCoachSettings } from './settings';
 import { coachSuggestExercises } from './suggest';
 import { coachOn, coachableQuests, isHomeDay, placeOf } from './equipment';
+import { focusQuestIds } from './goals';
 import { composeTemplates, computeExerciseTarget } from './targets';
 
 import { profileOpts } from './profiles';
@@ -70,7 +71,7 @@ function coachFitDuration(state, exercises, di, opts, targetMin, notes) {
   }
   // Allègement si la séance dépasse nettement la durée voulue
   // un exercice à qui la personne a donné sa façon de travailler ce jour-là (4.56 : test de max…) n'est jamais retiré
-  const kept = e => !!(opts.exStyles && opts.exStyles[e.questId]);
+  const kept = e => !!(opts.exStyles && opts.exStyles[e.questId]) || !!(opts.focus && opts.focus.has(e.questId)); // 4.60 : exercice visé par un objectif
   const dropIdx = list => { let best = -1, bt = -1; list.forEach((e, i) => { if (kept(e)) return; const t = arenaTier(e.arena); if (t >= bt) { bt = t; best = i; } }); return best; };
   guard = 0;
   while (coachEstimateMin(ex) > targetMin + 8 && guard++ < 30) {
@@ -81,6 +82,9 @@ function coachFitDuration(state, exercises, di, opts, targetMin, notes) {
     break;
   }
   ex.sort((a, b) => {
+    // 4.60 : exercice visé par un objectif d'abord (frais)
+    const fa = opts.focus && opts.focus.has(a.questId) ? 0 : 1, fb = opts.focus && opts.focus.has(b.questId) ? 0 : 1;
+    if (fa !== fb) return fa - fb;
     const ia = COACH_ARENAS.indexOf(a.arena), ib = COACH_ARENAS.indexOf(b.arena);
     if (ia !== ib) return ia - ib;
     return (b.compound ? 1 : 0) - (a.compound ? 1 : 0);
@@ -152,7 +156,20 @@ function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
   const coach = getCoachSettings(state);
   const eff = { ...opts, deload: !!opts.deload || !!opts.tired, allowedArenas };
   if (opts.tired && !opts.deload) notes.push('Séance allégée (−10 % de charge, une série de moins) parce que tu as indiqué être fatigué aujourd’hui.');
+  // 4.60 : exercices visés par un objectif (principal ou en plus) : dans chaque séance où ils ont leur place (groupe du
+  // jour, jambes permises, faisables là où on s'entraîne), EN PREMIER (frais), jamais retirés pour tenir la durée
+  const coachable = new Set(coachableQuests(state, di.iso).map(q => q.id));
+  const focusQ = focusQuestIds(coach).map(id => (state.quests || []).find(q => q.id === id))
+    .filter(q => q && q.type === 'strength' && q.goalMode !== 'free_mode' && !q.paused && coachable.has(q.id)
+      && (!allowedArenas || allowedArenas.includes(arenaOf(q))) && (di.legsOk !== false || !isLegArena(arenaOf(q))));
+  const focusAdd = focusQ.filter(q => !quests.some(x => x.id === q.id));
+  if (focusAdd.length) quests = [...quests, ...focusAdd];
   quests = restMuscles(state, quests, di.iso, notes);
+  const focus = new Set(focusQ.filter(q => quests.some(x => x.id === q.id)).map(q => q.id));
+  if (focus.size) {
+    quests = [...quests.filter(q => focus.has(q.id)), ...quests.filter(q => !focus.has(q.id))];
+    notes.push(`Ton objectif sur ${quests.filter(q => focus.has(q.id)).map(q => q.name).join(' et ')} : en premier, quand tu es frais${focusAdd.some(q => focus.has(q.id)) ? ', ajouté à cette séance' : ''}.`);
+  }
   // 4.56 : exercice à qui la personne (ou le coach IA à sa demande) a donné une façon de travailler ce jour-là : toujours dans la séance
   const wanted = Object.keys(opts.exStyles || {}).filter(id => !quests.some(q => q.id === id))
     .map(id => (state.quests || []).find(q => q.id === id && q.type === 'strength' && q.goalMode !== 'free_mode' && !q.paused)).filter(Boolean);
@@ -168,7 +185,7 @@ function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
   const slot = coachSlotFor(coach, di.iso);
   const target = coachTargetMinutes(coach, di.iso, opts);
   if (slot && slot.min > 0) notes.push(`Créneau de salle : ${slot.start}–${slot.end} (${slot.min} min)${target && target < (Number(coach.sessionMinutes) || 0) ? ` : séance adaptée à ${target} min.` : '.'}`);
-  exercises = coachFitDuration(state, exercises, di, eff, target, notes);
+  exercises = coachFitDuration(state, exercises, di, { ...eff, focus }, target, notes);
   if (opts.plyo) {
     // pliométrie : en début de séance, frais, après l'échauffement ; nombre de contacts au sol limité
     const last = q => (q.history || []).map(h => h.date).sort().pop() || '';

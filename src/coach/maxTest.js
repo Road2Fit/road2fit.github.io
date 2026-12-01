@@ -15,6 +15,7 @@
 // l'exercice, comme pour les formes de séries) et après 12 semaines de suivi ; sinon, et à partir de 65 ans,
 // test de 5 reps maximum, d'où l'appli tire le max estimé.
 import { getCoachSettings, coachDaysBetween, coachIsCompound, coachKind, coachRealEntries, coachRound, coachStep } from './settings';
+import { focusQuestIds } from './goals';
 import { getExperience } from './experience';
 import { repSchemeOf } from './repScheme';
 import { painFor } from './pains';
@@ -95,13 +96,12 @@ export function testKindOf(q) {
  * répétitions, puis gainage. La personne peut ensuite en retirer ou en ajouter.
  */
 export function pickMaxLifts(state, { legsOk = true, allowedArenas = null, quests = null } = {}) {
-  const goal = getCoachSettings(state).mainGoal;
+  const focus = focusQuestIds(getCoachSettings(state)); // 4.60 : tous les exercices visés par un objectif
   const pool = (quests || state.quests || []).filter(q => testable(state, q, legsOk) && (!allowedArenas || allowedArenas.includes(arenaOf(q))));
   const region = q => (isHinge(q) ? 'hinge' : isLegArena(arenaOf(q)) ? 'legs' : pushPullSide(arenaOf(q), q.name) || 'other');
   const sorted = pool.slice().sort((a, b) => (coachIsCompound(b.name) ? 1 : 0) - (coachIsCompound(a.name) ? 1 : 0) || coachRealEntries(b).length - coachRealEntries(a).length);
   const out = [];
-  const goalQ = goal && (goal.kind === 'strength' || goal.kind === 'reps') ? sorted.find(q => q.id === goal.questId) : null;
-  if (goalQ) out.push(goalQ);
+  focus.forEach(id => { const gq = sorted.find(q => q.id === id); if (gq && out.length < MAX_TEST_LIFTS && !out.includes(gq)) out.push(gq); });
   for (const q of sorted) if (out.length < MAX_TEST_LIFTS && !out.includes(q) && !out.some(o => arenaOf(o) === arenaOf(q))) out.push(q);
   for (const q of sorted) if (out.length < MAX_TEST_LIFTS && !out.includes(q)) out.push(q);
   // les sauts d'abord (frais, explosifs), puis les tests lourds, les répétitions, le gainage
