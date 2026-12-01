@@ -48,7 +48,7 @@ describe('profils : repères et choix par cycle', () => {
 
   it('profileOpts transmet le profil du jour et les records réels', () => {
     const state = { coach: { workProfile: 'puissance' }, maxRecords: { q_b: { kg: 100 } } };
-    expect(profileOpts(state, TODAY)).toEqual({ profile: 'puissance', maxRecords: { q_b: { kg: 100 } } });
+    expect(profileOpts(state, TODAY)).toEqual({ profile: 'puissance', maxRecords: { q_b: { kg: 100 } }, evenReps: false });
     expect(profileOpts({}, TODAY).profile).toBeNull();
   });
 });

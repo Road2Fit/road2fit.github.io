@@ -53,6 +53,7 @@ export function normalizeSettings(x, state, today) {
   }
   if (LEVELS.some(l => l.id === x.level)) o.level = x.level;
   if (typeof x.maxTest1rm === 'boolean') o.maxTest1rm = x.maxTest1rm;
+  if (typeof x.evenReps === 'boolean') o.evenReps = x.evenReps; // 4.60.3 : même nombre de reps à chaque série
   if (typeof x.sound === 'boolean') o.sound = x.sound;
   if (typeof x.name === 'string') { const n = x.name.replace(/\s+/g, ' ').trim().slice(0, 30); if (n) o.name = n; }
   return Object.keys(o).length ? o : null;
@@ -71,6 +72,7 @@ export function applySettings(state, o) {
   if (o.gymSlots) { const s = { ...(c.gymSlots || {}) }; for (const [d, v] of Object.entries(o.gymSlots)) { if (v === null) delete s[d]; else s[d] = v; } coach.gymSlots = s; }
   if (o.level) coach.experience = { ...(c.experience || {}), level: o.level };
   if (o.maxTest1rm !== undefined) coach.maxTest1rm = o.maxTest1rm;
+  if (o.evenReps !== undefined) coach.evenReps = o.evenReps;
   if (o.sound !== undefined) top.soundEnabled = o.sound;
   if (o.name) top.heroName = o.name;
   return { ...state, ...top, coach };
@@ -86,6 +88,7 @@ export function settingsLabel(o) {
   if (o.cycle) bits.push(o.cycle.weeks ? `cycle de ${o.cycle.weeks} semaines` : 'pas de cycle');
   if (o.gymSlots) bits.push('créneaux de salle');
   if (o.level) bits.push(`niveau : ${(LEVELS.find(l => l.id === o.level) || {}).label}`);
+  if (o.evenReps !== undefined) bits.push(o.evenReps ? 'même nombre de reps à chaque série' : 'reps différentes selon la série possibles');
   if (o.maxTest1rm !== undefined) bits.push(o.maxTest1rm ? 'vrai 1RM au test de max, même si c’est tôt' : 'test de max prudent (5 reps au début)');
   if (o.sound !== undefined) bits.push(o.sound ? 'son activé' : 'son coupé');
   if (o.name) bits.push(`pseudo : ${o.name}`);
@@ -145,5 +148,5 @@ export function exerciseLabel(o, state) {
 export function settingsLine(state) {
   const c = getCoachSettings(state);
   const slots = Object.entries(c.gymSlots || {}).map(([d, v]) => `${Number(d) === 0 ? 7 : d} ${v.start}-${v.end}`).join(', ');
-  return `Réglages modifiables (action settings) : lieu ${c.place || 'gym'} ; matériel ${(c.equipment || []).join(', ') || 'aucun'} ; séances à la maison ${(c.homeDays || []).join(', ') || 'aucune'} ; semaines allégées ${(c.deloadWeeks || []).join(', ') || 'aucune'} ; cycle ${Number(c.cycleWeeks) ? `${c.cycleWeeks} semaines (${(c.cycleProfiles || []).join(' puis ') || 'semaine allégée'})` : 'aucun'} ; créneaux ${slots || 'aucun'} ; vrai 1RM forcé au test de max : ${c.maxTest1rm ? 'oui' : 'non'} ; son ${state.soundEnabled === false ? 'coupé' : 'activé'}.`;
+  return `Réglages modifiables (action settings) : lieu ${c.place || 'gym'} ; matériel ${(c.equipment || []).join(', ') || 'aucun'} ; séances à la maison ${(c.homeDays || []).join(', ') || 'aucune'} ; semaines allégées ${(c.deloadWeeks || []).join(', ') || 'aucune'} ; cycle ${Number(c.cycleWeeks) ? `${c.cycleWeeks} semaines (${(c.cycleProfiles || []).join(' puis ') || 'semaine allégée'})` : 'aucun'} ; créneaux ${slots || 'aucun'} ; vrai 1RM forcé au test de max : ${c.maxTest1rm ? 'oui' : 'non'} ; même nombre de reps à chaque série (evenReps) : ${c.evenReps ? 'oui' : 'non'} ; son ${state.soundEnabled === false ? 'coupé' : 'activé'}.`;
 }

@@ -2,6 +2,16 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.60.3',
+    date: '2026-12-01',
+    title: 'Sauts réglables, reps égalisées',
+    items: [
+      'Box jump et autres sauts : séries et répétitions se règlent enfin au crayon, même en « Comme la séance ». Ton réglage passe avant la limite de sauts de la séance (les autres sauts se partagent le reste).',
+      'Box jump et drop jump : la hauteur de la caisse (ou de chute) se règle au crayon, par 5 cm.',
+      'Bouton « Égaliser » au crayon : 11 - 9 - 9 - 9 devient 10 à chaque série. Et la case « Toujours le même nombre de reps à chaque série » le fait pour tous les exercices (le coach IA peut aussi la régler).',
+    ],
+  },
+  {
     version: '4.60.2',
     date: '2026-12-01',
     title: 'Poids du corps : sans aide, ça compte',

@@ -139,5 +139,6 @@ export function activeProfile(state, iso) {
 
 /** Options à passer à computeExerciseTarget pour le jour `iso`. */
 export function profileOpts(state, iso) {
-  return { profile: activeProfile(state, iso).id, maxRecords: (state && state.maxRecords) || {} };
+  // 4.60.3 : coach.evenReps = même nombre de reps à chaque série (choix de Gabin : « 11 - 9 - 9 - 9, j'en ai marre »)
+  return { profile: activeProfile(state, iso).id, maxRecords: (state && state.maxRecords) || {}, evenReps: !!(state && state.coach && state.coach.evenReps) };
 }

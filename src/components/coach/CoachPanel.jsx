@@ -49,6 +49,7 @@ import { EXERCISE_CATALOG } from '../../data/catalog';
 import { calculateCardioCalories } from '../../lib/calories';
 import { computeXp } from '../../lib/xp';
 import { playGameSound } from '../../lib/sound';
+import { perfOf } from '../../data/perfMeasure';
 
 // muscles allumés dans le grand rond pour une séance de cardio : le cœur, plus les jambes (et le dos au rameur)
 const cardioWorked = s => ['Cœur', 'Quadriceps', 'Ischio-jambiers', 'Fessiers', 'Mollets', 'Jambes', ...(s.kind === 'rower' ? ['Dos'] : [])];
@@ -397,11 +398,27 @@ export function CoachPanel({
         const cur = q.coachOverride && q.coachOverride.entries === n ? q.coachOverride : {};
         const dir = action === 'harder' || action === 'moreSets' || action === 'moreReps' ? 1 : -1;
         const next = { ...cur, entries: n };
-        if (action === 'moreSets' || action === 'lessSets') {
-          next.sets = Math.max(1, Math.min(10, (Number(e.sets) || 3) + dir));
+        const fixed = Array.isArray(cur.reps) && cur.reps.length ? cur.reps : null; // reps imposées (coach IA, 4.59)
+        if (action === 'even') {
+          // 4.60.3 : « Égaliser » : la moyenne des reps prévues à chaque série
+          const avg = Math.max(1, Math.round(e.targetReps.reduce((t, r) => t + r, 0) / e.targetReps.length));
+          const { repsDelta, sets, ...keep } = next;
+          return (({ coachOverridePrev, ...b }) => ({ ...b, coachOverride: { ...keep, reps: e.targetReps.map(() => avg) } }))(q);
+        }
+        if (action === 'perfUp' || action === 'perfDown') {
+          // 4.60.3 : hauteur de la caisse (box jump) / de chute (drop jump) pour la prochaine séance
+          const pf = perfOf(q);
+          if (!pf || pf.kind !== 'setting') return q;
+          const curCm = Number(e.perf && e.perf.cm) || Number(pf.start) || 40;
+          next.perf = Math.max(pf.min, Math.min(pf.max, curCm + (action === 'perfUp' ? pf.step : -pf.step)));
+        } else if (action === 'moreSets' || action === 'lessSets') {
+          const n = Math.max(1, Math.min(10, (Number(e.sets) || 3) + dir));
+          if (fixed) next.reps = Array.from({ length: n }, (_, i) => (fixed[i] !== undefined ? fixed[i] : fixed[fixed.length - 1]));
+          else next.sets = n;
         } else if (action === 'moreReps' || action === 'lessReps') {
           if (Math.min(...e.targetReps) + dir < 1) return q;
-          next.repsDelta = (cur.repsDelta || 0) + dir * (e.timed ? 5 : 1);
+          if (fixed) next.reps = fixed.map(r => Math.max(1, r + dir * (e.timed ? 5 : 1)));
+          else next.repsDelta = (cur.repsDelta || 0) + dir * (e.timed ? 5 : 1);
         } else if (e.kind === 'load') {
           const st = coachStep(q, e.load);
           next.load = Math.max(0, coachRound(e.load + dir * st, st));

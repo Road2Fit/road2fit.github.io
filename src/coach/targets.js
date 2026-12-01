@@ -171,6 +171,8 @@ export function computeExerciseTarget(q, opts = {}) {
 
   // Décision de l'utilisateur : elle prime sur la proposition du coach jusqu'à la prochaine séance de cet exercice
   // (voir « Tu décides » dans l'onglet Coach). On garde la proposition du coach pour pouvoir y revenir.
+  // 4.60.3 : « toujours le même nombre de reps » : la moyenne arrondie à chaque série
+  if (opts.evenReps && reps.length > 1 && reps.some(r => r !== reps[0])) { const avg = Math.round(reps.reduce((t, r) => t + r, 0) / reps.length); reps = reps.map(() => avg); }
   const suggested = { load, assist, sets, targetReps: reps.slice(), change };
   const choice = q.coachOverride;
   const manual = !!(choice && choice.entries === entries.length);
@@ -193,7 +195,8 @@ export function computeExerciseTarget(q, opts = {}) {
     restSec: restOf(q, arena, reps, T, compound, pr ? opts.profile : null), sets, targetReps: reps, goalReps: pr ? pr.hi : R,
     profile: pr ? opts.profile : null, scheme: scheme ? scheme.id : null, repRange: pr ? [pr.lo, pr.hi] : null,
     load, assist, change, reason, unit: q.unit, equip: coachEquip(q), timed: T, manual, manualSets: !!(manual && (choice.sets || (Array.isArray(choice.reps) && choice.reps.length))), repsFixed: !!(manual && Array.isArray(choice.reps) && choice.reps.length), suggested,
-    perf: perfTarget(q), // sauts mesurés en hauteur ou en distance (4.52)
+    // sauts mesurés en hauteur ou en distance (4.52) ; 4.60.3 : hauteur de la caisse / de chute choisie par la personne
+    perf: manual && Number(choice.perf) > 0 && perfTarget(q) ? { ...perfTarget(q), cm: Number(choice.perf), reason: `Hauteur choisie par toi : ${Number(choice.perf)} cm.` } : perfTarget(q),
     // réglage annulé par « Revenir à la proposition du coach » : on peut le remettre tant qu'aucune séance n'a été faite
     canRestore: !manual && !!(q.coachOverridePrev && q.coachOverridePrev.entries === entries.length)
   };
