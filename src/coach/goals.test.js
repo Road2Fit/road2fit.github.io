@@ -84,3 +84,14 @@ describe('plusieurs objectifs', () => {
     expect(b.coach.goals).toEqual([]);
   });
 });
+
+describe('objectif sans chiffre visé (4.60.1)', () => {
+  it('tractions « juste faire mieux, petit à petit » : accepté sans cible, texte clair', () => {
+    const st = base(3);
+    const acts = normalizeActions([{ type: 'main_goal', args: { kind: 'reps', questId: 'trac', extra: true } }], st, MONDAY);
+    expect(acts).toHaveLength(1);
+    const g = applyActions(st, acts, MONDAY).coach.goals[0];
+    expect(g.target).toBeUndefined();
+    expect(g.text).toBe('Tractions Pronation : plus de répétitions, petit à petit');
+  });
+});
