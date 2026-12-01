@@ -15,6 +15,7 @@ import { repSchemeOf } from './repScheme';
 import { profileOpts } from './profiles';
 import { entriesBeforeMethods, knowsExercise, knownMethods, priorityArenas } from './experience';
 import { getCoachSettings } from './settings';
+import { focusQuestIds, goalFor, muscleGoalArenas } from './goals';
 
 export const METHOD_WHY = {
   straight: 'Séries classiques : la base la plus étudiée, efficace pour tout.',
@@ -70,12 +71,13 @@ function pairSupersets(exs, ok) {
 export function applyMethods(state, exercises, { iso, deload = false, minutes = 0, dayStyle, exStyles } = {}) {
   const coach = getCoachSettings(state);
   const style = ['variety', 'classic'].includes(coach.methodStyle) ? coach.methodStyle : 'evidence';
-  const goal = coach.mainGoal && typeof coach.mainGoal === 'object' ? coach.mainGoal : null;
+  // 4.60 : plusieurs objectifs (principal + objectifs en plus) : chaque exercice prend celui qui le vise
+  const muscleArenas = muscleGoalArenas(coach);
+  const boosted = new Set();
   const prof = profileOpts(state, iso).profile;
   const blk = blockOf(iso);
   const byId = Object.fromEntries((state.quests || []).map(q => [q.id, q]));
   const notes = [];
-  let goalBoost = false;
   const prio = priorityArenas(state);
   const prioBoost = new Set();
   const known = knownMethods(state);
@@ -93,11 +95,12 @@ export function applyMethods(state, exercises, { iso, deload = false, minutes = 
     const mine = own(e.questId);
     if ((e.dictated || e.repsFixed) && !mine) return e; // séance dictée ou séries imposées (4.59) : forme de séries telle quelle
     const q = byId[e.questId] || {};
+    const goal = goalFor(coach, e.questId);
     let ex = e;
     // objectif « plus de muscle » sur un groupe : une série de plus sur ses exercices (relation dose-réponse, Schoenfeld 2017)
-    if (e.dictated) { /* séance dictée : séries telles quelles */ } else if (goal && goal.kind === 'muscle' && goal.arena && e.arena === goal.arena && !deload && ex.sets < 6 && !e.manualSets) {
+    if (e.dictated) { /* séance dictée : séries telles quelles */ } else if (muscleArenas.includes(e.arena) && !deload && ex.sets < 6 && !e.manualSets) {
       ex = { ...ex, sets: ex.sets + 1, targetReps: [...ex.targetReps, ex.targetReps[ex.targetReps.length - 1]] };
-      goalBoost = true;
+      boosted.add(e.arena);
     } else if (prio.includes(e.arena) && !deload && ex.sets < 6 && !e.manualSets) {
       // muscle prioritaire déclaré (expert) : une série de plus
       ex = { ...ex, sets: ex.sets + 1, targetReps: [...ex.targetReps, ex.targetReps[ex.targetReps.length - 1]] };
@@ -130,16 +133,16 @@ export function applyMethods(state, exercises, { iso, deload = false, minutes = 
     if (ex.timed) return withMethod(ex, 'straight', '');
     if (!knowsExercise(state, q)) return withMethod(ex, 'straight', `Séries classiques tant que le geste se met en place (moins de ${entriesBeforeMethods(state, q)} séances sur cet exercice).`);
     if (style === 'evidence') {
-      if (goal && goal.questId === e.questId && goal.kind === 'reps') return withMethod(ex, 'rest_pause', 'Pour ton objectif de répétitions : le repos-pause a donné plus d’endurance musculaire que des séries classiques chez des pratiquants entraînés (Prestes 2019).');
+      if (goal && goal.kind === 'reps') return withMethod(ex, 'rest_pause', 'Pour ton objectif de répétitions : le repos-pause a donné plus d’endurance musculaire que des séries classiques chez des pratiquants entraînés (Prestes 2019).');
       if (minutes && minutes <= 45 && !e.compound) return withMethod(ex, 'drop_set', 'Séance courte : la série dégressive donne autant de muscle que des séries classiques, en 2 à 3 fois moins de temps (méta-analyse Sødal 2023).');
       return withMethod(ex, 'straight', '');
     }
     let list;
     let why = 'Variété à ta demande. ';
-    if (goal && goal.questId === e.questId && goal.kind === 'strength') {
+    if (goal && goal.kind === 'strength') {
       list = ['top_backoff', 'cluster'];
       why = 'Variété à ta demande, pour ton objectif de force : ';
-    } else if (goal && goal.questId === e.questId && goal.kind === 'reps') {
+    } else if (goal && goal.kind === 'reps') {
       list = ['amrap', 'rest_pause'];
       why = 'Variété à ta demande, pour ton objectif de répétitions : ';
     } else if (minutes && minutes <= 45 && !e.compound) {
@@ -157,12 +160,13 @@ export function applyMethods(state, exercises, { iso, deload = false, minutes = 
     return withMethod(ex, pick, `${why}${METHOD_WHY[pick] || ''}`);
   });
   if (prioBoost.size) notes.push(`Muscle${prioBoost.size > 1 ? 's' : ''} prioritaire${prioBoost.size > 1 ? 's' : ''} (${[...prioBoost].join(', ')}) : une série de plus.`);
-  if (goalBoost) notes.push(`Ton objectif (${goal.text || goal.arena}) : une série de plus sur ${goal.arena}.`);
+  if (boosted.size) notes.push(`Ton objectif « plus de muscle » : une série de plus sur ${[...boosted].join(', ')}.`);
 
   // supersets : séance courte (gain de temps documenté) ; en mode varié aussi profil endurance ou une période sur deux
   const supers = style === 'evidence' ? !!(minutes && minutes <= 50) : style === 'variety' && ((minutes && minutes <= 50) || prof === 'endurance' || blk % 2 === 1);
   if (supers && !deload) {
-    const r = pairSupersets(out, e => knowsExercise(state, byId[e.questId])); // pas pendant l'apprentissage du geste
+    const focus = focusQuestIds(coach); // 4.60 : l'exercice d'un objectif se fait seul, en premier
+    const r = pairSupersets(out, e => knowsExercise(state, byId[e.questId]) && !focus.includes(e.questId)); // pas pendant l'apprentissage du geste
     out = r.exercises;
     if (r.count) notes.push(`Superset${r.count > 1 ? 's' : ''} : alterne une série de chaque exercice de la paire, repos après la paire. Plus de travail par minute (Robbins 2010) et des gains comparables aux séries classiques (méta-analyse 2025) : utile quand le temps est court.`);
   }

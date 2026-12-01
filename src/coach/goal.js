@@ -5,7 +5,7 @@ import { coachRealEntries, coachSetsOf } from './settings';
 import { estimateQuestMax } from '../lib/maxima';
 import { addDaysISO } from '../lib/dates';
 
-export const GOAL_KINDS = ['strength', 'muscle', 'reps', 'weight', 'general'];
+export { GOAL_KINDS } from './goals';
 
 const lastWeight = state => {
   const w = (state.weightHistory || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).pop();

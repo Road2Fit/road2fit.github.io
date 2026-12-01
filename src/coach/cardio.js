@@ -14,6 +14,7 @@
 // Ce n'est pas un avis médical.
 // ==========================================================================
 import { addDaysISO, getWeekStart } from '../lib/dates';
+import { weightGoal } from './goals';
 import { getAllEntries } from '../lib/quests';
 import { coachDayInfo, coachPlanWeek } from './planning';
 import { coachDaysBetween, getCoachSettings } from './settings';
@@ -51,8 +52,7 @@ export function getCardioSettings(state) {
 
 /** Objectif de cardio par défaut selon l'objectif principal du coach (perte de poids → poids). */
 export function cardioGoalFromMain(state) {
-  const g = getCoachSettings(state).mainGoal;
-  return g && g.kind === 'weight' ? 'weight' : 'health';
+  return weightGoal(getCoachSettings(state)) ? 'weight' : 'health'; // 4.60 : objectif de poids principal ou en plus
 }
 
 // ---- Fréquence cardiaque (Tanaka 2001, zones ACSM 2011) ----

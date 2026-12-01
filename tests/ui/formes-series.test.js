@@ -43,6 +43,19 @@ describe('formes de séries', () => {
     expect(card).toContain('Comment le coach t’y emmène');
     expect(card).toContain('Robinson et al. 2024');
     expect(byTest(h, 'goal-progress').textContent).toMatch(/Max estimé/);
+    // 4.60 : un objectif en plus (tractions), le principal reste
+    await clickEl(h, byTest(h, 'goal-extra-add'));
+    await setInput(h, byTest(h, 'goal-kind'), 'reps');
+    await setInput(h, byTest(h, 'goal-quest'), 'q_pullups_3x6');
+    await setInput(h, byTest(h, 'goal-target'), '12');
+    await clickEl(h, byTest(h, 'goal-save'));
+    await advance(h, 300);
+    expect(saved(h).coach.mainGoal).toMatchObject({ kind: 'strength', questId: 'q_squat_3x6' });
+    expect(saved(h).coach.goals).toEqual([expect.objectContaining({ kind: 'reps', questId: 'q_pullups_3x6', target: 12 })]);
+    expect(byTest(h, 'goal-extra').textContent).toMatch(/Tractions/);
+    await clickEl(h, byTest(h, 'goal-extra-remove'));
+    await advance(h, 300);
+    expect(saved(h).coach.goals).toEqual([]);
     expect(h.errors).toEqual([]);
   }, 120000);
 });

@@ -11,6 +11,7 @@ import { makeQuestFromCatalog } from '../lib/questFactory';
 import { METHODS, methodFits } from '../coach/methods';
 import { MAX_REPEATS, REPEAT_STYLES } from '../coach/sessions';
 import { GOAL_KINDS } from '../coach/goal';
+import { MAX_EXTRA_GOALS, extraGoals, sameGoal } from '../coach/goals';
 import { COACH_ARENAS } from '../coach/settings';
 import { fromAiDay } from './context';
 import { applyExercise, applySettings, exerciseLabel, normalizeExercise, normalizeSettings, settingsLabel } from './settingsActions';
@@ -222,7 +223,14 @@ export function normalizeAction(a, state, today) {
       else if (x.style === 'varied' || x.style === 'variety') args = { style: 'variety' }; // variété demandée explicitement
       break;
     case 'main_goal': {
-      if (x.clear) { args = { clear: true }; break; }
+      // 4.60 : "extra": true = objectif EN PLUS de l'objectif principal (ex. perdre du poids + progresser aux tractions)
+      const extra = x.extra === true;
+      if (x.clear) {
+        // retirer un objectif en plus : celui du même type (et du même exercice / groupe si donné) ; sans rien : tous
+        if (extra) args = { clear: true, extra: true, ...(GOAL_KINDS.includes(x.kind) ? { kind: x.kind } : {}), ...(strengthQuest(state, x.questId) ? { questId: x.questId } : {}), ...(COACH_ARENAS.includes(x.arena) ? { arena: x.arena } : {}) };
+        else args = { clear: true };
+        break;
+      }
       if (!GOAL_KINDS.includes(x.kind)) break;
       const g = { kind: x.kind, text: String(x.text || '').replace(/\s+/g, ' ').trim().slice(0, 120) };
       if (x.kind === 'strength' || x.kind === 'reps') { const q = strengthQuest(state, x.questId); if (!q) break; g.questId = q.id; if (!g.text) g.text = q.name; }
@@ -232,7 +240,7 @@ export function normalizeAction(a, state, today) {
       if (ISO.test(String(x.deadline || '')) && String(x.deadline) >= today) g.deadline = String(x.deadline);
       if (!g.text) g.text = x.kind === 'weight' ? `Poids : ${g.target} kg` : 'Forme générale';
       if (x.kind === 'weight' && !g.target) break;
-      args = g;
+      args = extra ? { ...g, extra: true } : g;
       break;
     }
     case 'cardio': {
@@ -266,7 +274,8 @@ function defaultLabel(type, args, state) {
   if (type === 'duo') return `Inviter ${args.friend} à une séance à deux le ${args.date}`;
   if (type === 'add_exercise') return `Ajouter ${(EXERCISE_CATALOG.find(c => c.id === args.catalogId) || {}).name}`;
   if (type === 'remember') return `Retenir : ${args.text}`;
-  if (type === 'adjust') return `Changer l’objectif de ${(strengthQuest(state, args.questId) || {}).name}`;
+  if (type === 'adjust') return `Changer l’objectif de ${(strengthQuest(state, args.questId) || {}).name}${args.reps ? ` : ${args.reps.join(', ')}` : args.sets ? ` : ${args.sets} séries` : ''}`;
+  if (type === 'main_goal') return args.clear ? (args.extra ? 'Retirer un objectif en plus' : 'Retirer l’objectif principal') : `${args.extra ? 'Objectif en plus' : 'Objectif principal'} : ${args.text}`;
   if (type === 'day_style') {
     const ex = Object.keys(args.exercises || {}).map(id => `${(strengthQuest(state, id) || {}).name || id} : ${args.exercises[id] ? (styleInfo(args.exercises[id]) || {}).label : 'comme la séance'}`);
     const day = args.style ? `Séance « ${[].concat(args.style).map(x => (styleInfo(x) || {}).label || x).join(' + ')} » le ${args.dates.join(', ')}` : args.style === null ? 'Laisser le coach décider (auto)' : `Séance du ${args.dates.join(', ')}`;
@@ -429,9 +438,14 @@ export function applyAction(state, a, today) {
     case 'method_style':
       return withCoach({ methodStyle: x.style });
     case 'main_goal': {
-      if (x.clear) return withCoach({ mainGoal: null });
+      const extras = extraGoals(coach);
+      if (x.clear && x.extra) return withCoach({ goals: extras.filter(g => !((!x.kind || g.kind === x.kind) && (!x.questId || g.questId === x.questId) && (!x.arena || g.arena === x.arena))) });
+      if (x.clear) return withCoach({ mainGoal: extras[0] || null, goals: extras.slice(1) }); // un objectif en plus prend la place
       const w = (state.weightHistory || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).pop();
-      return withCoach({ mainGoal: { ...x, createdAt: today, ...(x.kind === 'weight' ? { startWeight: w ? Number(w.weightKg) : Number(state.userWeightKg) || undefined } : {}) } });
+      const { extra, ...rest } = x;
+      const goal = { ...rest, createdAt: today, ...(x.kind === 'weight' ? { startWeight: w ? Number(w.weightKg) : Number(state.userWeightKg) || undefined } : {}) };
+      if (extra) return withCoach({ goals: [...extras.filter(g => !sameGoal(g, goal)), goal].slice(-MAX_EXTRA_GOALS) });
+      return withCoach({ mainGoal: goal, goals: extras.filter(g => !sameGoal(g, goal)) });
     }
     case 'cardio': {
       const cur = getCardioSettings(state);
@@ -445,7 +459,7 @@ export function applyAction(state, a, today) {
 // Réglages du coach touchés par chaque type d'action (pour pouvoir annuler)
 const COACH_KEYS = {
   schedule: ['sessionsPerWeek', 'sessionMinutes', 'gymSlots', 'splitMode'], sport: ['sport', 'volleyDays'], matches: ['matchDates'], sport_dates: ['volleySkips', 'volleyExtra'], settings: ['place', 'equipment', 'pains', 'homeDays', 'deloadWeeks', 'cycleWeeks', 'cycleStart', 'cycleProfiles', 'gymSlots', 'experience', 'maxTest1rm'], goal: ['workProfile'],
-  body: ['profile'], feeling: ['readiness'], session: ['plan', 'exStyles'], skip: ['gymSkips'], extra_session: ['gymExtra', 'gymSkips'], day_theme: ['dayTypes', 'gymExtra', 'gymSkips'], day_style: ['dayStyles', 'exStyles', 'plan', 'gymExtra', 'gymSkips'], plyo: ['plyo'], method_style: ['methodStyle'], main_goal: ['mainGoal'], cardio: ['cardio'], remember: ['memory'], forget: ['memory'],
+  body: ['profile'], feeling: ['readiness'], session: ['plan', 'exStyles'], skip: ['gymSkips'], extra_session: ['gymExtra', 'gymSkips'], day_theme: ['dayTypes', 'gymExtra', 'gymSkips'], day_style: ['dayStyles', 'exStyles', 'plan', 'gymExtra', 'gymSkips'], plyo: ['plyo'], method_style: ['methodStyle'], main_goal: ['mainGoal', 'goals'], cardio: ['cardio'], remember: ['memory'], forget: ['memory'],
 };
 
 /** Ce qu'il faut remettre pour annuler ces actions : anciennes valeurs des réglages touchés (à prendre AVANT d'appliquer). */

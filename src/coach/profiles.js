@@ -1,4 +1,5 @@
 import { getWeekStart } from '../lib/dates';
+import { weightGoal } from './goals';
 import { coachDaysBetween, getCoachSettings } from './settings';
 
 // Profils de travail du coach : puissance (force), hypertrophie, endurance de force.
@@ -97,7 +98,8 @@ const lastWeightOf = state => {
 /** 'lose' | 'gain' | 'keep' | null (pas de poids visé ou pas de poids connu) */
 export function weightDirection(state) {
   const coach = getCoachSettings(state || {});
-  const g = coach.mainGoal && coach.mainGoal.kind === 'weight' ? Number(coach.mainGoal.target) || 0 : 0;
+  const wg = weightGoal(coach); // 4.60 : objectif de poids principal ou en plus
+  const g = wg ? Number(wg.target) || 0 : 0;
   // le poids visé par défaut de l'appli ne compte pas : il faut un objectif « poids » donné au coach ou au moins une pesée
   if (!g && !((state && state.weightHistory) || []).length) return null;
   const target = g || Number(state && state.targetWeightKg) || 0;
