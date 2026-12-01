@@ -2,6 +2,14 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.60.4',
+    date: '2026-12-01',
+    title: 'Soulevé roumain corrigé',
+    items: [
+      'Animation du soulevé de terre roumain refaite : la barre glisse contre les cuisses puis le haut des tibias tout le long, les genoux restent un peu fléchis au-dessus des pieds et les hanches partent en arrière, comme dans la vraie vie.',
+    ],
+  },
+  {
     version: '4.60.3',
     date: '2026-12-01',
     title: 'Sauts réglables, reps égalisées',

@@ -175,8 +175,14 @@ export function deadlift({ kind = 'conventional' }) {
     trap: { hip: [128, 150], torso: -56, r: 15 },
   }[kind];
   if (kind === 'rdl') {
-    const down = P([110, 120], -22, { foot: FOOT, footBend: -1, handRel: [3, 54], handBend: 1 });
-    return { keys: [top, down], trace: 'wrist', loop: 'pingpong', equip: [], follow: [plate('wrist', 17)] };
+    // 4.60.4 (Gabin : « la barre ne reste pas collée aux jambes, et l'angle des jambes rend l'équilibre impossible ») :
+    // avant, genoux tendus PASSÉS derrière les chevilles et barre à 28 px des jambes. Positions calculées pour que :
+    // genoux un peu fléchis, tibias presque verticaux (genou au-dessus du pied), hanches en arrière, barre posée contre
+    // les cuisses puis le haut des tibias (main = devant de la jambe + épaisseur de la barre), bras un peu tirés en arrière.
+    const rk = (hip, torso, hand) => P(hip, torso, { foot: FOOT, footBend: -1, hand, handBend: 1 });
+    const keys = [rk([150, 112], -90, [153, 114]), rk([131.4, 116.5], -52, [145.7, 126.3]), rk([129, 119.4], -34, [154.3, 141])];
+    keys.smooth = true;
+    return { keys, trace: 'wrist', loop: 'pingpong', equip: [], follow: [plate('wrist', 17)] };
   }
   const bottom = P(cfg.hip, cfg.torso, { foot, footBend: -1, handRel: [3, 54], handBend: 1 });
   return { keys: [bottom, top], trace: 'wrist', loop: 'pingpong', equip: [], follow: [plate('wrist', cfg.r)] };
