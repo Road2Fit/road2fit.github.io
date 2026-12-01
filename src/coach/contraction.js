@@ -81,12 +81,22 @@ export function plyoQuests(state, legsOk = true) {
  * @param targets exercices déjà calculés (computeExerciseTarget) ; renvoie la liste réduite.
  */
 export function capPlyoBlock(targets, contacts) {
+  // 4.60.3 (Gabin : « box jump : impossible d'ajouter une série ou des reps ») : un exercice réglé par la personne
+  // (« Tu décides » : e.manual) garde ses séries et ses reps telles quelles ; il compte d'abord dans le nombre de sauts,
+  // les autres se partagent ce qui reste (règle LIBERTÉ : on prévient, on ne bloque pas)
+  const list = targets.slice(0, 3);
   let left = contacts;
+  const keep = new Map();
+  list.filter(e => e.manual).forEach(e => {
+    keep.set(e, { ...e, restSec: Math.max(90, e.restSec || 0) });
+    left -= (e.targetReps || []).reduce((t, r) => t + (Number(r) || 0), 0);
+  });
   const out = [];
-  for (const e of targets.slice(0, 3)) {
+  for (const e of list) {
+    if (keep.has(e)) { out.push(keep.get(e)); continue; }
     const reps = Math.max(1, Math.min(...(e.targetReps || [5])));
+    if (left < reps) continue;
     const sets = Math.max(1, Math.min(e.sets || 3, Math.floor(left / reps)));
-    if (left < reps) break;
     left -= sets * reps;
     out.push({ ...e, sets, targetReps: Array(sets).fill(reps), restSec: Math.max(90, e.restSec || 0) });
   }

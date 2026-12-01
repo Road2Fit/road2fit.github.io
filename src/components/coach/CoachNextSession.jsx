@@ -20,6 +20,7 @@ import { EX_STYLE_IDS, exStylesOf, styleInfo } from '../../coach/contraction';
 import { isUnilateral, sideWord } from '../../lib/unilateral';
 import { sportInfo } from '../../data/sports';
 import { hasArena } from '../../data/muscles';
+import { perfOf } from '../../data/perfMeasure';
 
 export function CoachNextSession({
   setMethod, setCustom, addSel, adjustTarget, adjustMaxTest = null, pickExStyle = null, availQuests, coach, doSwap, first, gameState, onAddExercise, onGoTab, onOpenLevelUp,
@@ -257,7 +258,19 @@ export function CoachNextSession({
                         {e.kind === 'assisted' && e.method !== 'max_test' && (e.assist < 0
                           ? stepper('Lest', `+${coachFmt(-e.assist)} kg`, () => adjustTarget(e, 'easier'), () => adjustTarget(e, 'harder'), 'adj-assist')
                           : stepper('Aide', `${coachFmt(e.assist)} kg`, () => adjustTarget(e, 'harder'), () => adjustTarget(e, 'easier'), 'adj-assist'))}
-                        {!e.plan && stepper(e.timed ? 'Secondes' : 'Répétitions', uniform ? e.targetReps[0] : e.targetReps.join(' - '), () => adjustTarget(e, 'lessReps'), () => adjustTarget(e, 'moreReps'), 'adj-reps')}
+                        {e.perf && e.perf.kind === 'setting' && stepper((perfOf(e) || {}).short === 'caisse' ? 'Caisse' : 'Chute', `${e.perf.cm || '—'} cm`, () => adjustTarget(e, 'perfDown'), () => adjustTarget(e, 'perfUp'), 'adj-perf')}
+                        {(!e.plan || e.method === 'plyo') && !uniform && (
+                          <button type="button" onClick={() => adjustTarget(e, 'even')} data-testid="adj-even" className="w-full py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs font-bold text-slate-100">
+                            Égaliser : {Math.max(1, Math.round(e.targetReps.reduce((t, r) => t + r, 0) / e.targetReps.length))} {e.timed ? 's' : 'reps'} à chaque série
+                          </button>
+                        )}
+                        {(!e.plan || e.method === 'plyo') && e.sets > 1 && (
+                          <label className="flex items-center gap-2 text-xs text-slate-300">
+                            <input type="checkbox" checked={!!coach.evenReps} data-testid="even-always" onChange={ev => { const on = ev.target.checked; setGameState(prev => ({ ...prev, coach: { ...(prev.coach || {}), evenReps: on } })); }} />
+                            Toujours le même nombre de reps à chaque série (tous les exercices)
+                          </label>
+                        )}
+                        {(!e.plan || e.method === 'plyo') && stepper(e.timed ? 'Secondes' : 'Répétitions', uniform ? e.targetReps[0] : e.targetReps.join(' - '), () => adjustTarget(e, 'lessReps'), () => adjustTarget(e, 'moreReps'), 'adj-reps')}
                         {stepper('Séries', e.sets, () => adjustTarget(e, 'lessSets'), () => adjustTarget(e, 'moreSets'), 'adj-sets')}
                         {e.plan && <p className="text-xs text-pink-200 font-bold">{planTxt}</p>}
                         {setMethod && !exSt && (
