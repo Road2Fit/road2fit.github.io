@@ -1,4 +1,4 @@
-import { estimateQuestMax, formatDuration } from '../lib/maxima';
+import { bodyweightMax, estimateQuestMax, formatDuration } from '../lib/maxima';
 import { getTodayISODate } from '../lib/dates';
 import { ARENA_GROUPS } from '../data/arenas';
 import { hasArena } from '../data/muscles';
@@ -41,7 +41,7 @@ export function MaximaTable({ gameState, questFilter = 'all', onOpen, onClose })
       // sauts mesurés (4.52) : la hauteur (caisse) ou la distance record, pas un lest
       const pf = perfOf(q);
       if (pf) { const b = perfBest(q); return { q, r: {}, est: b ? `${pf.kind === 'setting' ? `${pf.short} ` : ''}${fmtCm(b.cm)}` : null, rec: null }; }
-      const r = estimateQuestMax(q, gameState, { useRpe: true, today }); return { q, r, est: maxLine(r), rec: recordLine(r && r.manual, r && r.kind) };
+      const r = estimateQuestMax(q, gameState, { useRpe: true, today }); return { q, r, est: maxLine(r), rec: recordLine(r && r.manual, r && r.kind), bwm: bodyweightMax(q, r) };
     })
     .sort((a, b) => (a.est || a.rec ? 0 : 1) - (b.est || b.rec ? 0 : 1) || rank(a.q) - rank(b.q) || a.q.name.localeCompare(b.q.name));
   return (
@@ -54,14 +54,18 @@ export function MaximaTable({ gameState, questFilter = 'all', onOpen, onClose })
             <p className="text-xs text-slate-400">Ce que tu pourrais faire en une répétition (ou ta meilleure performance), calculé d’après tes séances et ton ressenti. Le coach s’en sert pour tes charges et tes tests de max. Touche un exercice pour le détail ou pour noter un record réel.</p>
           </div>
           <div className="divide-y divide-slate-800">
-            {rows.map(({ q, est, rec, r }) => (
+            {rows.map(({ q, est, rec, r, bwm }) => (
               <button key={q.id} type="button" onClick={() => onOpen(q.id)} data-testid={`maxima-row-${q.id}`} className="tap-free w-full flex items-center gap-3 py-2.5 text-left">
                 <span className="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center shrink-0">{q.icon}</span>
                 <span className="flex-1 min-w-0">
                   <span className="block text-sm font-bold text-white truncate">{q.name}</span>
+                  {bwm && <span className="block text-[11px] font-bold text-sky-300" data-testid="maxima-reps">Poids du corps : {bwm.reps > 0 ? `≈ ${bwm.capped ? `${bwm.reps}+` : bwm.reps} reps max` : 'pas encore sans aide'}{bwm.best ? ` (record ${bwm.best.reps})` : ''}</span>}
                   {rec ? <span className="block text-[11px] text-emerald-300 font-bold">Record réel : {rec}{r.manual && r.manual.date ? ` (le ${fmtDate(r.manual.date)})` : ''}</span> : !est && <span className="block text-[11px] text-slate-500">Pas encore assez de séances</span>}
                 </span>
-                {est && <span className="shrink-0 text-sm font-black text-pink-300" data-testid="maxima-est">{est}</span>}
+                {/* 4.60.2 : exercice au poids du corps : lest max estimé ET reps max au poids du corps (sans aide ni lest) */}
+                {bwm ? (
+                  <span className="shrink-0 text-sm font-black text-pink-300" data-testid="maxima-est"><span data-testid="maxima-lest">{bwm.extra > 0 ? `≈ +${fmt(half(bwm.extra))} kg lesté` : bwm.help > 0 ? `≈ ${fmt(half(bwm.help))} kg d’aide` : 'poids du corps'}</span></span>
+                ) : est && <span className="shrink-0 text-sm font-black text-pink-300" data-testid="maxima-est">{est}</span>}
                 <span className="shrink-0 text-slate-500">›</span>
               </button>
             ))}

@@ -95,3 +95,21 @@ describe('objectif sans chiffre visé (4.60.1)', () => {
     expect(g.text).toBe('Tractions Pronation : plus de répétitions, petit à petit');
   });
 });
+
+describe('objectif de répétitions au poids du corps (4.60.2)', () => {
+  it('tractions : 10 reps avec aide ne comptent pas, 8 sans aide au test de max oui', async () => {
+    const { goalProgress } = await import('./goal');
+    const trac = { ...QUESTS.find(x => x.id === 'trac'), history: [
+      { id: 'a', date: '2026-11-22', sets: 4, reps: 10, setDetails: [10, 10, 10, 8], assistanceKg: 20, note: '' },
+      { id: 'b', date: '2026-11-26', sets: 1, reps: 8, setDetails: [8], assistanceKg: 0, method: 'max_test', note: '' },
+      { id: 'c', date: '2026-11-28', sets: 4, reps: 10, setDetails: [8, 10, 8, 8], assistanceKg: 10, note: '' },
+      { id: 'd', date: '2026-11-29', sets: 2, reps: 9, setDetails: [9, 6], setAssists: [10, 0], assistanceKg: 0, note: '' },
+    ] };
+    const p = goalProgress({ quests: [trac] }, { kind: 'reps', questId: 'trac' }, '2026-12-01');
+    expect(p.current).toBe(8);
+    expect(p.label).toMatch(/sans aide : 8 reps/);
+    const none = goalProgress({ quests: [{ ...trac, history: trac.history.filter(e => e.id === 'a') }] }, { kind: 'reps', questId: 'trac' }, '2026-12-01');
+    expect(none.current).toBeNull();
+    expect(none.label).toMatch(/sans aide/);
+  });
+});
