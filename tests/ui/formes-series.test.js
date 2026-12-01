@@ -53,6 +53,15 @@ describe('formes de séries', () => {
     expect(saved(h).coach.mainGoal).toMatchObject({ kind: 'strength', questId: 'q_squat_3x6' });
     expect(saved(h).coach.goals).toEqual([expect.objectContaining({ kind: 'reps', questId: 'q_pullups_3x6', target: 12 })]);
     expect(byTest(h, 'goal-extra').textContent).toMatch(/Tractions/);
+    // 4.60.1 : « Modifier » rouvre le formulaire prérempli, et remplace l'objectif (pas de doublon)
+    await clickEl(h, byTest(h, 'goal-extra-edit'));
+    expect(byTest(h, 'goal-quest').value).toBe('q_pullups_3x6');
+    expect(byTest(h, 'goal-target').value).toBe('12');
+    await setInput(h, byTest(h, 'goal-target'), '15');
+    await clickEl(h, byTest(h, 'goal-save'));
+    await advance(h, 300);
+    expect(saved(h).coach.goals).toEqual([expect.objectContaining({ kind: 'reps', questId: 'q_pullups_3x6', target: 15 })]);
+    expect(saved(h).coach.mainGoal).toMatchObject({ kind: 'strength', questId: 'q_squat_3x6' });
     await clickEl(h, byTest(h, 'goal-extra-remove'));
     await advance(h, 300);
     expect(saved(h).coach.goals).toEqual([]);

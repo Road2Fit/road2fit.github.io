@@ -238,6 +238,8 @@ export function normalizeAction(a, state, today) {
       const t = inRange(x.target, 1, 500);
       if (t !== null) g.target = Math.round(t * 2) / 2;
       if (ISO.test(String(x.deadline || '')) && String(x.deadline) >= today) g.deadline = String(x.deadline);
+      // 4.60.1 : sans chiffre visé, l'objectif est de progresser petit à petit
+      if ((x.kind === 'strength' || x.kind === 'reps') && !g.target && g.text === (strengthQuest(state, g.questId) || {}).name) g.text += x.kind === 'strength' ? ' : plus de force, petit à petit' : ' : plus de répétitions, petit à petit';
       if (!g.text) g.text = x.kind === 'weight' ? `Poids : ${g.target} kg` : 'Forme générale';
       if (x.kind === 'weight' && !g.target) break;
       args = extra ? { ...g, extra: true } : g;

@@ -2,6 +2,15 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.60.1',
+    date: '2026-12-01',
+    title: 'Objectifs : modifier, et progresser sans chiffre',
+    items: [
+      'Bouton « Modifier » sur chaque objectif en plus : le formulaire s’ouvre déjà rempli, plus besoin de supprimer et recommencer. « Changer » sur l’objectif principal fait pareil.',
+      'Force ou répétitions sans chiffre visé : laisse la case vide, l’objectif devient « progresser petit à petit » (le coach IA comprend aussi « juste faire mieux »).',
+    ],
+  },
+  {
     version: '4.60',
     date: '2026-12-01',
     title: 'Plusieurs objectifs',
