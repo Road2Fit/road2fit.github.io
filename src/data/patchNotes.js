@@ -2,6 +2,15 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.60.5',
+    date: '2026-12-03',
+    title: 'Le repos ne s’arrête plus quand tu regardes',
+    items: [
+      'Pendant un repos, toucher un autre exercice dans la barre du haut (ou « Exercice précédent » dans le menu) le montre seulement : ses séries faites et à faire, avec le chrono du repos qui continue. « Revenir au repos » te ramène au minuteur.',
+      'Pour vraiment changer d’exercice, il y a le bouton « Passer à cet exercice ».',
+    ],
+  },
+  {
     version: '4.60.4',
     date: '2026-12-01',
     title: 'Soulevé roumain corrigé',

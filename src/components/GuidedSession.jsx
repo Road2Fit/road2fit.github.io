@@ -99,6 +99,8 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
   const [pass2Busy, setPass2Busy] = useState(false);
   const [holdRest, setHoldRest] = useState(false);
   const [confirmNext, setConfirmNext] = useState(false);
+  // 4.60.5 (Gabin : regarder un autre exercice pendant le repos coupait le repos) : exercice regardé pendant le repos
+  const [peek, setPeek] = useState(null);
   // 4.34 : caméra et mini-animation préchargées (une coupure de réseau à la salle ne les bloque plus) ;
   // une analyse IA restée « en cours » (appli rechargée pendant l'attente) redevient lançable
   useEffect(() => {
@@ -155,6 +157,7 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
   const rest = g.rest && (g.rest.endAt > now || pass2Busy || holdRest) ? g.rest : null;
   if (pass2Busy && g.rest && g.rest.endAt <= now && !holdRest) setHoldRest(true);
   const restLeft = rest ? Math.max(0, Math.ceil((rest.endAt - now) / 1000)) : 0;
+  const peekOn = !!(rest && peek !== null && items[peek] && peek !== g.idx);
 
   const startRest = (sec, next, extra = {}) => {
     restEvent(sec, next);
@@ -300,7 +303,14 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
   const stopFormAuto = () => { setCamOpen(false); setG(prev => ({ ...prev, formAuto: null })); };
   const addSet = () => patch(it.questId, { reps: [...d.reps, d.reps[d.reps.length - 1] || it.goalReps], done: [...d.done, false], loads: [...loadsOf(d), d.load], assists: [...assistsOf(d), d.assist], ...(Array.isArray(d.kinds) ? { kinds: [...d.kinds, 'work'] } : {}) });
   const removeSet = () => { if (d.reps.length > 1 && !d.done[d.done.length - 1]) patch(it.questId, { reps: d.reps.slice(0, -1), done: d.done.slice(0, -1), loads: loadsOf(d).slice(0, -1), assists: assistsOf(d).slice(0, -1), ...(Array.isArray(d.kinds) ? { kinds: d.kinds.slice(0, -1) } : {}) }); };
-  const goto = idx => { setSw(null); setMenu(false); stopRestEvent(); setG(prev => ({ ...prev, idx: Math.max(0, Math.min(items.length - 1, idx)), phase: 'run', rest: null })); };
+  const goto = idx => { setPeek(null); setSw(null); setMenu(false); stopRestEvent(); setG(prev => ({ ...prev, idx: Math.max(0, Math.min(items.length - 1, idx)), phase: 'run', rest: null })); };
+  // pendant un repos, toucher un exercice (barre du haut, « Exercice précédent ») le MONTRE seulement : le repos continue
+  const look = i => {
+    if (i < 0 || i >= items.length) return;
+    if (!rest) { goto(i); return; }
+    setMenu(false);
+    setPeek(i === g.idx ? null : i);
+  };
   const skipExercise = () => {
     const n = nextExerciseIdx(g.idx, g.data);
     if (n < 0 || n === g.idx) { setMenu(false); setG(prev => ({ ...prev, phase: 'summary', rest: null })); return; }
@@ -532,11 +542,40 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
         {items.map((x, i) => {
           const dd = g.data[x.questId];
           const all = dd.done.every(Boolean);
-          return <button key={x.questId} type="button" onClick={() => goto(i)} aria-label={x.name} className={`tap-free flex-1 h-1.5 rounded-full ${i === g.idx && screen !== 'summary' ? 'bg-pink-500' : all ? 'bg-emerald-500' : dd.done.some(Boolean) ? 'bg-emerald-800' : 'bg-slate-700'}`} />;
+          return <button key={x.questId} type="button" onClick={() => look(i)} aria-label={x.name} data-testid={`ex-seg-${i}`} className={`tap-free flex-1 h-1.5 rounded-full ${i === g.idx && screen !== 'summary' ? 'bg-pink-500' : all ? 'bg-emerald-500' : dd.done.some(Boolean) ? 'bg-emerald-800' : 'bg-slate-700'}`} />;
         })}
       </div>
 
-      <div key={screenKey} className="screen-in flex-1 min-h-0 flex flex-col px-4 pt-3 pb-4 max-w-md w-full mx-auto">
+      {peekOn && (() => {
+        const px = items[peek];
+        const pd = g.data[px.questId] || {};
+        const pl = loadsOf(pd);
+        const pa = assistsOf(pd);
+        const unit = px.timed ? ' s' : ' reps';
+        return (
+          <div className="screen-in flex-1 min-h-0 overflow-y-auto flex flex-col gap-3 px-4 pt-3 pb-4 max-w-md w-full mx-auto" data-testid="guided-peek">
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2">
+              <span className="text-sm font-bold text-slate-300">Repos en cours</span>
+              <span className="text-2xl font-black text-white tabular-nums" data-testid="peek-rest-left">{fmtT(restLeft)}</span>
+            </div>
+            <p className="text-xs font-bold text-slate-400 -mb-2">Exercice {peek + 1}/{items.length} · juste pour regarder</p>
+            <h2 className="text-xl font-black text-white">{px.icon} {px.name}</h2>
+            <ul className="space-y-1.5" data-testid="peek-sets">
+              {(pd.reps || []).map((rp, k) => (
+                <li key={k} className={`flex items-center justify-between rounded-lg px-3 py-2 text-sm ${pd.done && pd.done[k] ? 'bg-emerald-900/40 text-emerald-200' : 'bg-slate-800 text-slate-200'}`}>
+                  <span className="font-bold">Série {k + 1}</span>
+                  <span>{rp}{unit}{px.kind === 'load' && Number(pl[k]) > 0 ? ` × ${coachFmt(pl[k])} kg` : px.kind === 'assisted' && Number(pa[k]) ? ` · ${assistText(pa[k])}` : ''}{pd.done && pd.done[k] ? ' ✓' : ''}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-auto space-y-2">
+              <button type="button" onClick={() => setPeek(null)} data-key className="w-full py-3 rounded-xl bg-pink-600 text-white font-black" data-testid="peek-back">Revenir au repos</button>
+              <button type="button" onClick={() => goto(peek)} className="w-full py-2.5 rounded-xl bg-slate-800 text-slate-200 text-sm font-bold" data-testid="peek-go">Passer à cet exercice (arrête le repos)</button>
+            </div>
+          </div>
+        );
+      })()}
+      <div key={screenKey} className={`screen-in flex-1 min-h-0 flex flex-col px-4 pt-3 pb-4 max-w-md w-full mx-auto${peekOn ? ' hidden' : ''}`}>
         {/* COMMENT TE SENS-TU ? (1re page) */}
         {screen === 'feel' && (
           <div className="flex-1 flex flex-col justify-center gap-4" data-testid="guided-feel">
@@ -838,7 +877,7 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
                 <div className="grid grid-cols-2 gap-2">
                   <button type="button" onClick={addSet} className="py-3 rounded-xl bg-slate-800 text-slate-100 font-bold text-sm">+ Série</button>
                   <button type="button" onClick={removeSet} className="py-3 rounded-xl bg-slate-800 text-slate-100 font-bold text-sm">− Série</button>
-                  <button type="button" onClick={() => goto(g.idx - 1)} disabled={g.idx === 0} className="py-3 rounded-xl bg-slate-800 text-slate-100 font-bold text-sm disabled:opacity-40">◀ Exercice précédent</button>
+                  <button type="button" onClick={() => look(g.idx - 1)} disabled={g.idx === 0} className="py-3 rounded-xl bg-slate-800 text-slate-100 font-bold text-sm disabled:opacity-40">◀ Exercice précédent</button>
                   <button type="button" onClick={skipExercise} className="py-3 rounded-xl bg-slate-800 text-slate-100 font-bold text-sm">Passer l’exercice ▶</button>
                 </div>
                 <button type="button" onClick={() => { setMenu(false); openMovement({ catalogId: it.catalogId, name: it.name }); }} className="w-full py-3 rounded-xl bg-slate-800 text-sky-200 font-bold text-sm"><Art name="film" />Voir le mouvement</button>
