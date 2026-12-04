@@ -94,6 +94,7 @@ export function applyMethods(state, exercises, { iso, deload = false, minutes = 
     if (e.method === 'max_test') return e; // test de max choisi pour cet exercice : déjà construit (maxTest.js)
     const mine = own(e.questId);
     if ((e.dictated || e.repsFixed) && !mine) return e; // séance dictée ou séries imposées (4.59) : forme de séries telle quelle
+    if (e.zones) return withMethod(e, 'straight', 'Séries réparties centre / oblique droit / oblique gauche : la façon que tu as choisie.'); // 4.60.6
     const q = byId[e.questId] || {};
     const goal = goalFor(coach, e.questId);
     let ex = e;
