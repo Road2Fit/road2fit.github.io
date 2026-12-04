@@ -324,5 +324,6 @@ export function withMethod(e, id, why = '') {
   // isométrie : où tenir ; excentrique : durée de la descente (affichés dans « Pourquoi ? / Ajuster »)
   const p0 = plan[0] || {};
   const extra = p0.where ? ` Position à tenir : ${p0.where}${p0.hold ? `, ${p0.hold} s${p0.holdEach ? ' à chaque rep' : ''}` : ''}.` : p0.ecc ? ` Descente en ${p0.ecc} s à chaque rep.` : '';
-  return { ...e, method: mid, methodWhy: `${why}${extra}`.trim(), plan, sets: plan.length, targetReps: plan.map(p => p.reps) };
+  // 4.60.6 : séries et reps PRINCIPALES gardées (avant les mini-séries, dégressives…) : c'est ce que règlent les boutons du crayon
+  return { ...e, method: mid, methodWhy: `${why}${extra}`.trim(), plan, sets: plan.length, targetReps: plan.map(p => p.reps), baseSets: e.baseSets ?? e.sets, baseReps: e.baseReps ?? e.targetReps };
 }

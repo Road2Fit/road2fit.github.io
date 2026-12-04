@@ -58,7 +58,7 @@ function coachFitDuration(state, exercises, di, opts, targetMin, notes) {
     });
     const allThree = ex.every(e => e.sets >= 3);
     const canSet = ex
-      .filter(e => e.sets < 4 && !(opts.matchWeek && isLegArena(e.arena)))
+      .filter(e => e.sets < 4 && !e.manualSets && !e.repsFixed && !(opts.matchWeek && isLegArena(e.arena))) // 4.60.6 : séries choisies par la personne : jamais retouchées
       .sort((a, b) => a.sets - b.sets || (b.compound ? 1 : 0) - (a.compound ? 1 : 0));
     if (allThree && cands.length && ex.length < 8) {
       const q = cands[0];
@@ -75,7 +75,7 @@ function coachFitDuration(state, exercises, di, opts, targetMin, notes) {
   const dropIdx = list => { let best = -1, bt = -1; list.forEach((e, i) => { if (kept(e)) return; const t = arenaTier(e.arena); if (t >= bt) { bt = t; best = i; } }); return best; };
   guard = 0;
   while (coachEstimateMin(ex) > targetMin + 8 && guard++ < 30) {
-    const big = ex.filter(e => e.sets > 3).sort((a, b) => b.sets - a.sets)[0];
+    const big = ex.filter(e => e.sets > 3 && !e.manualSets && !e.repsFixed).sort((a, b) => b.sets - a.sets)[0];
     if (big) { big.sets -= 1; big.targetReps.pop(); continue; }
     const i = ex.length > 3 ? dropIdx(ex) : -1;
     if (i >= 0) { ex.splice(i, 1); continue; } // d'abord les muscles les moins prioritaires (mode optimisé)
@@ -447,6 +447,16 @@ export function coachBuildCustomSession(state, questIds, dateIso, opts = {}) {
       e.dictated = true;
       e.manualSets = true;
       e.reason = 'Ta séance, dictée ou collée par toi : le coach la reprend telle quelle. Tu peux l’ajuster ici ou revenir à sa proposition.';
+      return e;
+    }
+    // 4.60.6 : séance personnalisée à partir de la séance proposée : mêmes séries et reps (sauf réglage de la personne ensuite)
+    const b = opts.base && opts.base[q.id];
+    // (un réglage de séries / reps fait ensuite au crayon passe avant : manualSets ; charge ou aide réglées : la base reste)
+    if (b && !e.manualSets && Array.isArray(b.reps) && b.reps.length) {
+      e.targetReps = b.reps.slice(0, 10).map(r => Math.max(1, Math.round(Number(r)) || 1));
+      e.sets = e.targetReps.length;
+      e.manualSets = true;
+      e.fromBase = true;
       return e;
     }
     const want = opts.sets && Number(opts.sets[q.id]);

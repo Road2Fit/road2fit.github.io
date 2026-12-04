@@ -13,7 +13,7 @@ import { fmtLoads, isMixed } from './setLoads';
 //   guidedLabel : « A », « B »… pour la note automatique d'une séance guidée
 // résultat : { quest, entry, xp, unlocked[], banner: {title, subtitle, badge}, bossDefeated }
 export function applyStrengthSession(q, input) {
-  const { date, setDetails, loads = null, assists = null, rpe, rpeSet, calories, note = '', guidedLabel, method = null, kinds = null, perf = null, sides = null, extra = null } = input;
+  const { date, setDetails, loads = null, assists = null, rpe, rpeSet, calories, note = '', guidedLabel, method = null, kinds = null, perf = null, sides = null, extra = null, zones = null } = input;
   const perfCm = Number(perf) > 0 && Number(perf) <= 1000 ? Math.round(Number(perf) * 10) / 10 : 0; // saut : hauteur ou distance en cm (4.52)
   const isKg = q.unit === 'kg';
   const goalSets = Math.max(1, Number(q.goalSets) || 3);
@@ -82,6 +82,10 @@ export function applyStrengthSession(q, input) {
   const extraBlocks = Array.isArray(extra) ? extra.filter(b => b && Array.isArray(b.setDetails) && b.setDetails.length) : [];
   const unitTxt = isTimedQuest(q) ? ' s' : ' reps';
   const extraTxt = extraBlocks.map((b, i) => ` • ${i + 2}e passage (${b.label || 'séries'}) : ${b.holdSec ? `${b.setDetails.length} tenue${b.setDetails.length > 1 ? 's' : ''} de ${b.holdSec} s` : `${b.loads && b.loads.some(x => x > 0) ? `${fmtLoads(b.loads)} • ` : ''}${b.setDetails.join(' - ')}${unitTxt}`}`).join('');
+  // 4.60.6 : machine à obliques : reps par zone (« centre 12-12 · oblique droit 10-10 · oblique gauche 10-10 »)
+  const zoneOk = Array.isArray(zones) && zones.length === setDetails.length && zones.some(Boolean);
+  const ZL = { center: 'centre', right: 'oblique droit', left: 'oblique gauche' };
+  const zoneTxt = zoneOk ? ` • ${Object.keys(ZL).filter(z => zones.includes(z)).map(z => `${ZL[z]} ${setDetails.filter((_, i) => zones[i] === z).join('-')}`).join(' · ')}` : '';
   const entry = {
     id: `h_${Date.now()}_${q.id}`,
     date,
@@ -102,11 +106,12 @@ export function applyStrengthSession(q, input) {
     // 4.58 : un côté puis l'autre : [gauche, droite] de chaque série (setDetails = le côté le plus faible)
     ...(Array.isArray(sides) && sides.length === setDetails.length ? { sideReps: sides } : {}),
     ...(extraBlocks.length ? { extraBlocks } : {}),
+    ...(zoneOk ? { setZones: zones } : {}),
     rpe,
     ...(rpeSet !== undefined ? { rpeSet: !!rpeSet } : {}), // ressenti vraiment donné (sinon 7 par défaut) : seul un vrai ressenti compte pour le max
     calories,
     goalBeaten: ev.isBossDefeated,
-    note: note || `${perfCm ? `${defaultNote} • ${perfCm} cm` : defaultNote}${sideTxt}${extraTxt}`,
+    note: note || `${perfCm ? `${defaultNote} • ${perfCm} cm` : defaultNote}${sideTxt}${zoneTxt}${extraTxt}`,
   };
   const quest = { ...candidate, history: [...(q.history || []), entry] };
   return { quest, entry, xp, unlocked, banner, bossDefeated: ev.isBossDefeated };

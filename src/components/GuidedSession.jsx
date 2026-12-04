@@ -24,7 +24,7 @@ import { PainPicker } from './coach/CoachPains';
 import { clearClip } from '../form/clip';
 import { applyChinCal, chinCalToPassAll } from '../form/analyze';
 import { setChinCal } from '../form/calibration';
-import { isUnilateral, sideLabel, sideWord } from '../lib/unilateral';
+import { canUnilateral, isUnilateral, sideLabel, sideWord, zoneLabel } from '../lib/unilateral';
 
 const MiniMovement = safeLazy(() => import('./MiniMovement'));
 // analyse vidéo d'une série (4.19) : chargée à la demande (préchargée dès l'ouverture de la séance, 4.34). Si elle ne
@@ -139,7 +139,8 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
   const scaled = (x, v) => { const base = Number(d.load) || 0; if (!plan || !(base > 0)) return v; return Math.round(((Number(x) || 0) * v / base) * 4) / 4; };
   const setLoad = v => patch(it.questId, { load: v, loads: loadsOf(d).map((x, i) => (d.done[i] ? x : scaled(x, v))) });
   const setAssist = v => patch(it.questId, { assist: v, assists: assistsOf(d).map((x, i) => (d.done[i] ? x : plan ? (Number(x) || 0) + (v - (Number(d.assist) || 0)) : v)) });
-  const setLabel = i => (plan && plan[i] ? plan[i].label : `Série ${i + 1}`);
+  // 4.60.6 : machine à obliques : la zone de chaque série (centre, oblique droit, oblique gauche)
+  const setLabel = i => (plan && plan[i] ? plan[i].label : it && Array.isArray(it.zones) && it.zones[i] ? `Série ${i + 1} · ${zoneLabel(it.zones[i])}` : `Série ${i + 1}`);
   const restAfter = i => (plan && plan[i] && plan[i].rest !== undefined ? plan[i].rest : it.restSec);
   const partnerIdx = it && it.superset ? items.findIndex(x => x.questId === it.superset.partner) : -1;
   const remainingOf = x => ((g.data[x.questId] || {}).done || []).some(v => !v);
@@ -151,7 +152,7 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
   const inWarm = !!(d && warmRows.length && warmIdx >= 0 && !d.wskip && !anyWorkDone);
   const j = d ? d.done.findIndex(x => !x) : -1; // série en cours
   // 4.58 : exercice fait un côté puis l'autre (réglable pendant la séance : d.uni) ; firstSide = 1er côté déjà fait
-  const uniOn = !!(it && d && !perfOf(it) && (d.uni !== undefined ? d.uni : isUnilateral(it)));
+  const uniOn = !!(it && d && !perfOf(it) && canUnilateral(it) && (d.uni !== undefined ? d.uni : isUnilateral(it))); // 4.60.6 : seulement si possible
   const firstSide = uniOn && d.side1 && d.side1.j === j ? d.side1 : null;
   // repos fini pendant la deuxième analyse : l'écran de repos reste (holdRest) jusqu'à « Série suivante »
   const rest = g.rest && (g.rest.endAt > now || pass2Busy || holdRest) ? g.rest : null;
@@ -723,9 +724,9 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
                   {firstSide && <span className="block text-xs font-bold text-slate-400">{sideLabel(it, 'L')} : {firstSide.reps} {it.timed ? 's' : 'reps'}, enchaîne avec l’autre côté</span>}
                 </p>
               )}
-              {!perfOf(it) && !sw && !firstSide && (
+              {!perfOf(it) && !sw && !firstSide && canUnilateral(it) && (
                 <button type="button" onClick={() => patch(it.questId, { uni: !uniOn, side1: null })} aria-pressed={uniOn} data-testid="set-uni-toggle"
-                  className="mt-1 text-xs font-bold text-slate-400 underline underline-offset-2">{uniOn ? 'Les deux côtés en même temps' : `Une ${sideWord(it) === 'jambe' ? 'jambe' : sideWord(it) === 'côté' ? 'côté' : 'main'} puis l’autre`}</button>
+                  className="mt-1 text-xs font-bold text-slate-400 underline underline-offset-2">{uniOn ? 'Les deux côtés en même temps' : (sideWord(it) === 'jambe' ? 'Une jambe puis l’autre' : sideWord(it) === 'côté' ? 'Un côté puis l’autre' : 'Une main puis l’autre')}</button>
               )}
             </div>
             <div className="flex-1 flex flex-col justify-center gap-3">

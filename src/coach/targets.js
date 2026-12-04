@@ -1,5 +1,5 @@
 import { profileFor } from './profiles';
-import { isUnilateral } from '../lib/unilateral';
+import { isUnilateral, zoneList, zonesOf } from '../lib/unilateral';
 import { repSchemeOf } from './repScheme';
 import { restFor } from './rest';
 import { assistChangeText, assistText, nextAssistDown } from '../lib/assist';
@@ -189,12 +189,19 @@ export function computeExerciseTarget(q, opts = {}) {
     reason = `Ta décision : tu as choisi toi-même cet objectif. Le coach proposait ${was}.`;
   }
 
+  // 4.60.6 : machine d'abdos à obliques : séries réparties centre / oblique droit / oblique gauche (choix de la personne)
+  const zl = zoneList(zonesOf(q));
+  if (zl) {
+    const avg = Math.max(1, Math.round(reps.reduce((t, x) => t + x, 0) / reps.length));
+    sets = zl.length;
+    reps = zl.map(() => avg);
+  }
   return {
-    questId: q.id, catalogId: q.catalogId, name: q.name, icon: q.icon, arena, kind, compound, uni: isUnilateral(q),
+    questId: q.id, catalogId: q.catalogId, name: q.name, icon: q.icon, arena, kind, compound, uni: isUnilateral(q), ...(zl ? { zones: zl } : {}),
     // repos calculé pour CET exercice et cette charge (coach/rest.js) ; profil endurance : repos courts voulus (≤ 90 s, ACSM 2009)
     restSec: restOf(q, arena, reps, T, compound, pr ? opts.profile : null), sets, targetReps: reps, goalReps: pr ? pr.hi : R,
     profile: pr ? opts.profile : null, scheme: scheme ? scheme.id : null, repRange: pr ? [pr.lo, pr.hi] : null,
-    load, assist, change, reason, unit: q.unit, equip: coachEquip(q), timed: T, manual, manualSets: !!(manual && (choice.sets || (Array.isArray(choice.reps) && choice.reps.length))), repsFixed: !!(manual && Array.isArray(choice.reps) && choice.reps.length), suggested,
+    load, assist, change, reason, unit: q.unit, equip: coachEquip(q), timed: T, manual, manualSets: !!zl || !!(manual && (choice.sets || (Array.isArray(choice.reps) && choice.reps.length))), repsFixed: !!(manual && Array.isArray(choice.reps) && choice.reps.length), suggested,
     // sauts mesurés en hauteur ou en distance (4.52) ; 4.60.3 : hauteur de la caisse / de chute choisie par la personne
     perf: manual && Number(choice.perf) > 0 && perfTarget(q) ? { ...perfTarget(q), cm: Number(choice.perf), reason: `Hauteur choisie par toi : ${Number(choice.perf)} cm.` } : perfTarget(q),
     // réglage annulé par « Revenir à la proposition du coach » : on peut le remettre tant qu'aucune séance n'a été faite

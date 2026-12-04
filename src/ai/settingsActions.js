@@ -5,6 +5,7 @@
 //    vrai 1RM même débutant, son, pseudo ;
 //  - exercise : mettre en pause / reprendre un exercice, noter un record réel, régler la charge ou l'aide du test de max.
 import { HOME_EQUIPMENT, PLACES } from '../coach/equipment';
+import { canUnilateral, canZones, zonesOf } from '../lib/unilateral';
 import { PAIN_MUSCLES, PAIN_ZONES, isSided, painLabel } from '../coach/pains';
 import { LEVELS } from '../coach/experience';
 import { PROFILES } from '../coach/profiles';
@@ -102,7 +103,13 @@ export function normalizeExercise(x, state) {
   if (!q) return null;
   const o = { questId: q.id };
   if (typeof x.paused === 'boolean') o.paused = x.paused;
-  if (typeof x.unilateral === 'boolean') o.unilateral = x.unilateral; // 4.58 : un côté puis l'autre
+  // 4.58 : un côté puis l'autre (4.60.6 : seulement sur un exercice qui s'y prête)
+  if (typeof x.unilateral === 'boolean' && (x.unilateral === false || canUnilateral(q))) o.unilateral = x.unilateral;
+  // 4.60.6 : machine à obliques : séries centre / oblique droit / oblique gauche (null = retirer)
+  if (has(x, 'zones') && canZones(q)) {
+    if (x.zones === null) o.zones = null;
+    else if (x.zones && typeof x.zones === 'object') { const z = zonesOf({ ...q, zones: x.zones }); if (z) o.zones = z; }
+  }
   if (x.record && typeof x.record === 'object') {
     if (q.unit === 'kg') { const kg = num(x.record.kg, 1, 600); if (kg) o.record = { kg }; }
     else { const e = num(x.record.extraKg, 0, 200); const a = num(x.record.assistKg, 0, 150); if (e !== null) o.record = { extraKg: e }; else if (a !== null) o.record = { assistKg: a }; }
@@ -125,6 +132,7 @@ export function applyExercise(state, o, today) {
       if (o.paused !== undefined) n.paused = o.paused;
       if (has(o, 'maxTestLoad')) { if (o.maxTestLoad === null) delete n.maxTestLoad; else n.maxTestLoad = o.maxTestLoad; }
       if (has(o, 'unilateral')) n.unilateral = o.unilateral;
+      if (has(o, 'zones')) { if (o.zones === null) delete n.zones; else n.zones = o.zones; }
       if (has(o, 'maxTestReps')) { delete n.maxTestLoad; if (o.maxTestReps === null) delete n.maxTestReps; else n.maxTestReps = o.maxTestReps; }
       if (has(o, 'maxTestAssist')) { if (o.maxTestAssist === null) delete n.maxTestAssist; else n.maxTestAssist = o.maxTestAssist; }
       return n;
@@ -139,6 +147,7 @@ export function exerciseLabel(o, state) {
   if (o.record) bits.push(o.record.kg ? `record ${o.record.kg} kg` : o.record.extraKg !== undefined ? `record lesté +${o.record.extraKg} kg` : `record avec ${o.record.assistKg} kg d’aide`);
   if (has(o, 'maxTestLoad')) bits.push(o.maxTestLoad === null ? 'test de max : charge du coach' : `test de max à ${o.maxTestLoad} kg`);
   if (has(o, 'unilateral')) bits.push(o.unilateral ? 'un côté puis l’autre à chaque série' : 'les deux côtés en même temps');
+  if (has(o, 'zones')) bits.push(o.zones ? `${o.zones.center} séries centre, ${o.zones.right} oblique droit, ${o.zones.left} oblique gauche` : 'séries sans répartition par zone');
   if (has(o, 'maxTestReps')) bits.push(o.maxTestReps === null ? 'test de max : type choisi par le coach' : `test de max en ${o.maxTestReps}RM`);
   if (has(o, 'maxTestAssist')) bits.push(o.maxTestAssist === null ? 'test de max : aide du coach' : o.maxTestAssist > 0 ? `test de max avec ${o.maxTestAssist} kg d’aide` : o.maxTestAssist < 0 ? `test de max lesté +${-o.maxTestAssist} kg` : 'test de max sans aide');
   return `${q.name} : ${bits.join(', ')}`.slice(0, 160);

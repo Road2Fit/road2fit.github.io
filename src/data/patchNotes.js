@@ -2,6 +2,17 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.60.6',
+    date: '2026-12-04',
+    title: 'Crayon corrigé, obliques, un côté puis l’autre',
+    items: [
+      'Corrigé : avec une forme de séries (repos-pause, dégressive…), le « moins » des séries ou des reps augmentait au lieu de baisser. Les boutons règlent maintenant tes séries principales ; les mini-séries suivent.',
+      'Corrigé : « Personnaliser la séance » ne change plus rien d’autre (les sauts perdaient leurs séries et reps). Et le coach ne rajoute plus de série à un exercice que tu as réglé toi-même.',
+      'Machines à obliques (Hammer Strength Oblique Crunch, Technogym Total Abdominal) : au crayon, « Répartir les séries » : par exemple 2 séries au centre, 2 oblique droit, 2 oblique gauche. La séance guidée annonce la zone de chaque série et le journal garde le détail.',
+      '« Un côté puis l’autre » n’est plus proposé que sur les exercices où ça a du sens (haltères, poulie à une poignée, machines iso-latérales, jambe par jambe, gainage latéral…), plus sur les barres, les tractions, les dips ou les pompes.',
+    ],
+  },
+  {
     version: '4.60.5',
     date: '2026-12-03',
     title: 'Le repos ne s’arrête plus quand tu regardes',

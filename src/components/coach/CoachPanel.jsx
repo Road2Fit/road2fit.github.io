@@ -296,7 +296,7 @@ export function CoachPanel({
   const tiredToday = !!(coach.readiness && coach.readiness.date === today && coach.readiness.level === 'low');
   const planWeek = useMemo(() => (plan ? coachPlanWeek(gameState, getWeekStart(plan.date), today) : null), [gameState.quests, gameState.coach]);
   const customSession = useMemo(
-    () => (plan ? coachBuildCustomSession(gameState, plan.questIds, plan.date, { dayStyle: dayStylesOf(coach, plan.date), exStyles: exStylesOf(coach, plan.date), deload: planWeek.deload, matchWeek: planWeek.matchInWeek, sets: plan.sets, repeats: plan.repeats, targets: plan.targets, tired: tiredToday && plan.date === today }) : null),
+    () => (plan ? coachBuildCustomSession(gameState, plan.questIds, plan.date, { dayStyle: dayStylesOf(coach, plan.date), exStyles: exStylesOf(coach, plan.date), deload: planWeek.deload, matchWeek: planWeek.matchInWeek, sets: plan.sets, repeats: plan.repeats, base: plan.base, targets: plan.targets, tired: tiredToday && plan.date === today }) : null),
     [gameState.quests, gameState.coach]
   );
   const shownSession = plan ? customSession : ov.session;
@@ -310,7 +310,7 @@ export function CoachPanel({
   const sessionToStart = coachOff ? null : (() => {
     if (plan) {
       if (!plan.questIds.length) return null;
-      return coachBuildCustomSession(gameState, plan.questIds, today, { dayStyle: dayStylesOf(coach, plan.date), exStyles: exStylesOf(coach, plan.date), deload: w0.deload, matchWeek: w0.matchInWeek, sets: plan.sets, repeats: plan.repeats, targets: plan.targets, tired: tiredToday });
+      return coachBuildCustomSession(gameState, plan.questIds, today, { dayStyle: dayStylesOf(coach, plan.date), exStyles: exStylesOf(coach, plan.date), deload: w0.deload, matchWeek: w0.matchInWeek, sets: plan.sets, repeats: plan.repeats, base: plan.base, targets: plan.targets, tired: tiredToday });
     }
     if (!first || !ov.hasExercises) return null;
     if (first.iso === today) return ov.session;
@@ -330,8 +330,14 @@ export function CoachPanel({
   const startCustom = () => {
     const ids = ov.session ? ov.session.exercises.map(e => e.questId) : [];
     const sets = {};
-    if (ov.session) ov.session.exercises.forEach(e => { sets[e.questId] = e.sets; });
-    updateCoach({ plan: { date: first ? first.iso : today, questIds: ids, sets }, planBackup: null });
+    // 4.60.6 (Gabin : « personnaliser la séance a changé mes sauts ») : la séance personnalisée part EXACTEMENT de la séance
+    // proposée : séries et reps principales gardées (base), sans les mini-séries d'une forme de séries
+    const base = {};
+    if (ov.session) ov.session.exercises.forEach(e => {
+      sets[e.questId] = Number(e.baseSets) || e.sets;
+      if (e.method !== 'max_test') base[e.questId] = { reps: (Array.isArray(e.baseReps) && e.baseReps.length ? e.baseReps : e.targetReps).slice() };
+    });
+    updateCoach({ plan: { date: first ? first.iso : today, questIds: ids, sets, base }, planBackup: null });
   };
   const planAdd = ids => patchPlan(pl => ({ ...pl, questIds: [...pl.questIds, ...ids.filter(i => i && !pl.questIds.includes(i))] }));
   // 4.59 : « id#k » = k-ième passage d'un exercice (plan.repeats) : seul ce passage part ; retirer l'exercice retire aussi ses passages
@@ -398,12 +404,16 @@ export function CoachPanel({
         const cur = q.coachOverride && q.coachOverride.entries === n ? q.coachOverride : {};
         const dir = action === 'harder' || action === 'moreSets' || action === 'moreReps' ? 1 : -1;
         const next = { ...cur, entries: n };
-        const fixed = Array.isArray(cur.reps) && cur.reps.length ? cur.reps : null; // reps imposées (coach IA, 4.59)
+        // reps imposées (coach IA, 4.59) ; séance personnalisée partie de la séance proposée (4.60.6) : on part de ce qui est affiché
+        const fixed = Array.isArray(cur.reps) && cur.reps.length ? cur.reps : e.fromBase ? (Array.isArray(e.baseReps) && e.baseReps.length ? e.baseReps : e.targetReps) : null;
+        // 4.60.6 (Gabin : « repos-pause aux tractions : le moins augmentait ») : séries / reps PRINCIPALES, sans les mini-séries
+        const bSets = Number(e.baseSets) || Number(e.sets) || 3;
+        const bReps = Array.isArray(e.baseReps) && e.baseReps.length ? e.baseReps : e.targetReps;
         if (action === 'even') {
           // 4.60.3 : « Égaliser » : la moyenne des reps prévues à chaque série
-          const avg = Math.max(1, Math.round(e.targetReps.reduce((t, r) => t + r, 0) / e.targetReps.length));
+          const avg = Math.max(1, Math.round(bReps.reduce((t, r) => t + r, 0) / bReps.length));
           const { repsDelta, sets, ...keep } = next;
-          return (({ coachOverridePrev, ...b }) => ({ ...b, coachOverride: { ...keep, reps: e.targetReps.map(() => avg) } }))(q);
+          return (({ coachOverridePrev, ...b }) => ({ ...b, coachOverride: { ...keep, reps: bReps.map(() => avg) } }))(q);
         }
         if (action === 'perfUp' || action === 'perfDown') {
           // 4.60.3 : hauteur de la caisse (box jump) / de chute (drop jump) pour la prochaine séance
@@ -412,11 +422,11 @@ export function CoachPanel({
           const curCm = Number(e.perf && e.perf.cm) || Number(pf.start) || 40;
           next.perf = Math.max(pf.min, Math.min(pf.max, curCm + (action === 'perfUp' ? pf.step : -pf.step)));
         } else if (action === 'moreSets' || action === 'lessSets') {
-          const n = Math.max(1, Math.min(10, (Number(e.sets) || 3) + dir));
+          const n = Math.max(1, Math.min(10, bSets + dir));
           if (fixed) next.reps = Array.from({ length: n }, (_, i) => (fixed[i] !== undefined ? fixed[i] : fixed[fixed.length - 1]));
           else next.sets = n;
         } else if (action === 'moreReps' || action === 'lessReps') {
-          if (Math.min(...e.targetReps) + dir < 1) return q;
+          if (Math.min(...bReps) + dir < 1) return q;
           if (fixed) next.reps = fixed.map(r => Math.max(1, r + dir * (e.timed ? 5 : 1)));
           else next.repsDelta = (cur.repsDelta || 0) + dir * (e.timed ? 5 : 1);
         } else if (e.kind === 'load') {

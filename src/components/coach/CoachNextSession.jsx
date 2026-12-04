@@ -17,7 +17,7 @@ import { CustomSetsEditor } from './CustomSetsEditor';
 import { HomeOnceToggle } from './CoachPlace';
 import { DayThemePicker } from './DayTheme';
 import { EX_STYLE_IDS, exStylesOf, styleInfo } from '../../coach/contraction';
-import { isUnilateral, sideWord } from '../../lib/unilateral';
+import { ZONES, canUnilateral, canZones, isUnilateral, sideWord, zonesOf } from '../../lib/unilateral';
 import { sportInfo } from '../../data/sports';
 import { hasArena } from '../../data/muscles';
 import { perfOf } from '../../data/perfMeasure';
@@ -214,6 +214,11 @@ export function CoachNextSession({
                     const act = 'tap-free py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs font-bold text-slate-100 flex flex-col items-center gap-0.5 disabled:opacity-40';
                     const idx = shownSession.exercises.findIndex(x => x.questId === e.questId);
                     const last = shownSession.exercises.length - 1;
+                    // 4.60.6 : séries et reps PRINCIPALES (sans les mini-séries d'un repos-pause, d'une dégressive…)
+                    const bReps = Array.isArray(e.baseReps) && e.baseReps.length ? e.baseReps : e.targetReps;
+                    const bSets = Number(e.baseSets) || e.sets;
+                    const bUniform = bReps.every(x => x === bReps[0]);
+                    const canReps = e.method !== 'max_test' && e.method !== 'iso_hold';
                     // 4.56 (Gabin : « exercice par exercice, choisir la façon de travailler ») : pour cette séance seulement
                     const exSt = exStylesOf(coach, shownDate)[e.questId] || null;
                     const exOpts = EX_STYLE_IDS.filter(id => id === 'normal' || id === 'max' || methodFits((styleInfo(id) || {}).method, e));
@@ -259,19 +264,19 @@ export function CoachNextSession({
                           ? stepper('Lest', `+${coachFmt(-e.assist)} kg`, () => adjustTarget(e, 'easier'), () => adjustTarget(e, 'harder'), 'adj-assist')
                           : stepper('Aide', `${coachFmt(e.assist)} kg`, () => adjustTarget(e, 'harder'), () => adjustTarget(e, 'easier'), 'adj-assist'))}
                         {e.perf && e.perf.kind === 'setting' && stepper((perfOf(e) || {}).short === 'caisse' ? 'Caisse' : 'Chute', `${e.perf.cm || '—'} cm`, () => adjustTarget(e, 'perfDown'), () => adjustTarget(e, 'perfUp'), 'adj-perf')}
-                        {(!e.plan || e.method === 'plyo') && !uniform && (
+                        {canReps && !bUniform && (
                           <button type="button" onClick={() => adjustTarget(e, 'even')} data-testid="adj-even" className="w-full py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs font-bold text-slate-100">
-                            Égaliser : {Math.max(1, Math.round(e.targetReps.reduce((t, r) => t + r, 0) / e.targetReps.length))} {e.timed ? 's' : 'reps'} à chaque série
+                            Égaliser : {Math.max(1, Math.round(bReps.reduce((t, x) => t + x, 0) / bReps.length))} {e.timed ? 's' : 'reps'} à chaque série
                           </button>
                         )}
-                        {(!e.plan || e.method === 'plyo') && e.sets > 1 && (
+                        {canReps && bSets > 1 && (
                           <label className="flex items-center gap-2 text-xs text-slate-300">
                             <input type="checkbox" checked={!!coach.evenReps} data-testid="even-always" onChange={ev => { const on = ev.target.checked; setGameState(prev => ({ ...prev, coach: { ...(prev.coach || {}), evenReps: on } })); }} />
                             Toujours le même nombre de reps à chaque série (tous les exercices)
                           </label>
                         )}
-                        {(!e.plan || e.method === 'plyo') && stepper(e.timed ? 'Secondes' : 'Répétitions', uniform ? e.targetReps[0] : e.targetReps.join(' - '), () => adjustTarget(e, 'lessReps'), () => adjustTarget(e, 'moreReps'), 'adj-reps')}
-                        {stepper('Séries', e.sets, () => adjustTarget(e, 'lessSets'), () => adjustTarget(e, 'moreSets'), 'adj-sets')}
+                        {canReps && stepper(e.timed ? 'Secondes' : 'Répétitions', bUniform ? bReps[0] : bReps.join(' - '), () => adjustTarget(e, 'lessReps'), () => adjustTarget(e, 'moreReps'), 'adj-reps')}
+                        {!e.zones && stepper(bSets !== e.sets ? 'Séries (+ mini)' : 'Séries', bSets, () => adjustTarget(e, 'lessSets'), () => adjustTarget(e, 'moreSets'), 'adj-sets')}
                         {e.plan && <p className="text-xs text-pink-200 font-bold">{planTxt}</p>}
                         {setMethod && !exSt && (
                           <label className="flex flex-wrap items-center gap-1.5 text-xs text-slate-400 font-bold">Forme des séries :
@@ -283,13 +288,29 @@ export function CoachNextSession({
                           </label>
                         )}
                         {/* 4.58 : un côté puis l'autre (curl poignets avec un haltère…) : gardé pour les séances suivantes */}
-                        {setGameState && !e.timed && !/^ply_/.test(String(e.catalogId || '')) && (
+                        {/* 4.60.6 : seulement sur les exercices qui peuvent vraiment se faire un côté puis l'autre (canUnilateral) */}
+                        {setGameState && canUnilateral(q) && (
                           <label className="flex items-center gap-2 text-xs font-bold text-slate-300">
                             <input type="checkbox" checked={isUnilateral(q)} data-testid="ex-uni"
                               onChange={ev => { const on = ev.target.checked; setGameState(prev => ({ ...prev, quests: prev.quests.map(x => (x.id === e.questId ? { ...x, unilateral: on } : x)) })); }} />
                             Un côté puis l’autre à chaque série <span className="font-normal text-slate-500">({sideWord(q)} gauche, puis {sideWord(q)} droit{sideWord(q) === 'côté' ? '' : 'e'})</span>
                           </label>
                         )}
+                        {/* 4.60.6 : machine à obliques : séries réparties centre / oblique droit / oblique gauche */}
+                        {setGameState && canZones(q) && (() => {
+                          const z = zonesOf(q);
+                          const setZ = next => setGameState(prev => ({ ...prev, quests: prev.quests.map(x => (x.id === e.questId ? { ...x, zones: next } : x)) }));
+                          return (
+                            <div className="space-y-1.5" data-testid="ex-zones">
+                              <label className="flex items-center gap-2 text-xs font-bold text-slate-300">
+                                <input type="checkbox" checked={!!z} data-testid="ex-zones-on" onChange={ev => setZ(ev.target.checked ? { center: 2, right: 2, left: 2 } : null)} />
+                                Répartir les séries : centre, oblique droit, oblique gauche
+                              </label>
+                              {z && ZONES.map(({ id, label }) => stepper(label.replace(' (grand droit, transverse)', ''), z[id], () => setZ({ ...z, [id]: Math.max(0, z[id] - 1) }), () => setZ({ ...z, [id]: Math.min(6, z[id] + 1) }), `zone-${id}`))}
+                              {z && <p className="text-[11px] text-slate-500">Centre : grand droit et transverse, buste face à l’avant. Obliques : siège ou buste tourné de chaque côté.</p>}
+                            </div>
+                          );
+                        })()}
                         {customFor === e.questId && setCustom && (
                           <CustomSetsEditor e={e} onCancel={() => setCustomFor(null)} onSave={rows => { setCustom(e, rows); setCustomFor(null); }} />
                         )}

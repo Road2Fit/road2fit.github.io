@@ -13,7 +13,7 @@ import { formatDayFr, getTodayISODate, toLocalISODate } from '../lib/dates';
 import { isTimedQuest } from '../lib/quests';
 import { applyStrengthSession } from '../lib/sessionRecord';
 import { METHODS } from '../coach/methods';
-import { isUnilateral } from '../lib/unilateral';
+import { canUnilateral, isUnilateral } from '../lib/unilateral';
 import { endSessionStatus, pushSessionStatus } from '../lib/sessionNotify';
 import { perfOf } from '../data/perfMeasure';
 import { assistsOf, loadsOf, weightedMean } from '../lib/setLoads';
@@ -188,7 +188,7 @@ export function useGuidedSession({
       const warmDone = warmupSets(it, g.items.slice(0, Math.max(0, idx)), dd.load, dd.assist).filter((_, k) => dd.wdone && dd.wdone[k]);
       const warmKcal = warmupCalories({ unit: q.unit, timed: isTimedQuest(q), userWeightKg: gameState.userWeightKg }, warmDone);
       // 4.58 : un côté puis l'autre : chaque côté a ses répétitions (calories des deux côtés ; le détail est gardé)
-      const uni = dd.uni !== undefined ? !!dd.uni : isUnilateral(it);
+      const uni = canUnilateral(it) && (dd.uni !== undefined ? !!dd.uni : isUnilateral(it));
       const sideReps = uni ? dd.reps.map((r, i) => (dd.sides && dd.sides[i] ? dd.sides[i] : [Number(r) || 0, Number(r) || 0])).filter((_, i) => dd.done[i]) : null;
       const calories = warmKcal + calculateStrengthCalories({
         unit: q.unit,
@@ -237,6 +237,7 @@ export function useGuidedSession({
         kinds: Array.isArray(dd.kinds) ? dd.reps.map((_, i) => dd.kinds[i] || 'work').filter((_, i) => dd.done[i]) : null,
         perf: perfDone || null,
         sides: sideReps,
+        zones: Array.isArray(it.zones) ? dd.reps.map((_, i) => it.zones[i] || null).filter((_, i) => dd.done[i]) : null,
         extra,
       });
       xpEarned += r.xp;
