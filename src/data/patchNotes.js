@@ -2,6 +2,16 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.62',
+    date: '2026-12-08',
+    title: 'Le coach montre et vérifie ses changements',
+    items: [
+      'Avant d’appliquer une proposition du coach IA, tu vois ce qu’elle change dans ta prochaine séance (ex. « Dips : 4 × 8 → 4 × 6 »), ou « Rien ne change dans ta prochaine séance ».',
+      'Après « Appliquer », l’appli vérifie que c’est vraiment fait : ✓ si la séance correspond à ta demande, ⚠ sinon (avec quoi faire).',
+      '« Changements faits » sous la discussion : la liste de tout ce que le coach a changé, avec la date, et « Annuler » sur chacun (tant qu’un changement plus récent ne l’a pas remplacé).',
+    ],
+  },
+  {
     version: '4.61',
     date: '2026-12-08',
     title: 'Le coach voit sur plusieurs semaines',
