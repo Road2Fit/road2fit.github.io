@@ -2,6 +2,16 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.63',
+    date: '2026-12-08',
+    title: 'Le coach pendant ta séance',
+    items: [
+      'Séance guidée : nouveau bouton coach en haut. Parle-lui (micro ou texte) pendant la séance : « trop lourd », « la machine est prise », « j’ai mal à l’épaule », « il me reste 20 minutes », « ajoute du gainage à la fin »…',
+      'Il change la séance EN COURS : charge ou aide des séries restantes, nombre de séries ou de reps, retirer, remplacer ou ajouter un exercice. Rien ne change sans « Appliquer », et « Annuler » remet la séance comme avant.',
+      'Boutons rapides sans attendre le coach IA : « Trop lourd » / « Trop facile » (environ 5 % sur les séries restantes) et « Machine prise ».',
+    ],
+  },
+  {
     version: '4.62',
     date: '2026-12-08',
     title: 'Le coach montre et vérifie ses changements',
