@@ -1,4 +1,5 @@
 import { Art } from './Art';
+import { LiveCoach } from './LiveCoach';
 import { assistText } from '../lib/assist';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { safeLazy } from '../lib/safeLazy';
@@ -85,9 +86,10 @@ const chevron = deg => (
   </svg>
 );
 
-export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEnabled = true, aiForm = null, onFormFlag = null, heightCm = 0, pains = [], onTogglePain = null, swapChoices = () => [], onSwap = () => {}, onUndoSwap = () => {} }) {
+export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEnabled = true, aiForm = null, onFormFlag = null, heightCm = 0, pains = [], onTogglePain = null, swapChoices = () => [], onSwap = () => {}, onUndoSwap = () => {}, liveCoach = null }) {
   const [now, setNow] = useState(Date.now());
   const [menu, setMenu] = useState(false);
+  const [liveOpen, setLiveOpen] = useState(false); // 4.63 : le coach pendant la séance
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [sw, setSw] = useState(null); // chrono d'une tenue : { start }
   const [swapOpen, setSwapOpen] = useState(false); // liste « machine prise »
@@ -533,6 +535,7 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
           <p className="text-xs font-black text-pink-300 uppercase tracking-wider truncate">{screen === 'summary' ? 'Résumé' : `Exercice ${g.idx + 1}/${items.length}`}</p>
           <p className="text-xs text-slate-400">{fmtT(elapsed)}</p>
         </div>
+        {liveCoach && <button type="button" onClick={() => setLiveOpen(true)} aria-label="Parler au coach" data-testid="live-coach-open" className="nav-btn"><Art name="coach" size={22} bare /></button>}
         <button type="button" onClick={() => setMenu(true)} aria-label="Plus d’options" data-testid="guided-menu" className="nav-btn"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><circle cx="5.5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="18.5" cy="12" r="2" /></svg></button>
       </div>
       {/* exercice changé (machine prise) : on peut revenir en arrière tant qu'aucune série n'est faite */}
@@ -869,6 +872,10 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
       )}
 
       {/* MENU « ⋯ » : tout ce qui sert rarement */}
+      {liveOpen && liveCoach && (
+        <LiveCoach g={g} setG={setG} it={it} liveCoach={liveCoach} onClose={() => setLiveOpen(false)}
+          onSwapOpen={it && d && !d.done.some(Boolean) ? () => { setMenu(true); setSwapOpen(true); } : null} />
+      )}
       {menu && (
         <div className="absolute inset-0 z-10 bg-slate-950/80 flex items-end" onClick={() => { setMenu(false); setConfirmCancel(false); setConfirmRemove(false); }}>
           <div className="w-full max-w-md mx-auto bg-slate-900 border-t border-slate-700 rounded-t-3xl p-4 space-y-2" onClick={e => e.stopPropagation()} data-testid="guided-menu-sheet">

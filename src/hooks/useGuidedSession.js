@@ -13,6 +13,8 @@ import { formatDayFr, getTodayISODate, toLocalISODate } from '../lib/dates';
 import { isTimedQuest } from '../lib/quests';
 import { applyStrengthSession } from '../lib/sessionRecord';
 import { METHODS } from '../coach/methods';
+import { LIVE_TYPES, applyLive } from '../coach/liveSession';
+import { applyActions } from '../ai/actions';
 import { canUnilateral, isUnilateral } from '../lib/unilateral';
 import { endSessionStatus, pushSessionStatus } from '../lib/sessionNotify';
 import { perfOf } from '../data/perfMeasure';
@@ -144,6 +146,41 @@ export function useGuidedSession({
       const items = prev.items.slice();
       items[idx] = e;
       return { ...prev, items, data: { ...prev.data, [e.questId]: dataFor(e) }, rest: null, swap: { at: idx, item: old, data: prev.data[old.questId], newId: e.questId, added } };
+    });
+  };
+  // 4.63 : le coach pendant la séance : ajouter un exercice (à la fin), appliquer ses propositions
+  const addLiveExercise = x => {
+    if (!guided || !x) return;
+    const today = getTodayISODate();
+    let quest = x.questId ? (gameState.quests || []).find(q => q.id === x.questId) : null;
+    if (!quest && x.catalogId) {
+      const c = EXERCISE_CATALOG.find(z => z.id === x.catalogId);
+      if (!c) return;
+      quest = makeQuestFromCatalog(c, gameState, today, 'ajouté par le coach pendant la séance').quest;
+      setGameState(prev => ({ ...prev, quests: [...prev.quests, quest] }));
+    }
+    if (!quest || guided.items.some(it => it.questId === quest.id)) return;
+    const e = computeExerciseTarget(quest, { ...profileOpts(gameState, today), today });
+    if (x.sets || x.reps) {
+      const n = x.sets || e.sets;
+      e.targetReps = Array.from({ length: n }, (_, i) => x.reps || e.targetReps[Math.min(i, e.targetReps.length - 1)]);
+      e.sets = n;
+      e.plan = null;
+    }
+    setGuided(prev => {
+      const items = [...prev.items, e];
+      const atEnd = prev.phase === 'summary';
+      return { ...prev, items, data: { ...prev.data, [e.questId]: dataFor(e) }, ...(atEnd ? { phase: 'run', idx: items.length - 1 } : {}) };
+    });
+  };
+  const applyLiveActions = actions => {
+    const today = getTodayISODate();
+    const other = (actions || []).filter(a => !LIVE_TYPES.includes(a.type));
+    if (other.length) setGameState(prev => applyActions(prev, other, today));
+    (actions || []).forEach(a => {
+      if (a.type === 'live_swap') swapExercise(a.args.questId, a.args.toQuestId ? { questId: a.args.toQuestId } : { catalogId: a.args.catalogId });
+      else if (a.type === 'live_add') addLiveExercise(a.args);
+      else if (LIVE_TYPES.includes(a.type)) setGuided(prev => applyLive(prev, a));
     });
   };
   const undoSwap = () => {
@@ -317,5 +354,5 @@ export function useGuidedSession({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [guided && guided.startedAt, (gameState.quests || []).length > 0]);
 
-  return { guided, setGuided, guidedOpen, setGuidedOpen, startGuided, handleFinishGuided, recap, setRecap, swapChoices, swapExercise, undoSwap };
+  return { guided, setGuided, guidedOpen, setGuidedOpen, startGuided, handleFinishGuided, recap, setRecap, swapChoices, swapExercise, undoSwap, applyLiveActions };
 }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { askLiveCoach } from './ai/live';
 import { coinsLeft } from './anim/shop';
 import { formFlags } from './sync/supabase';
 import { SUPABASE, supabaseReady } from './config';
@@ -252,7 +253,7 @@ export function App() {
   });
 
   const {
-    guided, setGuided, guidedOpen, setGuidedOpen, startGuided, handleFinishGuided, recap, setRecap, swapChoices, swapExercise, undoSwap,
+    guided, setGuided, guidedOpen, setGuidedOpen, startGuided, handleFinishGuided, recap, setRecap, swapChoices, swapExercise, undoSwap, applyLiveActions,
   } = useGuidedSession({
     gameState, openLevelUpModal: levelUp.openLevelUpModal, setGameState, setSelectedDate, setSelectedJournalDay, triggerToast, isLoaded: sync.isLoaded,
   });
@@ -343,7 +344,8 @@ onCancel={() => { setGuided(null); setGuidedOpen(false); }}
  aiForm={aiStatus(gameState) === 'ok' ? args => callAi('form', { context: formContext(gameState, args) }, { timeoutMs: 60000 }).then(normalizeFormAi) : null}
 swapChoices={swapChoices}
 onSwap={swapExercise}
-onUndoSwap={undoSwap}/>
+onUndoSwap={undoSwap}
+ liveCoach={{ ask: aiStatus(gameState) === 'ok' ? (t, hh) => askLiveCoach(gameState, guided, getTodayISODate(), t, hh) : null, apply: applyLiveActions }}/>
 )}
 <RestTimer guidedOpen={!!(guided && guidedOpen)} soundEnabled={gameState.soundEnabled} />
         {/* BARRE D'ONGLETS PRINCIPALE */}
