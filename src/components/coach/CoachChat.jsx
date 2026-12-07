@@ -9,10 +9,29 @@ import { useSpeech } from '../../ai/useSpeech';
 import { getCoachSettings } from '../../coach/settings';
 import { getTodayISODate } from '../../lib/dates';
 import { cleanText } from '../../edition';
+import { diffSessions, nextSessionOf, sessionView, verifyActions } from '../../coach/sessionDiff';
 
 const CHAT_KEY = 'rondoufit:aiChat';
 const readChat = () => { try { const a = JSON.parse(localStorage.getItem(CHAT_KEY) || '[]'); return Array.isArray(a) ? a.slice(-30) : []; } catch { return []; } };
 const writeChat = a => { try { localStorage.setItem(CHAT_KEY, JSON.stringify(a.slice(-30))); } catch { /* rien */ } };
+// 4.62 : journal des changements faits par le coach (gardé même si la discussion est effacée), chacun annulable
+const LOG_KEY = 'rondoufit:coachChanges';
+const readLog = () => { try { const a = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); return Array.isArray(a) ? a.slice(-40) : []; } catch { return []; } };
+const writeLog = a => { try { localStorage.setItem(LOG_KEY, JSON.stringify(a.slice(-40))); } catch { /* rien */ } };
+// réglages touchés par un changement (pour savoir si un changement plus récent l'a remplacé)
+const undoKeys = u => (u ? [...Object.keys(u.coach || {}).map(k => `c:${k}`), ...Object.keys(u.top || {}).map(k => `t:${k}`), ...Object.keys(u.overrides || {}).map(k => `o:${k}`), ...Object.keys(u.methods || {}).map(k => `m:${k}`)] : []);
+// actions qui changent la prochaine séance (aperçu avant / après)
+const SESSION_TYPES = new Set(['adjust', 'session', 'day_style', 'day_theme', 'method', 'exercise', 'skip', 'extra_session', 'schedule', 'settings', 'main_goal', 'plyo', 'method_style', 'goal', 'feeling', 'add_exercise']);
+
+/** Aperçu : ce que les propositions changeraient dans la prochaine séance (texte par ligne). null si rien à montrer. */
+function previewOf(state, actions, today) {
+  if (!actions || !actions.some(a => SESSION_TYPES.has(a.type))) return null;
+  try {
+    const before = sessionView(nextSessionOf(state, today));
+    const after = sessionView(nextSessionOf(applyActions(state, actions, today), today));
+    return diffSessions(before, after);
+  } catch (e) { return null; }
+}
 
 const CHIPS = [
   ['Règle l’appli pour moi', 'Pose-moi les questions utiles (jours, durée, objectif, sport, matériel, blessures) pour régler l’application à ma place, une question à la fois.'],
@@ -36,6 +55,9 @@ function CoachChatBody({ gameState, setGameState, overview, duo = null, ask = ''
   const [text, setText] = useState(ask || ''); // 4.61 : question déjà écrite (« Demander un plan au coach »)
   const [loading, setLoading] = useState(false);
   const [showMem, setShowMem] = useState(false);
+  const [log, setLog] = useState(readLog);
+  const [showLog, setShowLog] = useState(false);
+  useEffect(() => { writeLog(log); }, [log]);
   const endRef = useRef(null);
   const speech = useSpeech(t => setText(prev => (prev ? `${prev} ${t}` : t)));
   useEffect(() => { writeChat(msgs); }, [msgs]);
@@ -122,12 +144,36 @@ function CoachChatBody({ gameState, setGameState, overview, duo = null, ask = ''
     }
     // anciennes valeurs gardées avec le message : « Annuler » les remet
     const undo = ok ? undoSnapshot(gameState, actions) : null;
-    if (ok) setGameState(prev => applyActions(prev, actions, getTodayISODate()));
-    setMsgs(list => list.map((x, j) => (j === i ? { ...x, actions, status: ok ? 'applied' : 'declined', undo, notes: notes.length ? notes : x.notes } : x)));
+    // 4.62 : vérification : la demande se voit-elle vraiment dans la séance ? (avant : appliqué sans contrôle, ex. dips 6-6-6-6)
+    let check = [];
+    let diff = [];
+    if (ok) {
+      const day = getTodayISODate();
+      try { const nextState = applyActions(gameState, actions, day); check = verifyActions(gameState, nextState, actions, day); diff = previewOf(gameState, actions, day) || []; } catch (e) { check = []; }
+      setGameState(prev => applyActions(prev, actions, day));
+    }
+    const changeId = ok ? `c${Date.now().toString(36)}` : null;
+    if (ok) setLog(l => [...l, { id: changeId, at: new Date().toISOString(), labels: actions.map(a => a.label), undo, status: 'applied', check, diff: diff.map(d => d.text) }]);
+    setMsgs(list => list.map((x, j) => (j === i ? { ...x, actions, status: ok ? 'applied' : 'declined', undo, changeId, check, notes: notes.length ? notes : x.notes } : x)));
+  };
+  // un changement remplacé par un changement plus récent sur les mêmes réglages ne peut plus être annulé seul
+  const canUndo = id => {
+    const k = log.findIndex(c => c.id === id);
+    if (k < 0 || log[k].status !== 'applied' || !log[k].undo) return false;
+    const keys = new Set(undoKeys(log[k].undo));
+    return !log.slice(k + 1).some(c => c.status === 'applied' && undoKeys(c.undo).some(x => keys.has(x)));
+  };
+  const undoChange = id => {
+    const c = log.find(x => x.id === id);
+    if (!c || !canUndo(id)) return;
+    setGameState(prev => applyUndo(prev, c.undo));
+    setLog(l => l.map(x => (x.id === id ? { ...x, status: 'undone' } : x)));
+    setMsgs(list => list.map(x => (x.changeId === id ? { ...x, status: 'undone' } : x)));
   };
   const undoAt = i => {
     const m = msgs[i];
     if (!m || m.status !== 'applied' || !m.undo) return;
+    if (m.changeId) { undoChange(m.changeId); return; }
     setGameState(prev => applyUndo(prev, m.undo));
     setMsgs(list => list.map((x, j) => (j === i ? { ...x, status: 'undone' } : x)));
   };
@@ -153,6 +199,16 @@ function CoachChatBody({ gameState, setGameState, overview, duo = null, ask = ''
                       <ul className="text-xs space-y-1">
                         {m.actions.map((a, j) => <li key={j} className="flex gap-1.5"><Art name={m.status === 'applied' ? 'check' : 'pencil'} size={14} />{cleanText(a.label)}</li>)}
                       </ul>
+                      {m.status === 'pending' && (() => {
+                        const pv = previewOf(gameState, m.actions, today);
+                        if (!pv) return null;
+                        return (
+                          <div className="rounded-lg bg-slate-950 border border-slate-700 p-2 space-y-0.5" data-testid="coach-chat-preview">
+                            <p className="text-[11px] font-black text-sky-200">Dans ta prochaine séance :</p>
+                            {pv.length ? pv.map((d, k) => <p key={k} className="text-xs text-slate-200">{d.text}</p>) : <p className="text-xs text-amber-200" data-testid="coach-chat-preview-none">Rien ne change dans ta prochaine séance.</p>}
+                          </div>
+                        );
+                      })()}
                       {m.status === 'pending' ? (
                         <div className="flex gap-2 pt-1">
                           <button type="button" data-testid="coach-chat-apply" onClick={() => decide(i, true)} className="flex-1 py-2 rounded-xl bg-pink-600 text-white text-xs font-black">Appliquer</button>
@@ -162,7 +218,13 @@ function CoachChatBody({ gameState, setGameState, overview, duo = null, ask = ''
                         <div className="space-y-1.5">
                           <p className={`text-xs font-bold ${m.status === 'applied' ? 'text-emerald-300' : 'text-slate-500'}`}>{m.status === 'working' ? 'Je crée l’exercice…' : m.status === 'applied' ? 'C’est réglé.' : m.status === 'undone' ? 'Annulé : tout est revenu comme avant.' : 'Rien n’a été changé.'}</p>
                           {(m.notes || []).map((t, k) => <p key={k} className="text-xs text-sky-200" data-testid="coach-chat-note">{t}</p>)}
-                          {i === lastApplied && (
+                          {m.status === 'applied' && (m.check || []).length > 0 && (
+                            <div className="space-y-0.5" data-testid="coach-chat-check">
+                              {m.check.map((c, k) => <p key={k} className={`text-xs ${c.ok === false ? 'text-amber-200 font-bold' : c.ok ? 'text-emerald-200' : 'text-slate-400'}`} data-testid={c.ok === false ? 'coach-chat-check-bad' : 'coach-chat-check-ok'}>{c.ok === false ? '⚠ ' : c.ok ? '✓ ' : ''}{c.text}</p>)}
+                              {m.check.some(c => c.ok === false) && <p className="text-xs text-amber-200">Ce n’est pas appliqué comme demandé : dis-le au coach, ou règle-le au crayon de l’exercice.</p>}
+                            </div>
+                          )}
+                          {i === lastApplied && (!m.changeId || canUndo(m.changeId)) && (
                             <>
                               {upcoming.length > 0 && <p className="text-xs text-slate-300" data-testid="coach-chat-upcoming">Prochaines séances : {upcoming.map(d => formatDayFr(d)).join(', ')}</p>}
                               <button type="button" data-testid="coach-chat-undo" onClick={() => undoAt(i)} className="w-full py-2 rounded-xl bg-slate-800 text-slate-100 text-xs font-black"><Art name="undo" size={14} />Annuler ce changement</button>
@@ -206,12 +268,31 @@ function CoachChatBody({ gameState, setGameState, overview, duo = null, ask = ''
       </div>
       {speech.error && <p className="text-xs text-amber-300" role="alert" data-testid="mic-error">{speech.error}</p>}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <button type="button" onClick={() => setShowMem(v => !v)} className="text-slate-400 font-bold underline-offset-2 hover:underline">Ce que je retiens de toi ({memory.length})</button>
+        <div className="flex gap-3">
+          <button type="button" onClick={() => setShowMem(v => !v)} className="text-slate-400 font-bold underline-offset-2 hover:underline">Ce que je retiens de toi ({memory.length})</button>
+          {log.length > 0 && <button type="button" onClick={() => setShowLog(v => !v)} data-testid="coach-changes-open" className="text-slate-400 font-bold underline-offset-2 hover:underline">Changements faits ({log.length})</button>}
+        </div>
         <div className="flex gap-3">
           {msgs.length > 0 && <button type="button" onClick={() => setMsgs([])} className="text-slate-500 hover:text-slate-300">Effacer la discussion</button>}
           <button type="button" onClick={() => { if (window.confirm('Couper le coach intelligent ? Plus rien ne lui sera envoyé.')) setGameState(prev => ({ ...prev, aiConsent: false })); }} className="text-slate-500 hover:text-slate-300">Couper</button>
         </div>
       </div>
+      {showLog && (
+        <ul className="text-xs space-y-2 bg-slate-950 border border-slate-800 rounded-xl p-3 max-h-72 overflow-y-auto" data-testid="coach-changes">
+          {log.slice().reverse().map(c => (
+            <li key={c.id} className="space-y-1" data-testid="coach-change">
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-slate-400">{new Date(c.at).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })} {new Date(c.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span>
+                {c.status === 'undone' ? <span className="text-slate-500 font-bold">Annulé</span>
+                  : canUndo(c.id) ? <button type="button" onClick={() => undoChange(c.id)} data-testid="coach-change-undo" className="px-2 py-0.5 rounded-lg bg-slate-800 text-slate-100 font-bold">Annuler</button>
+                    : <span className="text-slate-500">remplacé depuis</span>}
+              </div>
+              {c.labels.map((l, k) => <p key={k} className={c.status === 'undone' ? 'text-slate-500 line-through' : 'text-slate-200'}>{cleanText(l)}</p>)}
+              {(c.check || []).filter(x => x.ok === false).map((x, k) => <p key={k} className="text-amber-200">⚠ {x.text}</p>)}
+            </li>
+          ))}
+        </ul>
+      )}
       {showMem && (
         <ul className="text-xs space-y-1 bg-slate-950 border border-slate-800 rounded-xl p-3" data-testid="coach-memory">
           {memory.length === 0 && <li className="text-slate-500">Rien pour l’instant : parle-lui de tes contraintes (blessure, matériel, horaires), il s’en souviendra.</li>}
