@@ -2,6 +2,16 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.61',
+    date: '2026-12-08',
+    title: 'Le coach voit sur plusieurs semaines',
+    items: [
+      'Coach → Objectifs → « Mon plan sur plusieurs semaines » : pour chaque objectif, où tu en es, ton rythme par semaine, la date d’arrivée à ce rythme, le rythme qu’il faudrait pour ta date, et des étapes toutes les 4 semaines.',
+      'Les 8 prochaines semaines (profil de travail, semaines allégées) et ta progression sur 12 semaines pour chaque exercice : progresse, stagne ou recule.',
+      'Le coach IA voit maintenant tout ça (avant : seulement tes 3 dernières séances par exercice). Il peut te proposer un vrai plan : semaine allégée, cycles, changement pour un exercice qui stagne. Bouton « Demander un plan au coach ».',
+    ],
+  },
+  {
     version: '4.60.6',
     date: '2026-12-04',
     title: 'Crayon corrigé, obliques, un côté puis l’autre',

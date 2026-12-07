@@ -17,6 +17,7 @@ const writeChat = a => { try { localStorage.setItem(CHAT_KEY, JSON.stringify(a.s
 const CHIPS = [
   ['Règle l’appli pour moi', 'Pose-moi les questions utiles (jours, durée, objectif, sport, matériel, blessures) pour régler l’application à ma place, une question à la fois.'],
   ['Je suis fatigué aujourd’hui', 'Je suis fatigué aujourd’hui, adapte ma séance.'],
+  ['Mon plan à long terme', 'Regarde ma progression des dernières semaines et propose-moi un plan pour les 8 prochaines semaines pour atteindre mes objectifs (semaines allégées, profils, exercices qui stagnent).'],
   ['Pourquoi cette séance ?', 'Explique-moi simplement ma prochaine séance : pourquoi ces exercices et ces charges ?'],
   ['Bilan de ma semaine', 'Fais-moi le bilan de mes deux dernières semaines et dis-moi quoi changer.'],
   ['Je n’ai que 40 min', 'Je n’ai que 40 minutes pour ma prochaine séance.'],
@@ -29,10 +30,10 @@ const historyForAi = msgs => msgs.filter(m => !m.error).map(m => ({
 }));
 
 /** « Parle à ton coach » : discussion en langage courant avec le coach intelligent, qui peut régler l'appli après accord. */
-function CoachChatBody({ gameState, setGameState, overview, duo = null }) {
+function CoachChatBody({ gameState, setGameState, overview, duo = null, ask = '' }) {
   const status = aiStatus(gameState);
   const [msgs, setMsgs] = useState(readChat);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(ask || ''); // 4.61 : question déjà écrite (« Demander un plan au coach »)
   const [loading, setLoading] = useState(false);
   const [showMem, setShowMem] = useState(false);
   const endRef = useRef(null);
@@ -235,7 +236,7 @@ export function CoachChat(props) {
       {props.compact ? (
         <button type="button" onClick={() => setOpen(true)} data-testid="coach-chat-open" aria-label="Parle à ton coach"
           className="tap-free flex-1 min-w-0 py-2.5 px-3 rounded-xl border border-pink-400/50 bg-slate-900 text-xs font-black text-white truncate">
-          <Art name="coach" size={16} />Discuter
+          <Art name="coach" size={16} />{props.label || 'Discuter'}
         </button>
       ) : (
         <button type="button" onClick={() => setOpen(true)} data-testid="coach-chat-open"

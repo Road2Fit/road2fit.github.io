@@ -32,6 +32,7 @@ import { CoachPlyo } from './CoachPlyo';
 import { CoachReminders, useSessionReminder } from './CoachReminders';
 import { CoachPast } from './CoachPast';
 import { programSession, programCoachOff } from '../../coach/program';
+import { CoachLongTerm } from './CoachLongTerm';
 import { CoachObjectives } from './CoachObjectives';
 import { CoachSettings } from './CoachSettings';
 import { CoachSources } from './CoachSources';
@@ -712,7 +713,7 @@ export function CoachPanel({
       </div>
       )}
 
-      {page === 'objectifs' && <div className="page-in" key="objectifs"><CoachObjectives gameState={gameState} onAddExercise={onAddExercise} questRows={questRows} /></div>}
+      {page === 'objectifs' && <div className="page-in space-y-4" key="objectifs"><CoachLongTerm gameState={gameState} setGameState={setGameState} overview={ov} /><CoachObjectives gameState={gameState} onAddExercise={onAddExercise} questRows={questRows} /></div>}
 
       {page === 'reglages' && (
       <div className="space-y-4 page-in" data-testid="coach-settings-page" key="reglages">
