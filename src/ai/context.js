@@ -9,6 +9,7 @@ import { experienceLine } from '../coach/experience';
 import { maxTestLine } from '../coach/maxTest';
 import { settingsLine } from './settingsActions';
 import { coachDayInfo } from '../coach/planning';
+import { longTermText } from '../coach/longTerm';
 import { coachBuildCustomSession } from '../coach/sessions';
 import { equipmentLine } from '../coach/equipment';
 import { painsLine } from '../coach/pains';
@@ -179,5 +180,7 @@ export function coachContext(state, today, { overview } = {}) {
   (state.quests || []).forEach(q => coachRealEntries(q).forEach(e => { if (e.date >= since) days.add(e.date); }));
   lines.push(`Jours d'entraînement sur les 14 derniers jours : ${days.size}.`);
   lines.push(`Exercices (identifiant | nom | muscle | mesure | objectif | dernières séances) :\n${exercisesText(state)}`);
+  // 4.61 : vue LONG TERME (12 semaines, projections des objectifs, 8 semaines à venir)
+  try { lines.push(longTermText(state, today)); } catch (e) { /* rien */ }
   return lines.join('\n');
 }
