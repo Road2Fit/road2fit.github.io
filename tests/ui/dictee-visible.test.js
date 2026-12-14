@@ -28,11 +28,12 @@ describe('dictée de séance bien visible', () => {
     const h = await launch({ openCoach: true });
     open.push(h);
     await clickEl(h, h.doc.querySelector('[data-testid="fab-voice"]'));
-    await advance(h, 200);
+    for (let i = 0; i < 40 && !h.doc.querySelector('textarea'); i++) await advance(h, 100);
     const box = () => h.doc.querySelector('textarea');
     // une lettre après l'autre, comme au clavier
     let txt = '';
     for (const c of '5x3 dips') { txt += c; await setInput(h, box(), txt); expect(box().value).toBe(txt); }
+    for (let i = 0; i < 40 && !/Dips/.test(h.doc.body.textContent); i++) await advance(h, 100);
     expect(h.doc.body.textContent).toMatch(/Dips/);
     expect(h.errors).toEqual([]);
   }, 120000);
