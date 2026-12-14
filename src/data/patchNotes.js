@@ -2,6 +2,12 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.64.1',
+    date: '2026-12-14',
+    title: 'Espaces dans la dictée',
+    items: ['Dictée : on peut de nouveau taper un espace au clavier (« 5x3 dips » ne se colle plus en « 5x3dips »).'],
+  },
+  {
     version: '4.64',
     date: '2026-12-14',
     title: 'La dictée et le coach comprennent mieux ta séance',

@@ -330,7 +330,8 @@ export function VoiceWorkoutAssistant({ gameState, setGameState, selectedDate, t
             <textarea
               ref={inputRef}
               rows={2}
-              value={combinedText}
+              // 4.64.1 : le texte tapé tel quel (avant : rogné à chaque touche, un espace tapé à la fin disparaissait)
+              value={interimText ? `${spokenText}${spokenText && !/\s$/.test(spokenText) ? ' ' : ''}${interimText}` : spokenText}
               onChange={e => {
                 setInterimText('');
                 setSpokenText(e.target.value);

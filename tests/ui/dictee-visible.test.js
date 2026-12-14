@@ -1,6 +1,6 @@
 // La dictée de séance : un micro rond, de la taille du « + », juste au-dessus, partout.
 import { afterEach, describe, expect, it } from 'vitest';
-import { advance, clickEl, launch } from './harness';
+import { advance, clickEl, launch, setInput } from './harness';
 
 const open = [];
 afterEach(() => { while (open.length) open.pop().close(); });
@@ -21,6 +21,19 @@ describe('dictée de séance bien visible', () => {
     await clickEl(h, h.doc.querySelector('[data-testid="fab-voice"]'));
     await advance(h, 200);
     expect(voiceOpen(h)).toBe(true);
+    expect(h.errors).toEqual([]);
+  }, 120000);
+
+  it('4.64.1 : on peut taper un espace (« 5x3 » puis espace puis « dips »)', async () => {
+    const h = await launch({ openCoach: true });
+    open.push(h);
+    await clickEl(h, h.doc.querySelector('[data-testid="fab-voice"]'));
+    await advance(h, 200);
+    const box = () => h.doc.querySelector('textarea');
+    // une lettre après l'autre, comme au clavier
+    let txt = '';
+    for (const c of '5x3 dips') { txt += c; await setInput(h, box(), txt); expect(box().value).toBe(txt); }
+    expect(h.doc.body.textContent).toMatch(/Dips/);
     expect(h.errors).toEqual([]);
   }, 120000);
 });
