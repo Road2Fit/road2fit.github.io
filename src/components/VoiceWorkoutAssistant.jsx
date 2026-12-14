@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { PROFILES, profileOpts } from '../coach/profiles';
-import { coachIsCompound } from '../coach/settings';
 
-import { isTimedCatalog } from '../lib/quests';
+
 import { stripAccents } from '../lib/text';
 import { parseSpokenWorkout } from '../voice/parser';
-import { computeXp, xpNote } from '../lib/xp';
+import { newQuestFromItem, recordSpokenSession } from '../lib/voiceRecord';
+import { xpNote } from '../lib/xp';
 import { addDaysISO, formatDayFr, getTodayISODate, getWeekStart } from '../lib/dates';
 import { nextSpokenDate, spokenDate } from '../voice/spokenDate';
 import { coachOverview } from '../coach/advice';
@@ -37,41 +36,6 @@ export function saidNoAid(text, item) {
 }
 
 // Nouvel exercice créé d'après un exercice dicté (séance faite ou prochaine séance)
-function newQuestFromItem(item, prev, history) {
-  // profil du moment (sauf cardio et exercices chronométrés)
-  const profileId = profileOpts(prev, getTodayISODate()).profile;
-  const voiceProfile = profileId && item.type === 'strength' && !item.timed && !(item.catalogRef && isTimedCatalog(item.catalogRef)) ? PROFILES[profileId] : null;
-  return {
-    id: `q_voice_${Date.now()}_${Math.random()}`,
-    catalogId: item.catalogRef?.id || 'custom',
-    name: item.name,
-    category: item.category,
-    type: item.type,
-    unit: item.unit,
-    timed: item.timed ? true : undefined,
-    goalMode: 'sets_reps',
-    cardioMode: item.type === 'cardio' ? (item.catalogRef?.cardioMode || 'run') : undefined,
-    durationMin: item.type === 'cardio' ? item.durationMin : undefined,
-    elevationM: item.type === 'cardio' ? 0 : undefined,
-    level: 1,
-    icon: item.icon,
-    ...(item.catalogRef && item.catalogRef.muscle ? { muscle: item.catalogRef.muscle, ...(item.catalogRef.muscle2 ? { muscle2: item.catalogRef.muscle2 } : {}) } : {}),
-    startValue: item.type === 'cardio' ? (item.unit === 'min' ? item.durationMin : item.distanceKm) : item.weightKg,
-    currentValue: item.type === 'cardio' ? (item.unit === 'min' ? item.durationMin : item.distanceKm) : item.weightKg,
-    // la charge de départ est celle que tu viens de dicter ; séries et répétitions visées suivent ton profil du moment
-    goalValue: item.unit === 'kg'
-      ? Math.max(item.catalogRef?.defaultGoal || 0, Math.round(item.weightKg * 1.2), item.weightKg + 5)
-      : item.catalogRef?.defaultGoal || 10,
-    goalSets: voiceProfile ? (coachIsCompound(item.name) ? voiceProfile.sets : voiceProfile.setsAccessory) : item.catalogRef?.defaultGoalSets || item.setDetails?.length || 3,
-    goalReps: voiceProfile ? voiceProfile.hi : item.catalogRef?.defaultGoalReps || item.setDetails?.[0] || 8,
-    setDetails: item.setDetails || [8, 8, 8],
-    startAssistanceKg: item.assistanceKg || 0,
-    currentAssistanceKg: item.assistanceKg || 0,
-    goalAssistanceKg: 0,
-    history
-  };
-}
-
 export function VoiceWorkoutAssistant({ gameState, setGameState, selectedDate, triggerToast, playGameSound }) {
   const [isOpen, setIsOpen] = useState(false);
   // ouverture depuis le bouton « + » (QuickAddMenu)
@@ -240,77 +204,14 @@ export function VoiceWorkoutAssistant({ gameState, setGameState, selectedDate, t
       }
     });
 
-    let totalXpGain = 0;
     let totalKcalGain = 0;
-    const makeQuest = (item, prev, history) => newQuestFromItem(item, prev, history);
     let award = { gained: 0, bonusPct: 0, reduced: false };
 
     setGameState(prev => {
-      let updatedQuests = [...prev.quests];
-
-      editableItems.forEach(item => {
-        totalKcalGain += item.calories;
-        totalXpGain += 80 + Math.round(item.calories * 0.15);
-
-        const newHistoryEntry = item.type === 'cardio'
-          ? {
-              id: `h_voice_${Date.now()}_${Math.random()}`,
-              date: entryDate,
-              value: item.unit === 'min' ? item.durationMin : item.distanceKm,
-              durationMin: item.durationMin,
-              elevationM: 0,
-              rpe: item.rpe || 7,
-              rpeSet: !!item.rpe,
-              calories: item.calories,
-              goalBeaten: false,
-              note: `Dictée : ${item.summary}${item.aiNote ? ` • ${item.aiNote}` : ''}`
-            }
-          : {
-              id: `h_voice_${Date.now()}_${Math.random()}`,
-              date: entryDate,
-              value: item.weightKg,
-              sets: item.setDetails.length,
-              reps: Math.max(...item.setDetails),
-              setDetails: item.setDetails,
-              assistanceKg: item.assistanceKg,
-              ...(item.setLoads ? { setLoads: item.setLoads } : {}),
-              ...(item.setAssists ? { setAssists: item.setAssists } : {}),
-              ...(item.setKinds ? { setKinds: item.setKinds } : {}),
-              ...(item.method ? { method: item.method } : {}),
-              rpe: item.rpe || 7,
-              rpeSet: !!item.rpe,
-              calories: item.calories,
-              goalBeaten: false,
-              note: `Dictée : ${item.summary}${item.aiNote ? ` • ${item.aiNote}` : ''}`
-            };
-
-        const existingIdx = updatedQuests.findIndex(
-          q =>
-            q.id === item.questId ||
-            stripAccents(q.name) === stripAccents(item.name) ||
-            (item.catalogRef && q.catalogId === item.catalogRef.id)
-        );
-
-        if (existingIdx !== -1) {
-          const q = updatedQuests[existingIdx];
-          updatedQuests[existingIdx] = {
-            ...q,
-            currentValue: item.type === 'cardio' ? Math.max(Number(q.currentValue) || 0, item.unit === 'min' ? item.durationMin : item.distanceKm) : item.weightKg,
-            currentAssistanceKg: item.unit === 'reps' ? item.assistanceKg : 0,
-            setDetails: item.type === 'strength' ? item.setDetails : q.setDetails,
-            history: [...(q.history || []), newHistoryEntry]
-          };
-        } else {
-          updatedQuests.unshift(makeQuest(item, prev, [newHistoryEntry]));
-        }
-      });
-
-      award = computeXp(prev, totalXpGain, getTodayISODate(), 'session');
-      return {
-        ...prev,
-        ...award.patch,
-        quests: updatedQuests
-      };
+      const res = recordSpokenSession(prev, editableItems, entryDate);
+      totalKcalGain = res.kcal;
+      award = res.award;
+      return res.state;
     });
 
     playGameSound('boss', gameState.soundEnabled);

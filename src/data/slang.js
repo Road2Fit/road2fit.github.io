@@ -224,6 +224,38 @@ const RULES = SLANG.filter(e => e.to)
 const RE = RULES.length ? new RegExp(`(^|[^a-z0-9])(${RULES.map(([t]) => esc(t)).join('|')})(?=$|[^a-z0-9])`, 'g') : null;
 const MAP = new Map(RULES);
 
+// 4.64 (Gabin) : exercices DÉCRITS avec d'autres mots (texte déjà sans accents ni apostrophes).
+// « l'exercice où on tire sur la barre pour monter le menton au-dessus » = tractions ; « lever de jambes qui travaillent les
+// abdos » = relevé de jambes (et pas des crunchs : « qui travaille les abdos » décrit le muscle, ce n'est pas l'exercice).
+const W = '(?:\\s+\\w+){0,6}?'; // quelques mots quelconques entre deux repères
+export const DESCRIBED = [
+  // tractions : la barre, puis le menton qui passe au-dessus (ou l'inverse), « se hisser »
+  [new RegExp(`(?:(?:l |un |cet )?exercices?\\s+(?:ou|quand|dans lequel)\\s+(?:on|je|tu|il)\\s+)?(?:(?:on |je |tu )?(?:tire|tirer|tirant|tirais|tires|monte|monter|hisse|hisser)\\s+(?:sur|a|avec|vers)?\\s*(?:la|une)\\s+barre${W}\\s+)?(?:le |mon |son )?menton\\s+(?:au dessus|par dessus|plus haut que|passe|qui passe)(?:\\s+(?:de\\s+)?(?:la\\s+)?barre)?`, 'g'), 'tractions'],
+  [/(?:se |me |te )?hisser\s+(?:a|sur|jusqu a)\s+(?:la|une)\s+barre/g, 'tractions'],
+  [/(?:pull ups?|chin ups?|pullups?|chinups?)/g, 'tractions'],
+  // relevés de jambes : lever / relever / monter les jambes (suspendu par défaut, au sol si dit)
+  [/(?:sur)?(?:elevations?|levers?|leves?|levees?|relevers?|releves?|relevees?|montees?|monter|lever|relever)\s+(?:de\s+|des\s+|les\s+|mes\s+)?jambes?(?:\s+tendues?)?\s+(?:au sol|allonge|allonges|allongee|par terre|sur le dos)/g, 'releve jambes sol'],
+  [/(?:sur)?(?:elevations?|levers?|leves?|levees?|relevers?|releves?|relevees?|montees?|monter|lever|relever)\s+(?:de\s+|des\s+|les\s+|mes\s+)?jambes?(?:\s+tendues?)?(?:\s+(?:suspendues?|suspendus?|a la barre|en suspension|pendus?))?/g, 'hanging leg raise'],
+  [/(?:genoux|jambes)\s+(?:a la|vers la|contre la)\s+poitrine\s+(?:suspendues?|suspendus?|a la barre|en suspension)/g, 'hanging leg raise'],
+  // dips : entre deux barres parallèles
+  [/(?:descendre|descente|pousser|se baisser|fléchir|flechir)\s+(?:les bras\s+)?(?:entre|sur)\s+(?:les|deux|2)\s+barres(?:\s+paralleles)?/g, 'dips'],
+  [/barres\s+paralleles/g, 'dips'],
+  // développé couché : allongé sur un banc, pousser la barre
+  [new RegExp(`(?:allonge|couche)\\s+sur\\s+(?:un|le)\\s+banc${W}\\s+(?:pousse|pousser|pousses|developpe)\\s+(?:la|une)\\s+barre`, 'g'), 'developpe couche barre'],
+  [new RegExp(`(?:pousse|pousser|pousses)\\s+(?:la|une)\\s+barre${W}\\s+(?:allonge|couche)\\s+sur\\s+(?:un|le)\\s+banc`, 'g'), 'developpe couche barre'],
+  // squat : s'accroupir / flexions de jambes avec la barre sur le dos
+  [/(?:accroupir|accroupissements?|flexions?\s+de\s+jambes?|plier\s+les\s+jambes)\s+avec\s+(?:la|une)\s+barre(?:\s+sur\s+(?:le|les)\s+(?:dos|epaules))?/g, 'squat barre'],
+  // le muscle décrit n'est pas un exercice : « qui travaille(nt) les abdos », « pour bosser les pecs »
+  [/\s(?:qui|pour)\s+(?:travaille|travaillent|travailler|cible|ciblent|cibler|bosse|bossent|bosser|muscle|musclent|muscler|sollicite|sollicitent)\s+(?:les|le|la|l|mes|mon|ma|surtout|bien)?\s*(?:\w+)(?:\s+(?:et|ou)\s+(?:les|le|la|l|mes)?\s*\w+)?/g, ' '],
+];
+
+export function describedToName(text) {
+  // repères provisoires : un nom déjà remplacé n'est pas relu par la règle suivante (« releve jambes sol » ≠ suspendu)
+  let s = ` ${text} `;
+  DESCRIBED.forEach(([re], i) => { s = s.replace(re, ` \u0001${i}\u0001 `); });
+  return s.replace(/\u0001(\d+)\u0001/g, (m, i) => DESCRIBED[Number(i)][1]);
+}
+
 /**
  * Traduit l'argot avant la lecture : « 3x5 dc à 2 plaques de chaque côté @8 » → « 3x5 developpe couche barre a 100 kg rpe 8 ».
  * Texte rendu en minuscules sans accents (ce que lisent les analyses de l'appli).
@@ -239,6 +271,7 @@ export function normalizeSlang(text) {
   s = s.replace(/@\s*(\d+(?:[.,]5)?)/g, ' rpe $1 ');
   // « à l'échec » = RIR 0
   s = s.replace(/(^|\s)(?:a l echec|jusqu a l echec|to failure|failure)(?=\s|$)/g, ' rir 0 ');
+  s = describedToName(s);
   if (RE) s = s.replace(RE, (m, pre, t) => `${pre}${MAP.get(t) || t}`);
   return s.replace(/\s+/g, ' ').trim();
 }

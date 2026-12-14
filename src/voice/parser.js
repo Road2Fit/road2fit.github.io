@@ -191,17 +191,38 @@ export function parseSpokenWorkout(rawText, existingQuests = [], userWeightKg = 
   });
 
   // Extraction des paramètres (kg, élastique, séries, reps, km) pour chaque segment d'exercice
+  // 4.64 : « développé couché 4x8 à 60 kg et 12 pompes » : les chiffres dits APRÈS le dernier « et / puis / , » avant un
+  // exercice sans chiffres derrière lui sont à cet exercice (avant : coupé au milieu, les pompes prenaient 4x8).
+  const leads = cleanedAnchors.map(() => null);
+  const leadOf = idx => {
+    if (idx === 0) return null;
+    const a = cleanedAnchors[idx];
+    const end = idx + 1 < cleanedAnchors.length ? (leads[idx + 1] != null ? leads[idx + 1] : cleanedAnchors[idx + 1].startChar) : normText.length;
+    if (/\d/.test(normText.slice(a.startChar, end))) return null;
+    const from = cleanedAnchors[idx - 1].startChar;
+    const between = normText.slice(from, a.startChar);
+    let cut = -1;
+    const re = /(?:\s(?:et|puis|plus|ensuite|apres|avec)\s|[,;.])/g;
+    let m;
+    while ((m = re.exec(between))) cut = m.index + m[0].length;
+    if (cut < 0 || !/\d/.test(between.slice(cut))) return null;
+    return from + cut;
+  };
+  for (let i = cleanedAnchors.length - 1; i >= 0; i--) leads[i] = leadOf(i);
   return cleanedAnchors.map((anchor, idx) => {
-    const segEnd = idx + 1 < cleanedAnchors.length ? cleanedAnchors[idx + 1].startChar : normText.length;
+    const next = idx + 1 < cleanedAnchors.length ? cleanedAnchors[idx + 1].startChar : normText.length;
+    const segEnd = leads[idx + 1] != null ? leads[idx + 1] : next;
     // Les chiffres suivent en général le nom de l'exercice : on part du nom s'il y a des chiffres après,
     // sinon on garde l'ancien découpage au milieu des deux exercices.
     const ownText = normText.slice(anchor.startChar, segEnd);
     const segStart =
       idx === 0
         ? 0
-        : /\d/.test(ownText)
-          ? anchor.startChar
-          : Math.floor((cleanedAnchors[idx - 1].startChar + anchor.startChar) / 2);
+        : leads[idx] != null
+          ? leads[idx]
+          : /\d/.test(ownText)
+            ? anchor.startChar
+            : Math.floor((cleanedAnchors[idx - 1].startChar + anchor.startChar) / 2);
     const seg = normText.slice(segStart, segEnd);
 
     const ref = anchor.quest || anchor.catalog;
@@ -287,7 +308,9 @@ export function parseSpokenWorkout(rawText, existingQuests = [], userWeightKg = 
       setDetails = Array(sCount).fill(rCount);
     } else {
       // Format détaillé : "6, 6 et 4 reps" ou "3 séries : 8 8 6"
-      const cleanedForReps = segWithoutAssist.replace(/(\d+)\s*series?(?!\s*(?:de|a|\d))/g, ' ');
+      // « 3 séries 10 » : nombre de séries dit à part
+      const saidSets = segWithoutAssist.match(/(\d+)\s*series?\b/);
+      const cleanedForReps = segWithoutAssist.replace(/(\d+)\s*series?\b/g, ' ');
       const allNums = (cleanedForReps.match(/\d+/g) || [])
         .map(Number)
         .filter(n => n > 0 && n <= (timedEx ? 600 : 100));
@@ -295,8 +318,8 @@ export function parseSpokenWorkout(rawText, existingQuests = [], userWeightKg = 
       if (allNums.length >= 2) {
         setDetails = allNums.slice(0, 8);
       } else if (allNums.length === 1) {
-        const defSets = Number(anchor.quest?.goalSets || anchor.catalog?.defaultGoalSets || 3);
-        setDetails = Array(defSets).fill(allNums[0]);
+        // 4.64 (Gabin) : « 12 pompes », « j'ai fait 10 tractions » = UNE série de ce nombre, pas les séries habituelles
+        setDetails = Array(saidSets ? Math.min(12, Math.max(1, Number(saidSets[1]))) : 1).fill(allNums[0]);
       } else {
         const defSets = Number(anchor.quest?.goalSets || anchor.catalog?.defaultGoalSets || 3);
         const defReps = Number(anchor.quest?.goalReps || anchor.catalog?.defaultGoalReps || 8);

@@ -2,6 +2,17 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.64',
+    date: '2026-12-14',
+    title: 'La dictée et le coach comprennent mieux ta séance',
+    items: [
+      '« 12 pompes » ou « j’ai fait 10 tractions » = une seule série de ce nombre (avant : tes séries habituelles).',
+      'Les exercices décrits avec tes mots sont reconnus : « lever les jambes qui travaillent les abdos » = relevé de jambes (plus des crunchs), « tirer sur la barre pour monter le menton au-dessus » = tractions, « descendre entre deux barres » = dips…',
+      '« … à 60 kg et 12 pompes » : les chiffres dits juste avant un exercice vont bien à cet exercice.',
+      'Parle à ton coach : raconte-lui ta séance (« aujourd’hui j’ai fait… ») et il l’enregistre dans ton historique après « Appliquer ». « Annuler » la retire.',
+    ],
+  },
+  {
     version: '4.63',
     date: '2026-12-08',
     title: 'Le coach pendant ta séance',
