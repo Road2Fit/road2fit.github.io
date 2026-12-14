@@ -15,6 +15,9 @@ import { MAX_EXTRA_GOALS, extraGoals, sameGoal } from '../coach/goals';
 import { COACH_ARENAS } from '../coach/settings';
 import { fromAiDay } from './context';
 import { applyExercise, applySettings, exerciseLabel, normalizeExercise, normalizeSettings, settingsLabel } from './settingsActions';
+import { aiDictationItems } from './dictation';
+import { recordSpokenSession } from '../lib/voiceRecord';
+import { addDaysISO, formatDayFr } from '../lib/dates';
 import { CARDIO_GOALS, CARDIO_KINDS, getCardioSettings, vdotFrom } from '../coach/cardio';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -261,15 +264,27 @@ export function normalizeAction(a, state, today) {
       if (Object.keys(o).length) args = o;
       break;
     }
+    case 'log_session': {
+      // 4.64 (Gabin) : séance racontée au coach = enregistrée comme une dictée (même lecture, même enregistrement)
+      const date = ISO.test(String(x.date || '')) && x.date <= today && x.date >= addDaysISO(today, -30) ? x.date : today;
+      const stamp = Date.now().toString(36);
+      const items = aiDictationItems({ items: Array.isArray(x.items) ? x.items.slice(0, 15) : [] }, state)
+        .map((it, k) => ({ ...it, entryId: `h_coach_${stamp}_${k}`, newQuestId: `q_coach_${stamp}_${k}` }));
+      if (items.length) args = { date, items };
+      break;
+    }
     default:
       return null;
   }
   if (!args) return null;
-  const label = String(a.label || '').replace(/\s+/g, ' ').trim().slice(0, 160) || defaultLabel(a.type, args, state);
+  const label = a.type === 'log_session' ? defaultLabel(a.type, args, state) : String(a.label || '').replace(/\s+/g, ' ').trim().slice(0, 160) || defaultLabel(a.type, args, state);
   return { type: a.type, label, args };
 }
 
+export const logSessionLabel = args => `Enregistrer la séance du ${formatDayFr(args.date)} : ${args.items.map(it => `${it.name} ${it.summary}`).join(' ; ')}`;
+
 function defaultLabel(type, args, state) {
+  if (type === 'log_session') return logSessionLabel(args);
   if (type === 'settings') return settingsLabel(args);
   if (type === 'exercise') return exerciseLabel(args, state);
   if (type === 'sport_dates') return [args.remove.length ? `Pas de sport le ${args.remove.join(', ')}` : '', args.add.length ? `Sport en plus le ${args.add.join(', ')}` : ''].filter(Boolean).join(' ; ');
@@ -374,6 +389,8 @@ export function applyAction(state, a, today) {
       const { quest } = makeQuestFromCatalog(c, state, today, 'ajouté par le coach intelligent');
       return { ...state, quests: [...state.quests, quest] };
     }
+    case 'log_session':
+      return recordSpokenSession(state, x.items, x.date, { source: 'Coach IA' }).state;
     case 'skip':
       return withCoach({ gymSkips: [...new Set([...(coach.gymSkips || []), ...x.dates])].sort() });
     case 'day_theme': {
@@ -476,6 +493,14 @@ export function undoSnapshot(state, actions) {
       snap.methods = snap.methods || {};
       if (!(a.args.questId in snap.methods)) { const q = (state.quests || []).find(x => x.id === a.args.questId); snap.methods[a.args.questId] = q && q.coachMethod ? q.coachMethod : null; }
     }
+    if (a.type === 'log_session') {
+      // séance enregistrée par le coach : on retire ses entrées et on remet la charge / les séries d'avant
+      snap.entries = [...(snap.entries || []), ...a.args.items.map(it => it.entryId)];
+      snap.questFields = snap.questFields || {};
+      (state.quests || []).forEach(q => {
+        if (!(q.id in snap.questFields)) snap.questFields[q.id] = { currentValue: q.currentValue, currentAssistanceKg: q.currentAssistanceKg, setDetails: q.setDetails };
+      });
+    }
     if (a.type === 'adjust' && !(a.args.questId in snap.overrides)) {
       const q = (state.quests || []).find(x => x.id === a.args.questId);
       snap.overrides[a.args.questId] = q && q.coachOverride ? q.coachOverride : null;
@@ -492,7 +517,13 @@ export function applyUndo(state, snap) {
   const next = { ...state, coach };
   Object.entries(snap.top || {}).forEach(([k, v]) => { if (v === null) delete next[k]; else next[k] = v; });
   const before = new Set(snap.questIds || []);
+  const gone = new Set(snap.entries || []);
   next.quests = (state.quests || [])
+    .map(q => {
+      if (!gone.size || !(q.history || []).some(h => gone.has(h.id))) return q;
+      const back = (snap.questFields || {})[q.id];
+      return { ...q, ...(back || {}), history: q.history.filter(h => !gone.has(h.id)) };
+    })
     .filter(q => before.has(q.id) || coachRealEntries(q).length > 0)
     .map(q => {
       if (snap.methods && q.id in snap.methods) {
