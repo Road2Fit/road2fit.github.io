@@ -2,6 +2,12 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.64.2',
+    date: '2026-12-14',
+    title: 'Ta séance à la maison est bien prévue',
+    items: ['Une séance à la maison demandée pour un jour précis (par toi ou par le coach IA) est toujours prévue, même le lendemain d’une autre séance. Avant, le coach la sautait pour laisser 48 h de repos.'],
+  },
+  {
     version: '4.64.1',
     date: '2026-12-14',
     title: 'Espaces dans la dictée',

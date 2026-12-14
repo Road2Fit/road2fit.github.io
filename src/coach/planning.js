@@ -79,7 +79,14 @@ export function coachPlanWeek(state, weekStart, today, prior = []) {
   // séances exceptionnelles (coach.gymExtra) : ajoutées telles quelles, en plus du rythme habituel, sans changer les autres
   const extraSet = new Set(coach.gymExtra || []);
   const extras = days.filter(d => extraSet.has(d) && d >= today && !strengthDays.has(d));
-  const cand = info.filter(i => i.iso >= today && i.avail && !strengthDays.has(i.iso) && !extraSet.has(i.iso));
+  // 4.64.2 (Gabin : « 3 séances, mardi à la maison » validé, mais pas de séance mardi : il avait fait une séance lundi et le
+  // planning évitait deux jours de suite) : un jour de séance À LA MAISON demandé pour une date précise (coach.homeDays) est
+  // toujours prévu (règle LIBERTÉ), compté dans les séances de la semaine, même collé à une autre séance.
+  const skipSet = new Set(coach.gymSkips || []);
+  const wanted = info.filter(i => i.iso >= today && (coach.homeDays || []).includes(i.iso) && !strengthDays.has(i.iso) && !extraSet.has(i.iso) && !skipSet.has(i.iso));
+  const cand = [...info.filter(i => i.iso >= today && i.avail && !strengthDays.has(i.iso) && !extraSet.has(i.iso)), ...wanted.filter(w => !w.avail)]
+    .sort((a, b) => a.iso.localeCompare(b.iso));
+  const wantedIso = wanted.map(w => w.iso);
   const trio = coach.splitMode === 'trio';
   // 4 séances ou plus : plus de full body (48 h entre deux séances = 2 à 3 séances max), mais un split haut / bas ou poussée / tirage / jambes
   // rythme choisi (push / pull / legs, haut / bas : 4.37) : split quel que soit le nombre de séances
@@ -95,7 +102,8 @@ export function coachPlanWeek(state, weekStart, today, prior = []) {
     // plus grand nombre de séances (≤ objectif) espacées d'au moins 2 jours (≈ 48 h de repos)
     let best = null;
     let target = remaining;
-    for (; target >= 0; target--) {
+    target = Math.max(target, wantedIso.length);
+    for (; target >= wantedIso.length; target--) {
       best = null;
       const rec = (start, chosen) => {
         if (chosen.length === target) {
@@ -109,10 +117,11 @@ export function coachPlanWeek(state, weekStart, today, prior = []) {
         }
         for (let k = start; k < cand.length; k++) {
           const d = cand[k].iso;
+          if (wantedIso.includes(d)) continue;
           if ([...fixed, ...chosen].every(x => Math.abs(coachDaysBetween(x, d)) >= 2)) rec(k + 1, [...chosen, d]);
         }
       };
-      rec(0, []);
+      rec(0, [...wantedIso]);
       if (best) break;
     }
     planned = [...(best ? best.chosen : []), ...extras].sort();
@@ -194,6 +203,13 @@ export function coachPlanWeek(state, weekStart, today, prior = []) {
     if (best) {
       best.chosen.sort((x, y) => x.d.localeCompare(y.d)).forEach(c => { planned.push(c.d); plannedTypes[c.d] = c.t; });
     }
+    // jour à la maison demandé mais pas placé par la rotation : il remplace la dernière séance prévue (même nombre de séances)
+    wantedIso.filter(d => !planned.includes(d)).forEach(d => {
+      const drop = [...planned].reverse().find(x => !wantedIso.includes(x));
+      if (drop && planned.length >= remaining) { planned.splice(planned.indexOf(drop), 1); plannedTypes[d] = plannedTypes[drop]; delete plannedTypes[drop]; }
+      else plannedTypes[d] = 'FB';
+      planned.push(d);
+    });
     extras.forEach(d => { planned.push(d); plannedTypes[d] = 'FB'; });
     planned.sort();
   }
