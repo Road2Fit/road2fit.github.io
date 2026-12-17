@@ -44,6 +44,31 @@ function CamUnavailable({ onClose }) {
 }
 const FormCam = safeLazy(() => import('./FormCam'), CamUnavailable);
 
+// 4.64.3 : nombre touché → champ pour taper la valeur exacte (charge, lest), en plus du − et du +
+export function parseTyped(s) {
+  const n = Number(String(s).replace(',', '.').replace(/[^\d.-]/g, ''));
+  return !/\d/.test(String(s)) || !Number.isFinite(n) ? null : Math.round(n * 100) / 100;
+}
+function TapNumber({ value, label, testId, onSet }) {
+  const [edit, setEdit] = useState(null);
+  if (!onSet) return <span key={value} className="num-pop">{value}</span>;
+  if (edit !== null) {
+    const done = () => { const v = parseTyped(edit); setEdit(null); if (v !== null) onSet(v); };
+    return (
+      <input autoFocus type="text" inputMode="decimal" value={edit} aria-label={`${label} : taper la valeur`} data-testid={`${testId}-input`}
+        onChange={e => setEdit(e.target.value)} onBlur={done} onFocus={e => e.target.select()}
+        onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') setEdit(null); }}
+        className="w-28 text-center text-4xl font-black text-white bg-slate-950 border-2 border-sky-500 rounded-xl leading-none py-1" />
+    );
+  }
+  return (
+    <button type="button" onClick={() => setEdit(value === '—' ? '' : String(value))} aria-label={`${label} : ${value}, toucher pour taper la valeur`}
+      data-testid={`${testId}-edit`} className="underline decoration-dotted decoration-slate-500 underline-offset-4">
+      <span key={value} className="num-pop">{value}</span>
+    </button>
+  );
+}
+
 const fmtKg = x => String(Math.round(x * 100) / 100).replace('.', ',');
 /**
  * Série faite avec 2 répétitions de moins (ou plus) que prévu, ou 3 de plus : proposition pour les séries suivantes.
@@ -140,6 +165,12 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
   const plan = it && Array.isArray(it.plan) ? it.plan : null;
   const scaled = (x, v) => { const base = Number(d.load) || 0; if (!plan || !(base > 0)) return v; return Math.round(((Number(x) || 0) * v / base) * 4) / 4; };
   const setLoad = v => patch(it.questId, { load: v, loads: loadsOf(d).map((x, i) => (d.done[i] ? x : scaled(x, v))) });
+  // 4.64.3 : charge tapée pour la série j : cette série prend exactement la valeur, les suivantes suivent dans la même proportion
+  const setLoadAt = (j, v) => {
+    const base = Number(d.load) || 0; const cur = Number(loadsOf(d)[j]) || 0;
+    const nb = plan && base > 0 && cur > 0 ? Math.round((v * base / cur) * 100) / 100 : v;
+    patch(it.questId, { load: nb, loads: loadsOf(d).map((x, i) => (d.done[i] ? x : i === j ? v : scaled(x, nb))) });
+  };
   const setAssist = v => patch(it.questId, { assist: v, assists: assistsOf(d).map((x, i) => (d.done[i] ? x : plan ? (Number(x) || 0) + (v - (Number(d.assist) || 0)) : v)) });
   // 4.60.6 : machine à obliques : la zone de chaque série (centre, oblique droit, oblique gauche)
   const setLabel = i => (plan && plan[i] ? plan[i].label : it && Array.isArray(it.zones) && it.zones[i] ? `Série ${i + 1} · ${zoneLabel(it.zones[i])}` : `Série ${i + 1}`);
@@ -374,11 +405,11 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
   ) : null);
 
   // valeur réglable en grand : − valeur +
-  const tune = ({ label, value, unit, onMinus, onPlus, testId }) => (
+  const tune = ({ label, value, unit, onMinus, onPlus, onSet, testId }) => (
     <div className="flex items-center justify-between gap-2 bg-slate-900 border border-slate-800 rounded-2xl p-2">
       <button type="button" onClick={onMinus} aria-label={`${label} moins`} className={pm}>−</button>
       <div className="text-center min-w-0">
-        <p className="text-4xl font-black text-white leading-none" data-testid={testId}><span key={value} className="num-pop">{value}</span></p>
+        <p className="text-4xl font-black text-white leading-none" data-testid={testId}><TapNumber value={value} label={label} testId={testId} onSet={onSet} /></p>
         <p className="text-xs font-bold text-slate-400 mt-1">{unit}</p>
       </div>
       <button type="button" onClick={onPlus} aria-label={`${label} plus`} className={pm}>+</button>
@@ -740,7 +771,8 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
                   onMinus: () => setReps(j, (Number(d.reps[j]) || 0) - (it.timed ? 5 : 1)), onPlus: () => setReps(j, (Number(d.reps[j]) || 0) + (it.timed ? 5 : 1)) })
               )}
               {it.kind === 'load' && !sw && tune({ label: 'Charge', testId: 'set-load', value: coachFmt(loadsOf(d)[j]), unit: 'kg',
-                onMinus: () => setLoad(Math.max(0, Math.round((d.load - step) * 100) / 100)), onPlus: () => setLoad(Math.round((d.load + step) * 100) / 100) })}
+                onMinus: () => setLoad(Math.max(0, Math.round((d.load - step) * 100) / 100)), onPlus: () => setLoad(Math.round((d.load + step) * 100) / 100),
+                onSet: v => setLoadAt(j, Math.max(0, v)) })}
               {(() => {
                 // sauts mesurés (4.52) : hauteur de la caisse / de chute, ou saut mesuré (cm), à la place du lest
                 const pf = perfOf(it);
@@ -751,7 +783,9 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
                   onMinus: () => setPerf((cur || pf.start || pf.min) - pf.step), onPlus: () => setPerf(cur ? cur + pf.step : pf.start || pf.min) });
               })()}
               {it.kind === 'assisted' && !perfOf(it) && !sw && tune({ label: 'Lest', testId: 'guided-assist', value: assistsOf(d)[j] === 0 ? '0' : coachFmt(-assistsOf(d)[j]), unit: assistsOf(d)[j] > 0 ? 'kg · aide élastique' : assistsOf(d)[j] < 0 ? 'kg · lest' : 'poids du corps',
-                onMinus: () => setAssist(d.assist + 2.5), onPlus: () => setAssist(d.assist - 2.5) })}
+                onMinus: () => setAssist(d.assist + 2.5), onPlus: () => setAssist(d.assist - 2.5),
+                // valeur tapée = lest (négatif = aide élastique), comme affichée
+                onSet: v => setAssist(Math.round(((Number(d.assist) || 0) + (-v - (Number(assistsOf(d)[j]) || 0))) * 100) / 100) })}
               {it.kind === 'load' && !sw && isBarbell(it.name) && platesText(loadsOf(d)[j]) && (
                 <PlatesDiagram total={loadsOf(d)[j]} testId="set-plates" className="-mt-1" />
               )}

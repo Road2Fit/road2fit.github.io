@@ -2,6 +2,12 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.64.3',
+    date: '2026-12-17',
+    title: 'Tape ta charge exacte',
+    items: ['Dans le suivi de séance, touche le nombre de la charge (ou du lest) pour taper la valeur exacte, par exemple 52,75 kg. Le − et le + marchent toujours.'],
+  },
+  {
     version: '4.64.2',
     date: '2026-12-14',
     title: 'Ta séance à la maison est bien prévue',
