@@ -27,8 +27,12 @@ describe('dictée de séance bien visible', () => {
   it('4.64.1 : on peut taper un espace (« 5x3 » puis espace puis « dips »)', async () => {
     const h = await launch({ openCoach: true });
     open.push(h);
-    await clickEl(h, h.doc.querySelector('[data-testid="fab-voice"]'));
-    for (let i = 0; i < 40 && !h.doc.querySelector('textarea'); i++) await advance(h, 100);
+    // la dictée se charge à la demande : sur le serveur de publication, plus lent, on attend (et on retouche le micro)
+    for (let k = 0; k < 4 && !h.doc.querySelector('textarea'); k++) {
+      if (!voiceOpen(h)) await clickEl(h, h.doc.querySelector('[data-testid="fab-voice"]'));
+      for (let i = 0; i < 80 && !h.doc.querySelector('textarea'); i++) await advance(h, 100);
+    }
+    expect(h.doc.querySelector('textarea')).toBeTruthy();
     const box = () => h.doc.querySelector('textarea');
     // une lettre après l'autre, comme au clavier
     let txt = '';
