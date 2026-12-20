@@ -5,6 +5,7 @@ import { THEME_IDS, setDayType } from '../coach/dayTheme';
 import { EX_STYLE_IDS, STYLE_IDS, missingPlyo, perfSport, setDayStyle, setExStyle, styleInfo } from '../coach/contraction';
 import { coachPlanWeek } from '../coach/planning';
 import { getWeekStart } from '../lib/dates';
+import { nextSessionOf } from '../coach/sessionDiff';
 import { EXERCISE_CATALOG } from '../data/catalog';
 import { SPORTS } from '../data/sports';
 import { makeQuestFromCatalog } from '../lib/questFactory';
@@ -29,6 +30,17 @@ const dayList = v => (Array.isArray(v) ? [...new Set(v.map(Number).filter(d => N
 const dateList = (v, today) => (Array.isArray(v) ? [...new Set(v.map(String).filter(d => ISO.test(d) && d >= today))].sort() : []);
 const strengthQuest = (state, id) => (state.quests || []).find(q => q.id === id && q.type === 'strength');
 const nearest = (list, v) => list.reduce((best, x) => (Math.abs(x - v) < Math.abs(best - v) ? x : best), list[0]);
+
+// entrée de séance du coach IA : exercice suivi (questId) ou exercice du catalogue (catalogId : celui suivi s'il existe,
+// sinon un nouveau à l'identifiant fixe q_coach_<catalogId>, créé à l'application)
+function sessionEntry(e, state) {
+  if (!e || typeof e !== 'object') return null;
+  if (strengthQuest(state, e.questId)) return e;
+  const c = EXERCISE_CATALOG.find(x => x.id === e.catalogId && x.type === 'strength');
+  if (!c) return null;
+  const have = (state.quests || []).find(q => q.catalogId === c.id && q.type === 'strength');
+  return have ? { ...e, questId: have.id, catalogId: undefined } : { ...e, questId: `q_coach_${c.id}`, catalogId: c.id };
+}
 
 function parseArgs(a) {
   if (a && typeof a.args === 'object' && a.args) return a.args;
@@ -101,15 +113,19 @@ export function normalizeAction(a, state, today) {
       const seen = new Set();
       const exercises = [];
       const repeats = [];
-      (Array.isArray(x.exercises) ? x.exercises : []).forEach(e => {
-        if (!e || !strengthQuest(state, e.questId)) return;
-        const sets = Math.round(inRange(e.sets, 1, 8) || 3);
+      (Array.isArray(x.exercises) ? x.exercises : []).forEach(e0 => {
+        // 4.64.5 (Gabin : « retire les pompes, ajoute des élévations latérales » : l'exercice nouveau n'entrait pas dans la
+        // séance) : un exercice du catalogue pas encore suivi est accepté (catalogId), créé à l'application
+        const e = sessionEntry(e0, state);
+        if (!e) return;
+        // séries : seulement pour un 2e passage ; la liste ne change jamais les séries (adjust le fait)
+        const sets = inRange(e.sets, 1, 8) !== null ? Math.round(num(e.sets)) : null;
         if (!seen.has(e.questId)) {
           if (exercises.length >= 12) return;
           seen.add(e.questId);
-          exercises.push({ questId: e.questId, sets, ...(EX_STYLE_IDS.includes(e.style) ? { style: e.style } : {}) });
-        } else if (REPEAT_STYLES.includes(e.style) && repeats.length < MAX_REPEATS) {
-          repeats.push({ questId: e.questId, sets, style: e.style, at: exercises.length + repeats.length });
+          exercises.push({ questId: e.questId, ...(e.catalogId ? { catalogId: e.catalogId } : {}), ...(EX_STYLE_IDS.includes(e.style) ? { style: e.style } : {}) });
+        } else if (!e.catalogId && REPEAT_STYLES.includes(e.style) && repeats.length < MAX_REPEATS) {
+          repeats.push({ questId: e.questId, sets: sets || 3, style: e.style, at: exercises.length + repeats.length });
         }
       });
       if (exercises.length) args = { date: ISO.test(String(x.date)) && String(x.date) >= today ? String(x.date) : today, exercises, ...(repeats.length ? { repeats } : {}) };
@@ -319,7 +335,7 @@ const memId = () => `m${Date.now().toString(36)}${Math.random().toString(36).sli
 export function applyAction(state, a, today) {
   const coach = getCoachSettings(state);
   const withCoach = patch => ({ ...state, coach: { ...coach, ...patch } });
-  const x = a.args;
+  let x = a.args;
   switch (a.type) {
     case 'schedule': {
       const patch = {};
@@ -361,11 +377,35 @@ export function applyAction(state, a, today) {
     case 'feeling':
       return withCoach({ readiness: { date: today, level: x.level } });
     case 'session': {
+      // 4.64.5 : exercices du catalogue pas encore suivis : créés (identifiant fixe), ou repris s'ils viennent d'être ajoutés
+      let quests = state.quests || [];
+      const exs = x.exercises.map(e => {
+        if (!e.catalogId) return e;
+        const have = quests.find(q => q.catalogId === e.catalogId && q.type === 'strength');
+        if (have) return { ...e, questId: have.id, catalogId: undefined };
+        const c = EXERCISE_CATALOG.find(k => k.id === e.catalogId);
+        if (!c) return null;
+        const { quest } = makeQuestFromCatalog(c, { ...state, quests }, today, 'ajouté par le coach intelligent');
+        quests = [...quests, { ...quest, id: e.questId }];
+        return e;
+      }).filter(Boolean);
+      state = { ...state, quests };
+      x = { ...x, exercises: exs };
+      // séries et reps de la séance proposée gardées (comme « Personnaliser ») : « session » choisit la liste et l'ordre,
+      // jamais les séries (Gabin : « il augmente mes séries alors que je ne lui ai rien demandé ») ; séries et reps = adjust
+      const shown = {};
+      try { const cur = nextSessionOf(state, today); ((cur && cur.exercises) || []).forEach(e => { if (!e.repeat) shown[e.questId] = e; }); } catch (err) { /* séance impossible à calculer : sans base */ }
+      const base = {};
+      x.exercises.forEach(e => {
+        const c = shown[e.questId];
+        const reps = c && c.method !== 'max_test' ? (Array.isArray(c.baseReps) && c.baseReps.length ? c.baseReps : c.targetReps || []) : [];
+        if (reps.length) base[e.questId] = { reps: reps.slice() };
+      });
       // façon de travailler donnée pour le premier passage : comme le crayon (coach.exStyles de ce jour)
       let exStyles = coach.exStyles;
       x.exercises.forEach(e => { if (e.style) exStyles = setExStyle({ ...coach, exStyles }, x.date, e.questId, e.style, today); });
       const repeats = x.repeats || [];
-      return withCoach({ plan: { date: x.date, questIds: x.exercises.map(e => e.questId), sets: Object.fromEntries(x.exercises.map(e => [e.questId, e.sets])), ...(repeats.length ? { repeats } : {}) }, ...(exStyles !== coach.exStyles ? { exStyles } : {}) });
+      return withCoach({ plan: { date: x.date, questIds: x.exercises.map(e => e.questId), sets: {}, base, ...(repeats.length ? { repeats } : {}) }, ...(exStyles !== coach.exStyles ? { exStyles } : {}) });
     }
     case 'adjust':
       return {
@@ -544,7 +584,11 @@ export function applyUndo(state, snap) {
 export function applyActions(state, actions, today) {
   return (actions || []).reduce((s, a) => {
     if (a.type === 'session') {
-      const ids = a.args.exercises.filter(e => strengthQuest(s, e.questId));
+      // 4.64.5 : un exercice ajouté (add_exercise) dans la même réponse que la séance y entre aussi
+      const added = (actions || []).filter(b => b.type === 'add_exercise' && b.args && b.args.catalogId).map(b => b.args.catalogId)
+        .filter(cid => !a.args.exercises.some(e => e.catalogId === cid || ((strengthQuest(s, e.questId) || {}).catalogId === cid)));
+      const all = [...a.args.exercises, ...added.map(cid => ({ questId: `q_coach_${cid}`, catalogId: cid }))];
+      const ids = all.map(e => (e.catalogId ? sessionEntry(e, s) : e)).filter(e => e && (e.catalogId || strengthQuest(s, e.questId)));
       if (!ids.length) return s;
       const repeats = (a.args.repeats || []).filter(r => strengthQuest(s, r.questId));
       return applyAction(s, { ...a, args: { ...a.args, exercises: ids, repeats } }, today);

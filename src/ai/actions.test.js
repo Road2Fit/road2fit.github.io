@@ -43,7 +43,11 @@ describe('actions du coach intelligent', () => {
     ], S, today);
     expect(list.map(a => a.type)).toEqual(['session', 'adjust', 'feeling', 'remember', 'goal']);
     const s = applyActions(S, list, today);
-    expect(s.coach.plan).toEqual({ date: today, questIds: ['q_squat_3x6', 'q_bench_3x8'], sets: { q_squat_3x6: 4, q_bench_3x8: 3 } }); // le cardio n'entre pas dans une séance de muscu
+    // le cardio n'entre pas dans une séance de muscu ; 4.64.5 : « session » ne change pas les séries (séance proposée gardée)
+    expect(s.coach.plan.date).toBe(today);
+    expect(s.coach.plan.questIds).toEqual(['q_squat_3x6', 'q_bench_3x8']);
+    expect(s.coach.plan.sets).toEqual({});
+    expect(Object.keys(s.coach.plan.base)).toEqual(['q_squat_3x6', 'q_bench_3x8']);
     expect(s.quests.find(q => q.id === 'q_bench_3x8').coachOverride.load).toBe(42.5);
     expect(s.coach.readiness).toEqual({ date: today, level: 'low' });
     expect(s.coach.memory[0].text).toBe('Épaule droite sensible au développé');
