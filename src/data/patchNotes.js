@@ -2,6 +2,15 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.64.5',
+    date: '2026-12-20',
+    title: 'Le coach IA ajoute vraiment l’exercice à ta séance',
+    items: [
+      'Quand tu demandes au coach IA d’ajouter un exercice que tu ne fais pas encore (par exemple des élévations latérales), il l’ajoute à tes exercices ET à ta prochaine séance.',
+      'Quand il change la liste de ta séance, il ne touche plus au nombre de séries de tes autres exercices. Pour changer des séries, demande-le-lui clairement.',
+    ],
+  },
+  {
     version: '4.64.4',
     date: '2026-12-20',
     title: 'Les sauts suivent le thème de la séance',
