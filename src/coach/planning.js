@@ -215,7 +215,7 @@ export function coachPlanWeek(state, weekStart, today, prior = []) {
   }
   // thème choisi par la personne pour un jour (4.36) : il remplace celui du coach
   planned.forEach(d => { const t = dayTypeOf(coach, d); if (t) plannedTypes[d] = t; });
-  const plyoDays = plyoWeekDays(coach, planned, info);
+  const plyoDays = plyoWeekDays(coach, planned, info, plannedTypes);
   const shortfall = Math.max(0, remaining - planned.filter(d => !extraSet.has(d)).length);
   const matchInWeek = days.some(d => (coach.matchDates || []).includes(d));
   return {

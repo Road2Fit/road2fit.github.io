@@ -210,6 +210,25 @@ describe('pliométrie', () => {
     expect(coachPlanWeek(st, TODAY, TODAY).plyoDays.length).toBe(2);
   });
 
+  it('4.64.4 : thème sans jambes choisi (Haut, Push, Pull) → pas de sauts automatiques ce jour-là, ils passent à un autre jour', () => {
+    const plyoIn = s => s.exercises.filter(e => /^ply_/.test(e.catalogId || '')).length;
+    const auto = base({ plyo: { perWeek: 1 } }, [...QUESTS, ...PLYO]);
+    const ov0 = coachOverview(auto, TODAY);
+    expect(ov0.session.date).toBe(TODAY);
+    expect(plyoIn(ov0.session)).toBeGreaterThan(0);
+    for (const t of ['UPPER', 'PUSH', 'PULL']) {
+      const st = base({ plyo: { perWeek: 1 }, dayTypes: { [TODAY]: t } }, [...QUESTS, ...PLYO]);
+      const ov = coachOverview(st, TODAY);
+      expect(plyoIn(ov.session), t).toBe(0);
+      const w = coachPlanWeek(st, TODAY, TODAY);
+      expect(w.plyoDays, t).not.toContain(TODAY);
+      expect(w.plyoDays.length, t).toBe(1);
+    }
+    // jour « Pliométrie » choisi par la personne : respecté même en Haut
+    const forced = base({ plyo: { perWeek: 1 }, dayTypes: { [TODAY]: 'UPPER' }, dayStyles: { [TODAY]: 'plyo' } }, [...QUESTS, ...PLYO]);
+    expect(plyoIn(coachOverview(forced, TODAY).session)).toBeGreaterThan(0);
+  });
+
   it('chaque sport de l’appli a son programme : exercices existants, au moins une étude, sauts seulement si conseillés', () => {
     for (const sp of SPORTS) {
       const p = SPORT_PERF[sp.id];

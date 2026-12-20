@@ -202,14 +202,17 @@ export const plyoPerWeek = coach => Math.max(0, Math.min(3, Math.round(Number(co
  * deux séances de sauts intenses, repère courant).
  * @param planned dates prévues (triées) ; info : coachDayInfo de chaque jour de la semaine
  */
-export function plyoWeekDays(coach, planned, info) {
+export function plyoWeekDays(coach, planned, info, types = {}) {
+  // 4.64.4 (vidéo de Gabin : thème Haut / Push / Pull, sauts toujours en tête) : un jour sans jambes n'est jamais
+  // choisi par le coach pour les sauts ; seul un jour « Pliométrie » choisi par la personne le reste
+  const noLegs = d => ['UPPER', 'PUSH', 'PULL'].includes(types[d]);
   const chosen = planned.filter(d => dayStylesOf(coach, d).includes('plyo'));
   const want = plyoPerWeek(coach);
   const gap = (a, b) => Math.abs(Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86400000;
   for (const d of planned) {
     if (chosen.length >= want) break;
     const i = info.find(x => x.iso === d);
-    if (!i || !i.legsOk || chosen.includes(d) || dayStyleOf(coach, d)) continue;
+    if (!i || !i.legsOk || noLegs(d) || chosen.includes(d) || dayStyleOf(coach, d)) continue;
     if (chosen.some(c => gap(c, d) < 2)) continue;
     chosen.push(d);
   }

@@ -300,7 +300,8 @@ export function coachBuildPlanned(state, slot, di, opts = {}) {
   // façon de travailler (4.42) : jour « Pliométrie » choisi, ou jour de sauts prévu par le coach (coach.plyo.perWeek)
   const styles = dayStylesOf(state.coach, slot.iso || di.iso).filter(x => !(opts.noMax && x === 'max'));
   const style = styles[0] || null;
-  const plyoDay = styles.includes('plyo') || !!(slot.week && (slot.week.plyoDays || []).includes(slot.iso || di.iso));
+  const autoPlyo = !!(slot.week && (slot.week.plyoDays || []).includes(slot.iso || di.iso)) && !(chosen && !COACH_TYPES[chosen].legs);
+  const plyoDay = styles.includes('plyo') || autoPlyo;
   // 4.56 : façon choisie exercice par exercice pour ce jour (celles du jour PRÉVU si la séance est faite en avance)
   const exStyles = exStylesOf(state.coach, slot.iso || di.iso);
   opts = { ...opts, dayStyle: styles, exStyles };
