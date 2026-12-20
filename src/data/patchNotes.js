@@ -2,6 +2,12 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.64.4',
+    date: '2026-12-20',
+    title: 'Les sauts suivent le thème de la séance',
+    items: ['Quand tu choisis une séance Haut, Push ou Pull, le coach n’y met plus ses exercices de sauts : il les déplace à une autre séance de la semaine. Si tu choisis toi-même « Pliométrie », les sauts restent.'],
+  },
+  {
     version: '4.64.3',
     date: '2026-12-17',
     title: 'Tape ta charge exacte',
