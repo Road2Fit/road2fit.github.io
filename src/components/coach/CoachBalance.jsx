@@ -6,6 +6,8 @@ import { card } from './ui';
 import { pick } from '../../edition';
 import { isOptimized, isPro } from '../../data/muscles';
 import { proBalance, proSuggest } from '../../coach/proBalance';
+import { sportLoad } from '../../coach/sportLoad';
+import { SETS_PER_HOUR, SPORT_MUSCLE_SOURCES } from '../../data/sportMuscles';
 import { getTodayISODate } from '../../lib/dates';
 import { EVIDENCE_LABEL, VOLUME_SOURCES } from '../../data/volumeSources';
 import { MuscleBodyMap } from './MuscleBodyMap';
@@ -18,12 +20,37 @@ export function CoachBalance({ balance, heart = null, gameState, lowRows, onAddE
   const optimized = isOptimized();
   // 4.66 : mode Pro : détail des portions de chaque muscle
   const pro = isPro() && gameState ? proBalance(gameState, getTodayISODate()) : null;
+  // 4.67 : sport et cardio comptés au prorata des muscles sollicités
+  const sport = gameState ? sportLoad(gameState, getTodayISODate()) : { list: [] };
+  const [showSport, setShowSport] = useState(false);
   const alerts = balance.alerts || [];
   const profileLabel = { puissance: 'force', hypertrophie: 'prise de muscle', endurance: 'endurance de force' }[balance.profile];
   return (
     <section className={card}>
       <h3 className="font-black text-white"><Art name="scale" />Équilibre des {pick('arènes', 'groupes musculaires')} <span className="text-xs text-slate-400 font-semibold">(séries par semaine, moyenne sur 4 semaines)</span></h3>
       <MuscleBodyMap rows={balance.rows} heart={heart} pro={pro} />
+      {sport.list.length > 0 && (
+        <div className="text-xs text-slate-300 bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-1" data-testid="balance-sport">
+          <p>
+            <b className="text-slate-100">Sport et cardio comptés :</b>{' '}
+            {sport.list.map(a => `${a.name} (${coachFmt(Math.round(a.minutes / 6) / 10)} h)`).join(', ')}
+            <span className="text-slate-500"> · 4 dernières semaines</span>
+          </p>
+          <button type="button" onClick={() => setShowSport(v => !v)} className="underline text-slate-400" data-testid="balance-sport-how">{showSport ? 'Masquer' : 'Comment c’est compté ?'}</button>
+          {showSport && (
+            <div className="text-slate-400 space-y-1" data-testid="balance-sport-detail">
+              {sport.list.map(a => (
+                <p key={a.name}><b className="text-slate-300">{a.name}</b> : {Object.entries(a.muscles).sort((x, y) => y[1] - x[1]).map(([m, w]) => `${m}${w >= 1 ? ' (beaucoup)' : w >= 0.5 ? '' : ' (un peu)'}`).join(', ')}.</p>
+              ))}
+              <p>Une heure de sport compte pour environ {coachFmt(SETS_PER_HOUR)} série par semaine sur un muscle très sollicité, moitié pour un muscle sollicité, un quart pour un peu ; plus si ton ressenti était élevé. C’est une estimation de l’appli : aucune étude ne convertit le sport en séries, et le sport fait moins grossir le muscle que la musculation. Quand musculation + sport atteignent la cible d’un groupe, le coach y met une série de moins.</p>
+              <ul className="list-disc pl-4 space-y-0.5" data-testid="balance-sport-sources">
+                {SPORT_MUSCLE_SOURCES.map(x => <li key={x.id}><b className="text-slate-300">{x.short}</b> : {x.text}</li>)}
+                <li>Pour les autres sports, les muscles sont un repère d’après le geste (pas d’étude trouvée qui les classe).</li>
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
       <button type="button" onClick={() => setDetails(v => !v)} aria-expanded={details} data-testid="balance-details" className="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-100">
         {details ? '▾ Masquer le détail' : `▸ Voir le détail par groupe${lowRows.length || alerts.length ? ' et les conseils' : ''}`}
       </button>
@@ -37,7 +64,7 @@ export function CoachBalance({ balance, heart = null, gameState, lowRows, onAddE
               <div className="flex items-center justify-between text-xs gap-2">
                 <span className="font-bold text-slate-200">{r.arena}</span>
                 <span className="text-slate-400 text-right">
-                  {coachFmt(r.avg)} séries/sem. · cible {r.band.min}-{r.band.good}{optimized ? ` (max ${r.band.max})` : '+'} · {coachFmt(r.perWeekFreq)} séance(s)/sem.
+                  {coachFmt(r.avg)} séries/sem.{r.sport > 0 ? <span data-testid={`row-sport-${r.arena}`}> (dont {coachFmt(r.sport)} sport)</span> : null} · cible {r.band.min}-{r.band.good}{optimized ? ` (max ${r.band.max})` : '+'} · {coachFmt(r.perWeekFreq)} séance(s)/sem.
                 </span>
               </div>
               <div className="relative h-2 bg-slate-800 rounded-full overflow-hidden mt-1">

@@ -54,7 +54,7 @@ export function goalProgress(state, goal, today) {
     return out(best || null, 'reps', best ? `Meilleure série${free} : ${best} reps${target ? ` sur ${target} visées` : ''}` : 'Pas encore de séance récente');
   }
   if (goal.kind === 'muscle' && goal.arena) {
-    const row = coachBalance(state, today).rows.find(r => r.arena === goal.arena);
+    const row = coachBalance(state, today, { noSport: true }).rows.find(r => r.arena === goal.arena); // 4.67 : l'objectif « plus de muscle » compte la musculation seule
     const t = target || (row ? row.band.good : 10);
     const cur = row ? row.avg : 0;
     return { ...out(cur, 'séries / semaine', `${goal.arena} : ${String(cur).replace('.', ',')} séries par semaine (repère ${t}+)`), target: t, pct: Math.max(0, Math.min(100, Math.round((cur / t) * 100))) };

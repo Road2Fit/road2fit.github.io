@@ -164,7 +164,7 @@ export function computeExerciseTarget(q, opts = {}) {
     reason += ' • Semaine allégée : −10 % de charge, une série de moins.';
   } else if (opts.reduceSets && sets > 2) {
     sets = sets - 1;
-    reason += ' • Semaine de match : une série de moins.';
+    reason += ` • ${typeof opts.reduceSets === 'string' ? opts.reduceSets : 'Semaine de match : une série de moins.'}`;
   }
   reps = Array.from({ length: sets }, (_, i) => reps[i] !== undefined ? reps[i] : reps[reps.length - 1] || R);
   if (last && last.equivalentOf) reason += ` • Dernière séance à charges différentes : ta meilleure série vaut environ ${last.value} kg pour ${R} reps (max estimé ${last.equivalentOf.best} kg).`;
