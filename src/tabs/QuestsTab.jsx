@@ -1,3 +1,4 @@
+import { ProMuscleList } from '../components/ProMuscleList';
 import { useState } from 'react';
 import { QuestChart } from '../components/QuestChart';
 import { MaxCard } from '../components/MaxCard';
@@ -71,6 +72,7 @@ export function QuestsTab({
                       {quest.unit === 'reps' && Number(quest.currentAssistanceKg) ? ` · ${assistText(quest.currentAssistanceKg)}` : ''}
                     </p>
                     <p className="text-xs text-slate-500">Niv. {questLevel} · {arenaLabel(quest)}</p>
+                    <ProMuscleList item={quest} />
                   </div>
                 </div>
 

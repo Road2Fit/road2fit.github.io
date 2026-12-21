@@ -230,7 +230,7 @@ export function normalizeAction(a, state, today) {
       args = normalizeExercise(x, state);
       break;
     case 'muscle_mode':
-      if (x.mode === 'simple' || x.mode === 'optimized') args = { mode: x.mode };
+      if (['simple', 'optimized', 'pro'].includes(x.mode)) args = { mode: x.mode };
       break;
     case 'method': {
       const q = strengthQuest(state, x.questId);

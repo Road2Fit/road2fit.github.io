@@ -2,6 +2,18 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.66',
+    date: '2026-12-21',
+    title: 'Suivi des muscles : mode Pro',
+    items: [
+      'Le suivi des muscles a maintenant 3 niveaux (⚙️ → Suivi des muscles) : Basique (5 groupes), Avancé (14 muscles) et Pro.',
+      'En Pro, chaque muscle est découpé en portions : deltoïde avant, latéral, arrière et coiffe ; grand dorsal, milieu du dos et haut des trapèzes ; haut et bas des pecs ; vastes et droit fémoral ; grand et moyen fessier ; gastrocnémiens et soléaire…',
+      'Tous les exercices ont été revus un par un : leur fiche montre les portions travaillées en premier et celles en appui.',
+      'Page Équilibre : silhouette détaillée et séries par semaine de chaque portion. Une portion en retard sur le reste du muscle passe en orange, avec un exercice à ajouter.',
+      'Le coach IA voit aussi ces portions et peut te conseiller en conséquence. Le coach continue de programmer par muscle, comme le font les études.',
+    ],
+  },
+  {
     version: '4.65',
     date: '2026-12-21',
     title: 'Nouveaux objectifs pour le coach',

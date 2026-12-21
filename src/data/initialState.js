@@ -9,7 +9,7 @@ export const INITIAL_STATE = {
   targetWeightKg: 75,
   coach: { sessionsPerWeek: 2, sessionMinutes: 60, volleyDays: pick([4, 5], []), matchDates: [], deloadWeeks: [], cycleWeeks: 0, cycleStart: null, weeklyClaimed: [], splitMode: 'auto', gymSlots: {}, gymSkips: [] },
   weightHistory: [],
-  muscleMode: 'simple',                         // suivi des muscles : 'simple' (5 grands groupes) ou 'optimized' (14 muscles précis)
+  muscleMode: 'simple',                         // suivi des muscles : 'simple' (5 grands groupes), 'optimized' (14 muscles précis) ou 'pro' (14 muscles + portions, 4.66)
   onboarded: false,
   voiceNextSeen: false,
   gameBest: 0,                                  // record du jeu pendant le repos (4.28 : sauvegardé et montré aux amis)

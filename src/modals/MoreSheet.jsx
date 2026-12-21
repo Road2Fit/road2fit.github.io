@@ -9,6 +9,12 @@ import { readUiPrefs, saveUiPrefs } from '../lib/uiPrefs';
 // ⚙️ « Réglages et données » : couleur du néon, nouveautés (pastille s'il y en a une à lire), réglages et données
 const row = 'w-full flex items-center gap-3 px-3.5 py-3 rounded-xl bg-slate-950 border border-slate-800 text-left text-sm font-bold text-slate-100 hover:border-slate-600';
 
+const MUSCLE_MODES = [
+  { id: 'simple', label: 'Basique', help: '5 grands groupes : pectoraux, dos, jambes, épaules et bras, abdos.' },
+  { id: 'optimized', label: 'Avancé', help: '14 muscles : biceps, triceps, quadriceps, ischios, fessiers… Le coach suit chaque muscle.' },
+  { id: 'pro', label: 'Pro', help: 'Avancé + les portions de chaque muscle : deltoïde avant, latéral, arrière, grand dorsal, milieu du dos, haut des pecs…' },
+];
+
 export function MoreSheet({ badges = null, activeTab, gameState, importInputRef, levelInfo, onClose, onExport, onGoTab, onOpenOnboarding, onOpenLexicon, onOpenCsvImport, onOpenRewards, onOpenSync, onOpenTrial, trialRank, onReset, onRestore, setGameState, syncStatus }) {
   const close = fn => () => { onClose(); fn(); };
   const unreadNotes = useUnreadNotes();
@@ -48,13 +54,20 @@ export function MoreSheet({ badges = null, activeTab, gameState, importInputRef,
             <Art name={gameState.soundEnabled ? 'sound' : 'mute'} size={22} bare />
             <span>Sons : {gameState.soundEnabled ? 'activés' : 'coupés'}</span>
           </button>
-          <button onClick={() => setGameState(prev => ({ ...prev, muscleMode: prev.muscleMode === 'optimized' ? 'simple' : 'optimized' }))} className={row} data-testid="toggle-muscle-mode" aria-pressed={gameState.muscleMode === 'optimized'}>
+          {/* 4.66 (Gabin : « basique, avancé et pro ») : trois niveaux de suivi des muscles */}
+          <div className={row} data-testid="muscle-modes">
             <Art name="dna" size={22} bare />
-            <span>
-              Suivi des muscles : {gameState.muscleMode === 'optimized' ? 'optimisé (14 muscles)' : 'simplifié (5 grands groupes)'}
-              <span className="block text-xs font-semibold text-slate-400">{gameState.muscleMode === 'optimized' ? 'Biceps, triceps, avant-bras, quadriceps, ischios, fessiers… Touche pour revenir au mode simplifié.' : 'Touche pour passer en mode optimisé : le coach suit chaque muscle séparément.'}</span>
+            <span className="flex-1 min-w-0">
+              Suivi des muscles
+              <span className="mt-1.5 flex gap-1.5">
+                {MUSCLE_MODES.map(m => (
+                  <button key={m.id} type="button" onClick={() => setGameState(prev => ({ ...prev, muscleMode: m.id }))} data-testid={`muscle-mode-${m.id}`} aria-pressed={(gameState.muscleMode || 'simple') === m.id}
+                    className={`flex-1 px-2 py-1.5 rounded-lg text-xs font-black border ${(gameState.muscleMode || 'simple') === m.id ? 'bg-pink-600 border-pink-500 text-white' : 'bg-slate-800 border-slate-700 text-slate-300'}`}>{m.label}</button>
+                ))}
+              </span>
+              <span className="block mt-1 text-xs font-semibold text-slate-400" data-testid="muscle-mode-help">{(MUSCLE_MODES.find(m => m.id === (gameState.muscleMode || 'simple')) || MUSCLE_MODES[0]).help}</span>
             </span>
-          </button>
+          </div>
           <button onClick={toggleTheme} className={row} data-testid="toggle-theme">
             <Art name="bolt" size={22} bare />
             <span>Style : {prefs.theme === 'neon' ? 'néon de salle' : 'classique'}</span>

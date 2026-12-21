@@ -1,4 +1,5 @@
 // Ce que le coach intelligent reçoit : un résumé texte compact des données utiles (jamais de photo, d'e-mail, de note de pesée ni de prénom).
+import { proContextLine } from '../coach/proBalance';
 import { coachBalance, coachOverview } from '../coach/advice';
 import { dayTypeOf, themeLabel } from '../coach/dayTheme';
 import { dayStylesOf, exStylesOf, isPlyo, plyoPerWeek, stylesLabel } from '../coach/contraction';
@@ -125,13 +126,14 @@ export function coachContext(state, today, { overview } = {}) {
   }
   const act = activeProfile(state, today);
   const prof = act.id;
-  lines.push(`Objectif de travail : ${c.workProfile || 'auto'}${prof && prof !== c.workProfile ? ` (en ce moment : ${prof}${act.fromWeight ? `, choisi automatiquement car la personne veut ${act.fromWeight === 'lose' ? 'perdre' : 'prendre'} du poids` : ''})` : ''}. Suivi des muscles : ${state.muscleMode === 'optimized' ? '14 muscles' : '5 grands groupes'}.`);
+  lines.push(`Objectif de travail : ${c.workProfile || 'auto'}${prof && prof !== c.workProfile ? ` (en ce moment : ${prof}${act.fromWeight ? `, choisi automatiquement car la personne veut ${act.fromWeight === 'lose' ? 'perdre' : 'prendre'} du poids` : ''})` : ''}. Suivi des muscles : ${state.muscleMode === 'pro' ? 'pro (14 muscles + leurs portions)' : state.muscleMode === 'optimized' ? '14 muscles' : '5 grands groupes'}.`);
   if (c.readiness && c.readiness.date === today) lines.push(`Forme déclarée aujourd'hui : ${c.readiness.level}.`);
   const skips = (c.gymSkips || []).filter(d => d >= today);
   if (skips.length) lines.push(`Séances de salle annulées : ${skips.join(', ')}.`);
   const extra = (c.gymExtra || []).filter(d => d >= today);
   if (extra.length) lines.push(`Séances en plus (exceptionnelles) : ${extra.join(', ')}.`);
   lines.push(`Journée double possible : une séance de muscu peut se faire un jour de sport (ex. salle puis ${c.sport || 'sport'} le même jour). Pour ça, extra_session à cette date (séance exceptionnelle, le reste de la semaine ne bouge pas) ; l’appli retire alors les jambes ce jour-là. Ne touche pas aux jours de sport pour ça.`);
+  if (state.muscleMode === 'pro') lines.push(proContextLine(state, today));
   const g = c.mainGoal && c.mainGoal.kind ? c.mainGoal : null;
   const gTxt = x => `${x.text} (type ${x.kind}${x.questId ? `, questId ${x.questId}` : ''}${x.arena ? `, groupe ${x.arena}` : ''}${x.target ? `, cible ${x.target}` : ''}${x.load ? `, à ${x.load} kg` : ''}${x.sport ? `, sport ${x.sport}` : ''}${Array.isArray(x.questIds) && x.questIds.length ? `, exercices du programme ${x.questIds.join(', ')}` : ''}${x.deadline ? `, pour le ${x.deadline}` : ''})`;
   const ex = Array.isArray(c.goals) ? c.goals.filter(x => x && x.kind) : [];

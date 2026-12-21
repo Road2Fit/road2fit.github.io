@@ -65,26 +65,30 @@ export const COACH_ARENAS = [];
 const COACH_SIMPLE = ['Jambes', 'Dos', 'Pectoraux', 'Épaules & Bras', 'Abdominaux'];
 const COACH_FINE_ORDER = ['Quadriceps', 'Ischio-jambiers', 'Fessiers', 'Dos', 'Pectoraux', 'Épaules', 'Biceps', 'Triceps', 'Abdominaux', 'Lombaires', 'Mollets', 'Avant-bras', 'Hanches', 'Obliques'];
 
-export const isOptimized = () => mode === 'optimized';
+// 4.66 : « pro » = même programmation que « optimisé » (14 muscles) + détail des portions (data/proMuscles.js)
+export const isOptimized = () => mode !== 'simple';
+export const isPro = () => mode === 'pro';
 export const getMuscleMode = () => mode;
 
 /** Change de mode (appelé par useGameState à chaque affichage) : met à jour les listes vivantes. Idempotent. */
 export function setMuscleMode(next) {
-  const m = next === 'optimized' ? 'optimized' : 'simple';
+  const m = next === 'optimized' || next === 'pro' ? next : 'simple';
   if (m === mode && COACH_ARENAS.length) return;
+  const fineBefore = mode !== 'simple' && COACH_ARENAS.length;
   mode = m;
-  COACH_ARENAS.splice(0, COACH_ARENAS.length, ...(m === 'optimized' ? COACH_FINE_ORDER : COACH_SIMPLE));
-  ARENA_GROUPS.splice(0, ARENA_GROUPS.length, ...(m === 'optimized' ? [...FINE_GROUPS.map(g => ({ id: g.id, label: g.label, icon: g.icon, color: g.color })), ...EXTRA_GROUPS] : ARENA_GROUPS_COARSE));
+  if (fineBefore && m !== 'simple') return; // optimisé ↔ pro : mêmes listes
+  COACH_ARENAS.splice(0, COACH_ARENAS.length, ...(m !== 'simple' ? COACH_FINE_ORDER : COACH_SIMPLE));
+  ARENA_GROUPS.splice(0, ARENA_GROUPS.length, ...(m !== 'simple' ? [...FINE_GROUPS.map(g => ({ id: g.id, label: g.label, icon: g.icon, color: g.color })), ...EXTRA_GROUPS] : ARENA_GROUPS_COARSE));
 }
 setMuscleMode('simple');
 
 /** Groupe d'un exercice selon le mode courant (c'est ce que l'interface et le coach utilisent partout). */
-export const arenaOf = item => (mode === 'optimized' ? fineGroupOf(item) : normalizeArenaGroup((item && item.category) || '', (item && item.type) || 'strength'));
+export const arenaOf = item => (mode !== 'simple' ? fineGroupOf(item) : normalizeArenaGroup((item && item.category) || '', (item && item.type) || 'strength'));
 
 /** Tous les groupes qu'un exercice fait travailler (1 ou 2). Mode simple : toujours 1. Sert aux filtres, au bilan et à la couverture ; `arenaOf` reste le groupe principal. */
 export const arenasOf = item => {
   const a = arenaOf(item);
-  if (mode !== 'optimized') return [a];
+  if (mode === 'simple') return [a];
   const b = secondGroupOf(item);
   return b ? [a, b] : [a];
 };
@@ -112,7 +116,7 @@ const PROFILE_FACTOR = { puissance: { min: 1, good: 0.9, max: 0.75 }, endurance:
 const BEGINNER_FACTOR = { min: 0.7, good: 0.75, max: 0.7 };
 export function arenaBand(a, opts = {}) {
   const f = fineInfo(a);
-  if (!(f && mode === 'optimized')) return a === 'Abdominaux' ? { min: 4, good: 8, max: 16 } : { min: 6, good: 10, max: 20 };
+  if (!(f && mode !== 'simple')) return a === 'Abdominaux' ? { min: 4, good: 8, max: 16 } : { min: 6, good: 10, max: 20 };
   const p = PROFILE_FACTOR[opts.profile] || { min: 1, good: 1, max: 1 };
   const bg = opts.beginner ? BEGINNER_FACTOR : { min: 1, good: 1, max: 1 };
   const r = x => Math.max(1, Math.round(x));
@@ -133,10 +137,10 @@ export function pushPullSide(arena, name) {
   return null;
 }
 /** Groupes de base à couvrir dans une semaine (utilisé par la note des séances). */
-export const coreArenas = () => (mode === 'optimized' ? ['Quadriceps', 'Ischio-jambiers', 'Dos', 'Pectoraux', 'Épaules'] : ['Jambes', 'Dos', 'Pectoraux', 'Épaules & Bras']);
+export const coreArenas = () => (mode !== 'simple' ? ['Quadriceps', 'Ischio-jambiers', 'Dos', 'Pectoraux', 'Épaules'] : ['Jambes', 'Dos', 'Pectoraux', 'Épaules & Bras']);
 /** Groupes de chaque type de séance (full body / jambes / haut du corps) selon le mode. */
 export function typeArenas(type) {
-  const fine = mode === 'optimized';
+  const fine = mode !== 'simple';
   if (type === 'PUSH') return fine ? ['Pectoraux', 'Épaules', 'Triceps', 'Abdominaux'] : ['Pectoraux', 'Épaules & Bras', 'Abdominaux'];
   if (type === 'PULL') return fine ? ['Dos', 'Biceps', 'Avant-bras', 'Lombaires', 'Obliques'] : ['Dos', 'Épaules & Bras', 'Abdominaux'];
   if (type === 'LEGS') return fine ? ['Quadriceps', 'Ischio-jambiers', 'Fessiers', 'Mollets', 'Hanches', 'Abdominaux', 'Obliques'] : ['Jambes', 'Abdominaux'];

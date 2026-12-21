@@ -4,7 +4,9 @@ import { coachFmt } from '../../coach/labels';
 import { coachSuggestExercises } from '../../coach/suggest';
 import { card } from './ui';
 import { pick } from '../../edition';
-import { isOptimized } from '../../data/muscles';
+import { isOptimized, isPro } from '../../data/muscles';
+import { proBalance, proSuggest } from '../../coach/proBalance';
+import { getTodayISODate } from '../../lib/dates';
 import { EVIDENCE_LABEL, VOLUME_SOURCES } from '../../data/volumeSources';
 import { MuscleBodyMap } from './MuscleBodyMap';
 
@@ -14,12 +16,14 @@ export function CoachBalance({ balance, heart = null, gameState, lowRows, onAddE
   const [showSources, setShowSources] = useState(false);
   const [details, setDetails] = useState(false); // par défaut : le schéma seul, le détail se déroule au clic
   const optimized = isOptimized();
+  // 4.66 : mode Pro : détail des portions de chaque muscle
+  const pro = isPro() && gameState ? proBalance(gameState, getTodayISODate()) : null;
   const alerts = balance.alerts || [];
   const profileLabel = { puissance: 'force', hypertrophie: 'prise de muscle', endurance: 'endurance de force' }[balance.profile];
   return (
     <section className={card}>
       <h3 className="font-black text-white"><Art name="scale" />Équilibre des {pick('arènes', 'groupes musculaires')} <span className="text-xs text-slate-400 font-semibold">(séries par semaine, moyenne sur 4 semaines)</span></h3>
-      <MuscleBodyMap rows={balance.rows} heart={heart} />
+      <MuscleBodyMap rows={balance.rows} heart={heart} pro={pro} />
       <button type="button" onClick={() => setDetails(v => !v)} aria-expanded={details} data-testid="balance-details" className="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-100">
         {details ? '▾ Masquer le détail' : `▸ Voir le détail par groupe${lowRows.length || alerts.length ? ' et les conseils' : ''}`}
       </button>
@@ -47,6 +51,22 @@ export function CoachBalance({ balance, heart = null, gameState, lowRows, onAddE
                     : `Il te manque environ ${r.missing} série${r.missing > 1 ? 's' : ''} par semaine pour atteindre la cible.`}
                   {r.band.evidence !== 'forte' && <span className="text-slate-500"> ({EVIDENCE_LABEL[r.band.evidence]})</span>}
                 </p>
+              )}
+              {pro && (pro.byParent[r.arena] || []).length > 1 && (
+                <ul className="mt-1 ml-2 pl-2 border-l border-slate-700 space-y-0.5" data-testid={`pro-${r.arena}`}>
+                  {pro.byParent[r.arena].map(p => {
+                    const sug = p.lagging ? proSuggest(gameState, p.id, 1) : null;
+                    return (
+                      <li key={p.id} className="text-xs" data-testid={`pro-row-${p.id}`}>
+                        <span className={p.lagging ? 'text-orange-300 font-bold' : 'text-slate-300'}>{p.short}</span>
+                        <span className="text-slate-500"> · {coachFmt(p.avg)} séries/sem.{p.lagging ? ' · en retard sur le reste du muscle' : ''}</span>
+                        {sug && (sug.mine[0]
+                          ? <span className="block text-slate-400">Tu as déjà {sug.mine[0].name} : demande-le plus souvent au coach.</span>
+                          : sug.add[0] && <button type="button" onClick={() => onAddExercise(sug.add[0].id)} data-testid={`pro-add-${p.id}`} className="ml-1 px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-slate-100 font-bold">+ {sug.add[0].name}</button>)}
+                      </li>
+                    );
+                  })}
+                </ul>
               )}
             </div>
           );
