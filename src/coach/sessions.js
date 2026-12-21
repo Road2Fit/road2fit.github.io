@@ -5,7 +5,8 @@ import { dayTypeOf, themeLabel } from './dayTheme';
 import { COACH_ARENAS, COACH_TYPES, coachDaysBetween, coachIsCompound, coachRealEntries, coachRound, coachStep, getCoachSettings } from './settings';
 import { coachSuggestExercises } from './suggest';
 import { coachOn, coachableQuests, isHomeDay, placeOf } from './equipment';
-import { focusQuestIds, packQuestIds } from './goals';
+import { focusQuestIds, muscleGoalArenas, packQuestIds } from './goals';
+import { sportCovered } from './sportLoad';
 import { composeTemplates, computeExerciseTarget } from './targets';
 
 import { profileOpts } from './profiles';
@@ -58,7 +59,7 @@ function coachFitDuration(state, exercises, di, opts, targetMin, notes) {
     });
     const allThree = ex.every(e => e.sets >= 3);
     const canSet = ex
-      .filter(e => e.sets < 4 && !e.manualSets && !e.repsFixed && !(opts.matchWeek && isLegArena(e.arena))) // 4.60.6 : séries choisies par la personne : jamais retouchées
+      .filter(e => e.sets < 4 && !e.manualSets && !e.repsFixed && !e.sportCut && !(opts.matchWeek && isLegArena(e.arena))) // 4.60.6 : séries choisies par la personne : jamais retouchées
       .sort((a, b) => a.sets - b.sets || (b.compound ? 1 : 0) - (a.compound ? 1 : 0));
     if (allThree && cands.length && ex.length < 8) {
       const q = cands[0];
@@ -186,14 +187,24 @@ function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
   const wanted = Object.keys(opts.exStyles || {}).filter(id => !quests.some(q => q.id === id))
     .map(id => (state.quests || []).find(q => q.id === id && q.type === 'strength' && q.goalMode !== 'free_mode' && !q.paused)).filter(Boolean);
   if (wanted.length) quests = [...quests, ...wanted];
-  let exercises = quests.map(q =>
-    computeExerciseTarget(q, {
+  // 4.67 : groupe déjà bien servi par la musculation + le sport des 4 dernières semaines (volley, course…) : une série de moins
+  // (pas sur un exercice visé par un objectif ni sur un groupe de l'objectif « plus de muscle »)
+  const covered = sportCovered(state, di.iso);
+  const goalArenas = new Set(muscleGoalArenas(coach));
+  const sportCut = q => !focus.has(q.id) && !goalArenas.has(arenaOf(q)) && covered.has(arenaOf(q));
+  const cutNames = new Set();
+  let exercises = quests.map(q => {
+    const cut = !opts.matchWeek && sportCut(q);
+    const e = computeExerciseTarget(q, {
       ...profileOpts(state, di.iso),
       today: di.iso,
       deload: eff.deload,
-      reduceSets: !!opts.matchWeek && isLegArena(arenaOf(q))
-    })
-  );
+      reduceSets: !!opts.matchWeek && isLegArena(arenaOf(q)) ? true : cut ? 'Ton sport fait déjà travailler ce muscle : une série de moins.' : false
+    });
+    if (cut && /Ton sport/.test(e.reason || '')) { cutNames.add(arenaOf(q)); return { ...e, sportCut: true }; } // jamais remise pour remplir la durée
+    return e;
+  });
+  if (cutNames.size) notes.push(`Ton sport et ton cardio font déjà bien travailler ${[...cutNames].join(', ')} (comptés dans l’équilibre des muscles) : une série de moins sur ${cutNames.size > 1 ? 'ces groupes' : 'ce groupe'} aujourd’hui.`);
   const slot = coachSlotFor(coach, di.iso);
   const target = coachTargetMinutes(coach, di.iso, opts);
   if (slot && slot.min > 0) notes.push(`Créneau de salle : ${slot.start}–${slot.end} (${slot.min} min)${target && target < (Number(coach.sessionMinutes) || 0) ? ` : séance adaptée à ${target} min.` : '.'}`);

@@ -2,6 +2,17 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.67',
+    date: '2026-12-21',
+    title: 'Ton sport compte dans l’équilibre des muscles',
+    items: [
+      'Tes séances de sport et de cardio (volley, foot, course, vélo, natation…) comptent maintenant dans Coach → Équilibre, au prorata des muscles qu’elles font travailler et de leur durée.',
+      'Exemple : 2 h de volley comptent surtout pour les quadriceps, les mollets et les épaules, un peu pour les abdos et le dos. Chaque ligne indique « dont … sport ».',
+      'Quand ta musculation et ton sport atteignent déjà la cible d’un muscle, le coach y met une série de moins.',
+      'Tous les sports et le cardio de l’appli sont pris en compte. « Comment c’est compté ? » montre les muscles de chaque activité et les études.',
+    ],
+  },
+  {
     version: '4.66',
     date: '2026-12-21',
     title: 'Suivi des muscles : mode Pro',

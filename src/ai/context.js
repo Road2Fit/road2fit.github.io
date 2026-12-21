@@ -1,5 +1,6 @@
 // Ce que le coach intelligent reçoit : un résumé texte compact des données utiles (jamais de photo, d'e-mail, de note de pesée ni de prénom).
 import { proContextLine } from '../coach/proBalance';
+import { sportLoadLine } from '../coach/sportLoad';
 import { coachBalance, coachOverview } from '../coach/advice';
 import { dayTypeOf, themeLabel } from '../coach/dayTheme';
 import { dayStylesOf, exStylesOf, isPlyo, plyoPerWeek, stylesLabel } from '../coach/contraction';
@@ -174,7 +175,9 @@ export function coachContext(state, today, { overview } = {}) {
   try {
     const b = coachBalance(state, today);
     const low = b.rows.filter(r => r.status === 'low' || r.status === 'mid').map(r => `${r.arena} (${r.avg} séries/sem.)`);
-    if (low.length) lines.push(`Muscles peu travaillés ces 4 dernières semaines : ${low.join(', ')}.`);
+    if (low.length) lines.push(`Muscles peu travaillés ces 4 dernières semaines (musculation + sport) : ${low.join(', ')}.`);
+    const sp = sportLoadLine(state, today);
+    if (sp) lines.push(sp + ' Le coach retire déjà une série aux groupes que musculation + sport amènent à leur cible ; tiens-en compte (ex. moins de jambes en plus pour un joueur de volley).');
   } catch { /* rien */ }
 
   const since = addDaysISO(today, -13);

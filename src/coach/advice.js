@@ -14,7 +14,9 @@ import { getAllEntries, isStartEntry, isTimedQuest } from '../lib/quests';
 import { entryAssists, entryLoads, entryTonnage, fmtLoads } from '../lib/setLoads';
 import { stripAccents } from '../lib/text';
 import { sportInfo } from '../data/sports';
-import { arenaOf, arenasOf, arenaBand, isOptimized, pushPullSide } from '../data/muscles';
+import { arenaOf, arenasOf, arenaBand, coarseOf, isOptimized, pushPullSide } from '../data/muscles';
+import { sportMusclesOf } from '../data/sportMuscles';
+import { sportSetsOf } from './sportLoad';
 import { isBeginnerForVolume, personalBand } from './experience';
 
 // ---- Conseils du jour (volley / match) ----
@@ -219,7 +221,7 @@ export function coachOverview(state, today, extra = {}) {
 // Volume hebdomadaire par arène (moyenne des 28 derniers jours) et équilibre poussée/tirage.
 // Mode optimisé : un exercice à deux muscles compte une série pour le muscle principal et une DEMI-série pour le second
 // (séries « indirectes » comptées pour moitié : Pelland 2024). Les repères dépendent de l'objectif du moment et du niveau (débutant < 12 semaines).
-export function coachBalance(state, today) {
+export function coachBalance(state, today, opts = {}) {
   const from = addDaysISO(today, -27);
   const sets = {}, days = {};
   COACH_ARENAS.forEach(a => { sets[a] = 0; days[a] = new Set(); });
@@ -235,15 +237,34 @@ export function coachBalance(state, today) {
     if (side === 'pull') pull += n;
     else if (side === 'push') push += n;
   });
+  // 4.67 : séances de sport et de cardio, au prorata des muscles qu'elles sollicitent (coach/sportLoad.js) ;
+  // mode simple : un grand groupe prend le muscle précis le plus sollicité (pas la somme : les jambes ne comptent qu'une fois)
+  const sport = {};
+  COACH_ARENAS.forEach(a => { sport[a] = 0; });
+  if (!opts.noSport) {
+    getAllEntries(state).filter(e => e.quest.type === 'cardio' && e.date >= from && e.date <= today).forEach(e => {
+      const per = {};
+      const mus = sportMusclesOf(e.quest);
+      Object.entries(sportSetsOf(e)).forEach(([m, v]) => {
+        const a = isOptimized() ? m : coarseOf(m);
+        if (sport[a] === undefined) return;
+        per[a] = Math.max(per[a] || 0, v);
+        if (mus[m] >= 0.5) days[a].add(e.date);
+      });
+      Object.entries(per).forEach(([a, v]) => { sport[a] += v; });
+    });
+  }
   const first = all.map(e => e.date).sort()[0];
   const beginner = isBeginnerForVolume(state, first ? coachDaysBetween(first, today) / 7 : 0);
   const profile = profileOpts(state, today).profile;
   const rows = COACH_ARENAS.map(a => {
     const band = personalBand(arenaBand(a, { profile, beginner }), state);
-    const avg = Math.round((sets[a] / 4) * 10) / 10;
+    const strength = Math.round((sets[a] / 4) * 10) / 10;
+    const sportAvg = Math.round((sport[a] / 4) * 10) / 10;
+    const avg = Math.round(((sets[a] + sport[a]) / 4) * 10) / 10;
     const status = avg < band.min ? 'low' : avg < band.good ? 'mid' : isOptimized() && avg > band.max ? 'high' : 'good';
     const missing = status === 'low' || status === 'mid' ? Math.max(1, Math.ceil(band.good - avg)) : 0;
-    return { arena: a, avg, perWeekFreq: Math.round((days[a].size / 4) * 10) / 10, band, status, missing };
+    return { arena: a, avg, strength, sport: sportAvg, perWeekFreq: Math.round((days[a].size / 4) * 10) / 10, band, status, missing };
   });
   const ratio = push > 0 ? Math.round((pull / push) * 100) / 100 : null;
   // Alertes d'équilibre (mode optimisé) : conseils, pas des seuils médicaux
