@@ -1,13 +1,17 @@
 import { useMemo, useState } from 'react';
 import { Art } from '../Art';
 import { goalProgress } from '../../coach/goal';
-import { MAX_EXTRA_GOALS, extraGoals, sameGoal } from '../../coach/goals';
+import { MAX_EXTRA_GOALS, extraGoals, sameGoal, methodKind } from '../../coach/goals';
+import { setupGoal } from '../../coach/goalSetup';
+import { SPORTS, sportInfo } from '../../data/sports';
 import { getCoachSettings, COACH_ARENAS } from '../../coach/settings';
-import { GOAL_GUIDES, METHOD_SOURCES } from '../../data/methodSources';
+import { GOAL_GROUPS, GOAL_GUIDES, METHOD_SOURCES } from '../../data/methodSources';
 import { formatDayFr, getTodayISODate } from '../../lib/dates';
 
 const field = 'w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white';
 const PROFILE_FOR = { strength: ['puissance', 'Force'], muscle: ['hypertrophie', 'Prise de muscle'], reps: ['endurance', 'Endurance de force'] };
+const EXERCISE_KINDS = ['strength', 'reps'];
+const fmtKg = v => String(v).replace('.', ',');
 
 /**
  * « Mon objectif » : la personne donne un objectif au coach (force sur un exercice, muscle sur un groupe, répétitions,
@@ -21,8 +25,8 @@ export function CoachGoal({ gameState, setGameState }) {
   const extras = extraGoals(coach);
   const [editIdx, setEditIdx] = useState(-1); // objectif en plus en cours de modification (4.60.1), -1 = nouveau
   // formulaire prérempli avec un objectif existant (« Modifier » / « Changer »)
-  const formOf = g => ({ kind: g ? g.kind : 'strength', questId: (g && g.questId) || '', arena: (g && g.arena) || '', target: g && g.target ? String(g.target) : '', deadline: (g && g.deadline) || '' });
-  const [form, setForm] = useState({ kind: 'strength', questId: '', arena: '', target: '', deadline: '' });
+  const formOf = g => ({ kind: g ? g.kind : 'strength', questId: (g && g.questId) || '', arena: (g && g.arena) || '', target: g && g.target ? String(g.target) : '', load: g && g.load ? fmtKg(g.load) : '', sport: (g && g.sport) || sportInfo(coach.sport).id, deadline: (g && g.deadline) || '' });
+  const [form, setForm] = useState(() => formOf(null));
   const strength = (gameState.quests || []).filter(q => q.type === 'strength' && q.goalMode !== 'free_mode');
   const prog = useMemo(() => (goal ? goalProgress(gameState, goal, today) : null), [gameState.quests, gameState.weightHistory, gameState.coach, today]);
   const setCoach = patch => setGameState(prev => ({ ...prev, coach: { ...getCoachSettings(prev), ...patch } }));
@@ -30,20 +34,36 @@ export function CoachGoal({ gameState, setGameState }) {
   const save = () => {
     const q = strength.find(x => x.id === form.questId);
     const kind = form.kind;
-    if ((kind === 'strength' || kind === 'reps') && !q) return;
+    if (EXERCISE_KINDS.includes(kind) && !q) return;
     if (kind === 'muscle' && !form.arena) return;
     const target = Number(String(form.target).replace(',', '.')) || 0;
+    // 4.65 (Gabin : « 3 répétitions à 100 kg en squat ») : charge visée pour un objectif de répétitions
+    const load = kind === 'reps' && q && q.unit === 'kg' ? Math.round((Number(String(form.load).replace(',', '.')) || 0) * 4) / 4 : 0;
+    const sp = sportInfo(form.sport);
     // 4.60.1 (Gabin : « pas d'objectif chiffré, juste faire mieux petit à petit ») : sans chiffre visé, le but est de progresser
     const text = kind === 'strength' ? `${q.name}${target ? ` : ${target} kg (max)` : ' : plus de force, petit à petit'}`
-      : kind === 'reps' ? `${q.name}${target ? ` : ${target} répétitions` : ' : plus de répétitions, petit à petit'}`
+      : kind === 'reps' ? `${q.name}${target ? ` : ${target} répétition${target > 1 ? 's' : ''}` : ' : plus de répétitions'}${load ? ` à ${fmtKg(load)} kg` : target ? '' : ', petit à petit'}`
         : kind === 'muscle' ? `Plus de muscle : ${form.arena}`
-          : kind === 'weight' ? `Poids : ${target} kg` : 'Forme générale';
+          : kind === 'weight' ? `Poids : ${target} kg`
+            : kind === 'sport' ? `Progresser ${sp.de}`
+              : kind === 'general' ? 'Forme générale' : GOAL_GUIDES[kind].label;
+    if (kind === 'weight' && !target) return;
     const cur = (gameState.weightHistory || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).pop();
-    const g = { kind, text, questId: q ? q.id : undefined, arena: kind === 'muscle' ? form.arena : undefined, target: target || undefined, deadline: form.deadline || undefined, startWeight: kind === 'weight' ? (cur ? Number(cur.weightKg) : Number(gameState.userWeightKg) || undefined) : undefined, createdAt: today };
-    // 4.60 : objectif en plus (perdre du poids ET progresser aux tractions…) : le coach assemble tout
-    if (editing === 'extra' && editIdx >= 0) setCoach({ goals: extras.map((x, i) => (i === editIdx ? g : x)).filter((x, i) => i === editIdx || !sameGoal(x, g)) });
-    else if (editing === 'extra') setCoach({ goals: [...extras.filter(x => !sameGoal(x, g)), g].slice(-MAX_EXTRA_GOALS) });
-    else setCoach({ mainGoal: g, goals: extras.filter(x => !sameGoal(x, g)) });
+    const g0 = { kind, text, questId: q && EXERCISE_KINDS.includes(kind) ? q.id : undefined, arena: kind === 'muscle' ? form.arena : undefined, target: target || undefined, load: load || undefined, sport: kind === 'sport' ? sp.id : undefined, deadline: form.deadline || undefined, startWeight: kind === 'weight' ? (cur ? Number(cur.weightKg) : Number(gameState.userWeightKg) || undefined) : undefined, createdAt: today };
+    const idx = editing === 'extra' ? editIdx : -1;
+    const mode = editing;
+    setGameState(prev => {
+      // 4.65 : sport, explosivité, souplesse, santé : le programme se met en place (exercices ajoutés, sauts réglés)
+      const { state: st, goal: g } = setupGoal(prev, g0, today);
+      const c = getCoachSettings(st);
+      const ex = extraGoals(c);
+      let patch;
+      // 4.60 : objectif en plus (perdre du poids ET progresser aux tractions…) : le coach assemble tout
+      if (mode === 'extra' && idx >= 0) patch = { goals: ex.map((x, i) => (i === idx ? g : x)).filter((x, i) => i === idx || !sameGoal(x, g)) };
+      else if (mode === 'extra') patch = { goals: [...ex.filter(x => !sameGoal(x, g)), g].slice(-MAX_EXTRA_GOALS) };
+      else patch = { mainGoal: g, goals: ex.filter(x => !sameGoal(x, g)) };
+      return { ...st, coach: { ...c, ...patch } };
+    });
     setEditing(false);
   };
 
@@ -56,9 +76,14 @@ export function CoachGoal({ gameState, setGameState }) {
         ) : (
           <div className="space-y-2">
             <select value={form.kind} onChange={e => setForm(f => ({ ...f, kind: e.target.value }))} aria-label="Type d’objectif" data-testid="goal-kind" className={field}>
-              {Object.entries(GOAL_GUIDES).map(([k, g]) => <option key={k} value={k}>{g.label}</option>)}
+              {GOAL_GROUPS.map(grp => (
+                <optgroup key={grp} label={grp}>
+                  {Object.entries(GOAL_GUIDES).filter(([, g]) => g.group === grp).map(([k, g]) => <option key={k} value={k}>{g.label}</option>)}
+                </optgroup>
+              ))}
             </select>
-            {(form.kind === 'strength' || form.kind === 'reps') && (
+            {GOAL_GUIDES[form.kind] && GOAL_GUIDES[form.kind].help && <p className="text-xs text-slate-400" data-testid="goal-help">{GOAL_GUIDES[form.kind].help}</p>}
+            {EXERCISE_KINDS.includes(form.kind) && (
               <select value={form.questId} onChange={e => setForm(f => ({ ...f, questId: e.target.value }))} aria-label="Exercice" data-testid="goal-quest" className={field}>
                 <option value="">Choisis l’exercice…</option>
                 {strength.map(q => <option key={q.id} value={q.id}>{q.name}</option>)}
@@ -70,9 +95,19 @@ export function CoachGoal({ gameState, setGameState }) {
                 {COACH_ARENAS.map(a => <option key={a} value={a}>{a}</option>)}
               </select>
             )}
-            {form.kind !== 'general' && form.kind !== 'muscle' && (
+            {form.kind === 'sport' && (
+              <select value={form.sport} onChange={e => setForm(f => ({ ...f, sport: e.target.value }))} aria-label="Sport" data-testid="goal-sport" className={field}>
+                {SPORTS.map(s => <option key={s.id} value={s.id}>{s.icon} {s.cap}</option>)}
+              </select>
+            )}
+            {['strength', 'reps', 'weight'].includes(form.kind) && (
               <label className="block text-xs font-bold text-slate-400">{form.kind === 'strength' ? 'Max visé (kg pour 1 répétition), facultatif' : form.kind === 'reps' ? 'Répétitions visées en une série, facultatif' : 'Poids visé (kg)'}
                 <input inputMode="decimal" placeholder={form.kind === 'weight' ? '' : 'Vide = progresser petit à petit'} value={form.target} onChange={e => setForm(f => ({ ...f, target: e.target.value }))} data-testid="goal-target" className={field} />
+              </label>
+            )}
+            {form.kind === 'reps' && (strength.find(x => x.id === form.questId) || {}).unit === 'kg' && (
+              <label className="block text-xs font-bold text-slate-400">À quelle charge ? (kg), facultatif
+                <input inputMode="decimal" placeholder="Ex. 100" value={form.load} onChange={e => setForm(f => ({ ...f, load: e.target.value }))} data-testid="goal-load" className={field} />
               </label>
             )}
             <label className="block text-xs font-bold text-slate-400">Pour quand ? (facultatif)
@@ -89,7 +124,8 @@ export function CoachGoal({ gameState, setGameState }) {
   }
 
   const guide = GOAL_GUIDES[goal.kind] || GOAL_GUIDES.general;
-  const sugg = PROFILE_FOR[goal.kind];
+  const sugg = PROFILE_FOR[methodKind(goal)];
+  const packNames = (goal.questIds || []).map(id => (gameState.quests || []).find(q => q.id === id)).filter(Boolean).map(q => q.name);
   return (
     <section className="rounded-2xl border border-emerald-500/40 bg-slate-900 p-4 space-y-3" data-testid="coach-goal">
       <div className="flex items-start justify-between gap-2">
@@ -106,6 +142,7 @@ export function CoachGoal({ gameState, setGameState }) {
           {prog.pct !== null && <div className="h-2 rounded-full bg-slate-800 overflow-hidden"><div className="h-full bg-emerald-500" style={{ width: `${prog.pct}%` }} /></div>}
         </div>
       )}
+      {packNames.length > 0 && <p className="text-xs text-slate-300" data-testid="goal-pack"><span className="font-black">Exercices de ton objectif :</span> {packNames.join(', ')}.</p>}
       <div className="space-y-1">
         <p className="text-xs font-black text-slate-300">Comment le coach t’y emmène</p>
         <ul className="text-xs text-slate-300 space-y-1 list-disc pl-4">{guide.points.map((p, i) => <li key={i}>{p}</li>)}</ul>

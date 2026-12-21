@@ -7,7 +7,9 @@ import { coachPlanWeek } from '../coach/planning';
 import { getWeekStart } from '../lib/dates';
 import { nextSessionOf } from '../coach/sessionDiff';
 import { EXERCISE_CATALOG } from '../data/catalog';
-import { SPORTS } from '../data/sports';
+import { SPORTS, sportInfo } from '../data/sports';
+import { GOAL_GUIDES } from '../data/methodSources';
+import { setupGoal } from '../coach/goalSetup';
 import { makeQuestFromCatalog } from '../lib/questFactory';
 import { METHODS, methodFits } from '../coach/methods';
 import { MAX_REPEATS, REPEAT_STYLES } from '../coach/sessions';
@@ -254,11 +256,21 @@ export function normalizeAction(a, state, today) {
       const g = { kind: x.kind, text: String(x.text || '').replace(/\s+/g, ' ').trim().slice(0, 120) };
       if (x.kind === 'strength' || x.kind === 'reps') { const q = strengthQuest(state, x.questId); if (!q) break; g.questId = q.id; if (!g.text) g.text = q.name; }
       if (x.kind === 'muscle') { if (!COACH_ARENAS.includes(x.arena)) break; g.arena = x.arena; if (!g.text) g.text = `Plus de muscle : ${x.arena}`; }
+      if (x.kind === 'sport') { const sp = sportInfo(SPORTS.some(o => o.id === x.sport) ? x.sport : (state.coach || {}).sport); g.sport = sp.id; if (!g.text) g.text = `Progresser ${sp.de}`; }
+      if (['power', 'mobility', 'health'].includes(x.kind) && !g.text) g.text = GOAL_GUIDES[x.kind].label;
       const t = inRange(x.target, 1, 500);
       if (t !== null) g.target = Math.round(t * 2) / 2;
+      // 4.65 : « 3 reps à 100 kg » : charge visée d'un objectif de répétitions (exercice en kg)
+      const ld = x.kind === 'reps' && (strengthQuest(state, g.questId) || {}).unit === 'kg' ? inRange(x.load, 1, 500) : null;
+      if (ld !== null) g.load = Math.round(ld * 4) / 4;
       if (ISO.test(String(x.deadline || '')) && String(x.deadline) >= today) g.deadline = String(x.deadline);
       // 4.60.1 : sans chiffre visé, l'objectif est de progresser petit à petit
-      if ((x.kind === 'strength' || x.kind === 'reps') && !g.target && g.text === (strengthQuest(state, g.questId) || {}).name) g.text += x.kind === 'strength' ? ' : plus de force, petit à petit' : ' : plus de répétitions, petit à petit';
+      if ((x.kind === 'strength' || x.kind === 'reps') && g.text === (strengthQuest(state, g.questId) || {}).name) {
+        const kg = g.load ? ` à ${String(g.load).replace('.', ',')} kg` : '';
+        if (x.kind === 'reps' && g.target) g.text += ` : ${g.target} répétition${g.target > 1 ? 's' : ''}${kg}`;
+        else if (x.kind === 'reps') g.text += ` : plus de répétitions${kg || ', petit à petit'}`;
+        else if (!g.target) g.text += ' : plus de force, petit à petit';
+      }
       if (!g.text) g.text = x.kind === 'weight' ? `Poids : ${g.target} kg` : 'Forme générale';
       if (x.kind === 'weight' && !g.target) break;
       args = extra ? { ...g, extra: true } : g;
@@ -502,9 +514,13 @@ export function applyAction(state, a, today) {
       if (x.clear) return withCoach({ mainGoal: extras[0] || null, goals: extras.slice(1) }); // un objectif en plus prend la place
       const w = (state.weightHistory || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).pop();
       const { extra, ...rest } = x;
-      const goal = { ...rest, createdAt: today, ...(x.kind === 'weight' ? { startWeight: w ? Number(w.weightKg) : Number(state.userWeightKg) || undefined } : {}) };
-      if (extra) return withCoach({ goals: [...extras.filter(g => !sameGoal(g, goal)), goal].slice(-MAX_EXTRA_GOALS) });
-      return withCoach({ mainGoal: goal, goals: extras.filter(g => !sameGoal(g, goal)) });
+      const goal0 = { ...rest, createdAt: today, ...(x.kind === 'weight' ? { startWeight: w ? Number(w.weightKg) : Number(state.userWeightKg) || undefined } : {}) };
+      // 4.65 : sport, explosivité, souplesse, santé : exercices ajoutés et sauts réglés (Annuler retire les exercices ajoutés)
+      const { state: st, goal } = setupGoal(state, goal0, today);
+      const c2 = getCoachSettings(st);
+      const set = patch => ({ ...st, coach: { ...c2, ...patch } });
+      if (extra) return set({ goals: [...extras.filter(g => !sameGoal(g, goal)), goal].slice(-MAX_EXTRA_GOALS) });
+      return set({ mainGoal: goal, goals: extras.filter(g => !sameGoal(g, goal)) });
     }
     case 'cardio': {
       const cur = getCardioSettings(state);
@@ -518,7 +534,7 @@ export function applyAction(state, a, today) {
 // Réglages du coach touchés par chaque type d'action (pour pouvoir annuler)
 const COACH_KEYS = {
   schedule: ['sessionsPerWeek', 'sessionMinutes', 'gymSlots', 'splitMode'], sport: ['sport', 'volleyDays'], matches: ['matchDates'], sport_dates: ['volleySkips', 'volleyExtra'], settings: ['place', 'equipment', 'pains', 'homeDays', 'deloadWeeks', 'cycleWeeks', 'cycleStart', 'cycleProfiles', 'gymSlots', 'experience', 'maxTest1rm', 'evenReps'], goal: ['workProfile'],
-  body: ['profile'], feeling: ['readiness'], session: ['plan', 'exStyles'], skip: ['gymSkips'], extra_session: ['gymExtra', 'gymSkips'], day_theme: ['dayTypes', 'gymExtra', 'gymSkips'], day_style: ['dayStyles', 'exStyles', 'plan', 'gymExtra', 'gymSkips'], plyo: ['plyo'], method_style: ['methodStyle'], main_goal: ['mainGoal', 'goals'], cardio: ['cardio'], remember: ['memory'], forget: ['memory'],
+  body: ['profile'], feeling: ['readiness'], session: ['plan', 'exStyles'], skip: ['gymSkips'], extra_session: ['gymExtra', 'gymSkips'], day_theme: ['dayTypes', 'gymExtra', 'gymSkips'], day_style: ['dayStyles', 'exStyles', 'plan', 'gymExtra', 'gymSkips'], plyo: ['plyo'], method_style: ['methodStyle'], main_goal: ['mainGoal', 'goals', 'sport', 'plyo'], cardio: ['cardio'], remember: ['memory'], forget: ['memory'],
 };
 
 /** Ce qu'il faut remettre pour annuler ces actions : anciennes valeurs des réglages touchés (à prendre AVANT d'appliquer). */

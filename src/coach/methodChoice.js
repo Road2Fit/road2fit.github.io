@@ -15,7 +15,7 @@ import { repSchemeOf } from './repScheme';
 import { profileOpts } from './profiles';
 import { entriesBeforeMethods, knowsExercise, knownMethods, priorityArenas } from './experience';
 import { getCoachSettings } from './settings';
-import { focusQuestIds, goalFor, muscleGoalArenas } from './goals';
+import { focusQuestIds, goalFor, methodKind, muscleGoalArenas, powerGoal } from './goals';
 
 export const METHOD_WHY = {
   straight: 'Séries classiques : la base la plus étudiée, efficace pour tout.',
@@ -90,13 +90,17 @@ export function applyMethods(state, exercises, { iso, deload = false, minutes = 
   const exMap = exStyles !== undefined ? exStyles || {} : exStylesOf(coach, iso);
   const own = id => exMap[id] || null;
 
+  const power = powerGoal(coach);
+  let powerUsed = false;
   let out = exercises.map(e => {
     if (e.method === 'max_test') return e; // test de max choisi pour cet exercice : déjà construit (maxTest.js)
     const mine = own(e.questId);
     if ((e.dictated || e.repsFixed) && !mine) return e; // séance dictée ou séries imposées (4.59) : forme de séries telle quelle
     if (e.zones) return withMethod(e, 'straight', 'Séries réparties centre / oblique droit / oblique gauche : la façon que tu as choisie.'); // 4.60.6
     const q = byId[e.questId] || {};
-    const goal = goalFor(coach, e.questId);
+    // 4.65 : « 3 reps à 100 kg » = objectif lourd, travaillé comme un objectif de force
+    const g0 = goalFor(coach, e.questId);
+    const goal = g0 ? { ...g0, kind: methodKind(g0) } : null;
     let ex = e;
     // objectif « plus de muscle » sur un groupe : une série de plus sur ses exercices (relation dose-réponse, Schoenfeld 2017)
     if (e.dictated) { /* séance dictée : séries telles quelles */ } else if (muscleArenas.includes(e.arena) && !deload && ex.sets < 6 && !e.manualSets) {
@@ -128,6 +132,11 @@ export function applyMethods(state, exercises, { iso, deload = false, minutes = 
         const head = styleMethods.length > 1 ? `Séance mixte (${stylesLabel(styles.filter(x => x !== 'plyo'))}) : pour cet exercice, ${(styleInfo(styles.find(x => (styleInfo(x) || {}).method === m)) || {}).label.toLowerCase()}.` : `Séance « ${stylesLabel(styles.filter(x => x !== 'plyo'))} » choisie.`;
         return withMethod(ex, m, `${head} ${METHOD_WHY[m] || ''}`);
       }
+    }
+    // 4.65 : objectif d'explosivité (ou santé après 60 ans) : le premier gros exercice de la séance en version explosive
+    if (power && !powerUsed && !deload && ex.compound && !ex.timed && knowsExercise(state, q) && methodFits('explosive', ex)) {
+      powerUsed = true;
+      return withMethod(ex, 'explosive', `Pour ton objectif ${power.kind === 'power' ? 'd’explosivité' : 'de santé : la puissance (bouger vite) compte pour l’autonomie avec l’âge (Byrne 2016)'} : ${METHOD_WHY.explosive}`);
     }
     if (style === 'classic') return withMethod(ex, 'straight', '');
     if (deload) return withMethod(ex, 'straight', 'Semaine allégée : séries classiques.');
