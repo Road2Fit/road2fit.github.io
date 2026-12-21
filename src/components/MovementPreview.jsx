@@ -1,3 +1,4 @@
+import { ProMuscleList } from './ProMuscleList';
 import { useEffect, useRef, useState } from 'react';
 import { Figure } from '../anim/Figure';
 import { flagAnimation } from '../lib/movement';
@@ -182,6 +183,7 @@ export function MovementPreview({ initial = null }) {
                 <section className="space-y-1">
                   <h4 className="text-xs font-black uppercase tracking-wider text-pink-300">Muscles travaillés</h4>
                   <p className="text-xs text-slate-300">{info.m}</p>
+                  <ProMuscleList item={{ catalogId: id, type: 'strength' }} className="mt-1" />
                 </section>
                 <Bullets title="Installation et matériel" items={[...(info.s || []), ...mv.equipTips]} />
                 <Bullets title="Le mouvement" items={info.g} active={activeGeste} />

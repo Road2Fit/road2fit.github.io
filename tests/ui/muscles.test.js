@@ -22,11 +22,11 @@ describe('suivi des muscles : deux modes', () => {
     expect(pageText(h)).not.toContain('Triceps');
     const more = h.doc.querySelector('button[aria-label="Réglages et données"]');
     await clickEl(h, more);
-    expect(byTest(h, 'toggle-muscle-mode').textContent).toContain('simplifié');
-    await clickEl(h, byTest(h, 'toggle-muscle-mode'));
+    expect(byTest(h, 'muscle-mode-simple').getAttribute('aria-pressed')).toBe('true');
+    await clickEl(h, byTest(h, 'muscle-mode-optimized'));
     await advance(h, 400);
     expect(saved(h).muscleMode).toBe('optimized');
-    expect(byTest(h, 'toggle-muscle-mode').textContent).toContain('optimisé');
+    expect(byTest(h, 'muscle-mode-optimized').getAttribute('aria-pressed')).toBe('true');
     // on referme le menu : les filtres de l'onglet sont maintenant les muscles précis
     const close = h.doc.querySelector('button[aria-label="Fermer"]');
     if (close) await clickEl(h, close);
@@ -37,7 +37,7 @@ describe('suivi des muscles : deux modes', () => {
     await clickEl(h, h.doc.querySelector('[data-testid="profile-sheet"] button[aria-label="Fermer"]'));
     // retour au mode simple
     await clickEl(h, h.doc.querySelector('button[aria-label="Réglages et données"]'));
-    await clickEl(h, byTest(h, 'toggle-muscle-mode'));
+    await clickEl(h, byTest(h, 'muscle-mode-simple'));
     await advance(h, 400);
     expect(saved(h).muscleMode).toBe('simple');
     expect(h.errors).toEqual([]);

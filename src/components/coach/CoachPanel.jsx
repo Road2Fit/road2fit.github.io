@@ -41,8 +41,9 @@ import { CoachWeek } from './CoachWeek';
 import { CoachWeightHealth } from './CoachWeightHealth';
 import { CoachBody } from './CoachBody';
 import { sportInfo } from '../../data/sports';
-import { arenaOf, fineGroupOf, secondGroupOf } from '../../data/muscles';
+import { arenaOf, fineGroupOf, isPro, secondGroupOf } from '../../data/muscles';
 import { MuscleBodyMap } from './MuscleBodyMap';
+import { proMainOf } from '../../data/proMuscles';
 import { applyCardioSession, cardioPlanWeek, heartBalance } from '../../coach/cardio';
 import { CardioInvite, CoachCardio, CoachHeart } from './CoachCardio';
 import { CardioSession, CardioSummary, savedCardioRun } from './CardioSession';
@@ -587,7 +588,7 @@ export function CoachPanel({
             <h2 className="text-4xl font-black leading-none">{title}</h2>
             {/* schéma du corps : les muscles travaillés pendant la séance (même dessin que la page Équilibre) */}
             <div className="w-36 max-w-full">
-              <MuscleBodyMap worked={shownSession.exercises.flatMap(e => { const q = (gameState.quests || []).find(x => x.id === e.questId); return q ? [fineGroupOf(q), secondGroupOf(q)].filter(Boolean) : []; })} />
+              <MuscleBodyMap pro={isPro()} worked={shownSession.exercises.flatMap(e => { const q = (gameState.quests || []).find(x => x.id === e.questId); return !q ? [] : isPro() ? proMainOf(q) : [fineGroupOf(q), secondGroupOf(q)].filter(Boolean); })} />
             </div>
             <button type="button" onClick={() => heroGo(() => onStartGuided(sessionToStart))} data-testid={isToday ? 'start-today' : 'start-early'}
               className="hero-cta mt-1 px-7 py-3 rounded-full bg-slate-950 text-pink-400 text-xl font-black inline-flex items-center justify-center gap-2">
