@@ -2,6 +2,17 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.65',
+    date: '2026-12-21',
+    title: 'Nouveaux objectifs pour le coach',
+    items: [
+      'Objectif de répétitions à une charge précise : par exemple « 3 répétitions à 100 kg au squat ». Seules les séries faites à cette charge comptent.',
+      'Nouvel objectif « Progresser dans mon sport » : le coach ajoute les exercices de ton sport (force, prévention des blessures, sauts) et en met 2 dans chaque séance.',
+      'Trois autres objectifs : explosivité (sauter, sprinter), souplesse (par la musculation en grande amplitude), santé et autonomie. Chacun met en place son programme, appuyé sur des études.',
+      'Le choix de l’objectif est rangé en 4 groupes (Un exercice, Mon corps, Ma performance, Ma santé), avec une phrase d’aide.',
+    ],
+  },
+  {
     version: '4.64.5',
     date: '2026-12-20',
     title: 'Le coach IA ajoute vraiment l’exercice à ta séance',

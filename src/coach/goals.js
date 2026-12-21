@@ -2,7 +2,7 @@
 // et le coach se débrouille pour assembler tout ça ») : objectif principal (coach.mainGoal) + objectifs en plus
 // (coach.goals, MAX_EXTRA_GOALS au plus), même forme : { kind, text, questId?, arena?, target?, deadline?, startWeight?, createdAt }.
 // Fonctions pures, sans autre import (utilisées par le choix des formes de séries, les séances, le test de max…).
-export const GOAL_KINDS = ['strength', 'muscle', 'reps', 'weight', 'general'];
+export const GOAL_KINDS = ['strength', 'muscle', 'reps', 'weight', 'general', 'sport', 'power', 'mobility', 'health'];
 export const MAX_EXTRA_GOALS = 4;
 
 const valid = g => !!(g && typeof g === 'object' && GOAL_KINDS.includes(g.kind));
@@ -20,3 +20,12 @@ export const muscleGoalArenas = coach => [...new Set(allGoals(coach).filter(g =>
 export const weightGoal = coach => allGoals(coach).find(g => g.kind === 'weight' && Number(g.target) > 0) || null;
 /** Même cible (même type et même exercice ou groupe) : un objectif en plus la remplace au lieu de s'ajouter. */
 export const sameGoal = (a, b) => !!(a && b && a.kind === b.kind && (a.questId || '') === (b.questId || '') && (a.arena || '') === (b.arena || ''));
+/** 4.65 : objectif « progresser dans mon sport » ({ kind: 'sport', sport, questIds }) : exercices du sport ajoutés à la liste. */
+export const sportGoal = coach => allGoals(coach).find(g => g.kind === 'sport') || null;
+/** Exercices du programme d'un objectif (sport, souplesse, santé : goalSetup.js) : le coach en met jusqu'à 2 par séance, où ils ont leur place. */
+export const packQuestIds = coach => [...new Set(allGoals(coach).filter(g => Array.isArray(g.questIds)).flatMap(g => g.questIds))];
+/** Objectif qui demande un exercice explosif par séance (explosivité ; santé après 60 ans : la puissance compte pour l'autonomie, Byrne 2016). */
+export const powerGoal = coach => allGoals(coach).find(g => g.kind === 'power' || (g.kind === 'health' && g.power)) || null;
+/** 4.65 (Gabin : « 3 répétitions à 100 kg au squat ») : répétitions visées à une charge donnée. Lourd (≤ 6 reps) = travail de force. */
+export const goalLoad = g => (g && g.kind === 'reps' && Number(g.load) > 0 ? Number(g.load) : 0);
+export const methodKind = g => (!g ? null : goalLoad(g) && (!Number(g.target) || Number(g.target) <= 6) ? 'strength' : g.kind);

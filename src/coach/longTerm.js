@@ -12,7 +12,7 @@ import { coachDaysBetween, coachKind, coachRealEntries, coachSetsOf, getCoachSet
 import { coachPlateau } from './advice';
 import { coachIsDeloadWeek, coachCycleInfo } from './cycle';
 import { coachProfileAt, activeProfile } from './profiles';
-import { allGoals } from './goals';
+import { allGoals, goalLoad } from './goals';
 import { goalProgress } from './goal';
 import { PROFILES } from './profiles';
 import { addDaysISO, getWeekStart } from '../lib/dates';
@@ -114,7 +114,12 @@ export function goalPlan(state, goal, today) {
   if (goal.kind === 'strength' && tr) { rate = tr.slope; unit = 'kg'; }
   if (goal.kind === 'reps' && tr) {
     unit = 'reps';
-    if (tr.freeRepsSlope !== undefined) {
+    const load = goalLoad(goal);
+    if (load && q && q.unit === 'kg') {
+      // 4.65 : reps à une charge donnée : rythme d'après la force estimée (Epley inversé : reps = 30 × (max / charge − 1))
+      rate = tr.slope === null ? null : Math.round(((30 * tr.slope) / load) * 10) / 10;
+      if (current === null || current === undefined) { current = Number.isFinite(prog.estimate) ? prog.estimate : null; estimated = current !== null; }
+    } else if (tr.freeRepsSlope !== undefined) {
       // poids du corps : reps sans aide visées ; rythme d'après la force estimée (marche aussi avec des séances à l'élastique)
       rate = tr.freeRepsSlope;
       if (current === null || current === undefined) { current = tr.freeRepsNow || null; estimated = current !== null; }

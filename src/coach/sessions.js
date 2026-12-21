@@ -5,7 +5,7 @@ import { dayTypeOf, themeLabel } from './dayTheme';
 import { COACH_ARENAS, COACH_TYPES, coachDaysBetween, coachIsCompound, coachRealEntries, coachRound, coachStep, getCoachSettings } from './settings';
 import { coachSuggestExercises } from './suggest';
 import { coachOn, coachableQuests, isHomeDay, placeOf } from './equipment';
-import { focusQuestIds } from './goals';
+import { focusQuestIds, packQuestIds } from './goals';
 import { composeTemplates, computeExerciseTarget } from './targets';
 
 import { profileOpts } from './profiles';
@@ -164,6 +164,18 @@ function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
       && (!allowedArenas || allowedArenas.includes(arenaOf(q))) && (di.legsOk !== false || !isLegArena(arenaOf(q))));
   const focusAdd = focusQ.filter(q => !quests.some(x => x.id === q.id));
   if (focusAdd.length) quests = [...quests, ...focusAdd];
+  // 4.65 : programme d'un objectif (sport, souplesse, santé) : 2 de ses exercices par séance au plus, les moins récents d'abord,
+  // là où ils ont leur place ; ils peuvent être retirés pour tenir la durée (pas comme l'exercice d'un objectif chiffré)
+  const lastDone = q => (q.history || []).map(h => h.date).sort().pop() || '';
+  const packQ = packQuestIds(coach).map(id => (state.quests || []).find(q => q.id === id))
+    .filter(q => q && q.type === 'strength' && q.goalMode !== 'free_mode' && !q.paused && coachable.has(q.id) && !focusQ.includes(q)
+      && (!allowedArenas || allowedArenas.includes(arenaOf(q))) && (di.legsOk !== false || !isLegArena(arenaOf(q))));
+  const packIn = packQ.filter(q => quests.some(x => x.id === q.id)).length;
+  const packAdd = packQ.filter(q => !quests.some(x => x.id === q.id)).sort((a, b) => lastDone(a).localeCompare(lastDone(b))).slice(0, Math.max(0, 2 - packIn));
+  if (packAdd.length) {
+    quests = [...quests, ...packAdd];
+    notes.push(`Pour ton objectif : ${packAdd.map(q => q.name).join(' et ')} dans cette séance.`);
+  }
   quests = restMuscles(state, quests, di.iso, notes);
   const focus = new Set(focusQ.filter(q => quests.some(x => x.id === q.id)).map(q => q.id));
   if (focus.size) {
