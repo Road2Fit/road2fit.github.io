@@ -4,6 +4,7 @@ import { P, S, UNIT, add, blend, bone, circ, clamp, curve, deg, esc, len, mix, m
 import { shapesOf } from './bodyShapes';
 import { headBehind, headFront, headSide, headTop } from './headDraw';
 
+const FAR = 0.62;
 export const REST = { i: 0, e: 0, lung: 0 };
 const isHex = c => typeof c === 'string' && c[0] === '#' && c.length === 7;
 
@@ -117,12 +118,18 @@ function strapGear(L, wr, ang, far) {
   return S(`M${f([-6, -5]).map(r)}L${f([6, -5]).map(r)}`, c, 4.5) + S(curve([f([4, -4]), f([8, 6]), f([5, 17])], false), c, 3.4);
 }
 
+/** Pli du coude : 0 = bras tendu, 1 = bien plié. */
+const foldOf = (a, b, c) => { const u = norm(sub(b, a)); const v = norm(sub(c, b)); return clamp((0.9 - u[0] * v[0] - u[1] * v[1]) / 0.6); };
+const foreEdge = (C, ff, SHP, sk, k, far) => (k < 0.05 ? '' : P(outline(ff, slice(SHP.farm, -0.02, 1, 3)), '#070a18', `opacity="${r((far ? 0.12 : 0.26) * k * 100) / 100}"`) + P(outline(ff, SHP.farm), sk, `stroke="${C.line}" stroke-opacity="${r((far ? 0.3 : 0.7) * k * 100) / 100}" stroke-width="1.6"`));
+
 /** Bras de profil. hand : 'open' (main détendue) | 'grip' (poing dessiné à part) | 'flat' (paume posée). */
 function armSide(C, L, SHP, sh, el, wr, far, act, hand, sgn, flatDir) {
   const B = SHP.B.arm; const u = norm(sub(wr, el)); const end = hand === 'grip' ? add(wr, u, -11) : wr;
   const fu = bone(sh, el, sgn); const ff = bone(el, end, sgn); const mu = (t, w) => fu(t, w * B); const mf = (t, w) => ff(t, w * B); const sk = far ? C.skinFar : C.skin; const skS = far ? C.skinFarS : C.skinS;
   const o = far ? '' : `stroke="${C.line}" stroke-opacity=".45" stroke-width="1.4"`; const ang = -deg(Math.atan2(u[0], u[1]));
-  let s = P(outline(ff, SHP.farm), sk, o) + P(outline(fu, SHP.uarm), sk, o) + P(outline(ff, SHP.farm), sk) + P(shade(ff, SHP.farm, 0.2), skS, 'opacity=".7"');
+  // 4.68.1 : l'avant-bras passe DEVANT le bras (curl, développé…), détaché par un trait et une ombre d'autant plus nets que le coude est plié
+  const under = P(outline(ff, SHP.farm), sk, o) + P(outline(fu, SHP.uarm), sk, o); const fold = foldOf(sh, el, wr);
+  let s = foreEdge(C, ff, SHP, sk, fold, far) + P(outline(ff, SHP.farm), sk) + P(shade(ff, SHP.farm, 0.2), skS, 'opacity=".7"');
   if (hand === 'open') {
     const f = p => add(end, rot([p[0] * sgn, p[1]], ang));
     s += P(curve([[-5, -2], [5, -2], [8, 8], [7, 19], [4, 27], [-1, 28], [-4, 20], [-6, 9]].map(f)), handC(C, L, far)) + P(curve([[4, 3], [10, 9], [11, 17], [8, 17], [5, 11]].map(f)), handS(C, L, far));
@@ -132,7 +139,7 @@ function armSide(C, L, SHP, sh, el, wr, far, act, hand, sgn, flatDir) {
   }
   s += sleeve(C, L, ff, SHP, far, 'f') + wristGear(L, ff, SHP, far, !far);
   s += muscle([mf(0.02, 4), mf(0.18, 10.5), mf(0.42, 9), mf(0.72, 5), mf(0.5, 1), mf(0.2, 1)], far ? 0 : act.farm, [[mf(0.1, 5), mf(0.35, 6), mf(0.62, 3.5)]]);
-  s += P(outline(fu, SHP.uarm), sk) + P(shade(fu, SHP.uarm, 0.2), skS, 'opacity=".7"') + sleeve(C, L, fu, SHP, far, 'u');
+  const fore = s; s = P(outline(fu, SHP.uarm), sk) + P(shade(fu, SHP.uarm, 0.2), skS, 'opacity=".7"') + sleeve(C, L, fu, SHP, far, 'u');
   if (!far) {
     const k = clamp(len(sub(wr, sh)) / 128, 0.35, 1); const b = 1 + 0.22 * act.bic * (1 - k * 0.5);
     s += muscle([mu(0.3, 4), mu(0.4, 10 * b), mu(0.6, 12.5 * b), mu(0.8, 9), mu(0.94, 5), mu(0.8, 1), mu(0.55, 0)], act.bic, [[mu(0.38, 6), mu(0.6, 8), mu(0.86, 5)]]);
@@ -140,7 +147,7 @@ function armSide(C, L, SHP, sh, el, wr, far, act, hand, sgn, flatDir) {
     s += muscle([mu(-0.12, 2), mu(-0.06, -11), mu(0.1, -15), mu(0.3, -11), mu(0.5, -1), mu(0.36, 8), mu(0.14, 15), mu(-0.04, 12)], act.delt, [[mu(-0.02, -6), mu(0.2, -8), mu(0.44, -2)], [mu(-0.04, 2), mu(0.2, 2), mu(0.44, 0)], [mu(0, 9), mu(0.2, 9), mu(0.42, 2)]]);
     if (!act.delt) s += S(curve([mu(0.02, 12), mu(0.26, 11), mu(0.46, 2)], false), C.line, 1.2, 'opacity=".3"');
   }
-  return s + (hand === 'open' ? strapGear(L, end, ang, far) : '');
+  return under + s + fore + (hand === 'open' ? strapGear(L, end, ang, far) : '');
 }
 /** Poing fermé autour d'une barre ou d'une poignée (centre = la prise). */
 function fistSide(C, L, el, wr, far, sgn) {
@@ -212,8 +219,10 @@ export function drawSide({ L, j, pose, supine, act, br, hand, farHandMode, farHa
   let eF; let wF; const o = [6, -3]; const shF = add(sh, sp.fr, 5);
   if (j.farElbow) { eF = c(j.farElbow); wF = c(j.farWrist); } else if (farHand) { eF = add(c(farHand.mid), [2, 0]); wF = c(farHand.end); } else { eF = add(c(j.elbow), o); wF = add(c(j.wrist), o); }
   const el = c(j.elbow); const wr = c(j.wrist); const fd = up[0] < -0.35 ? -1 : 1;
-  let s = armSide(C, L, SHP, shF, eF, wF, true, act, farHandMode, armSign, fd) + (farHandMode === 'grip' ? fistSide(C, L, eF, wF, true, armSign) : '');
-  s += legSide(C, L, SHP, hf, kf, af, ff, true, act) + headBehind(C, L, N, pitch) + headSide(C, L, N, pitch, br, shut) + torsoSide(C, L, SHP, sp, act, br) + legSide(C, L, SHP, hip, kn, an, foot, false, act);
+  // membres du côté éloigné : à moitié transparents (4.68.1, demande de Gabin), on voit tout de suite ce qui est devant
+  const away = g => `<g opacity="${FAR}">${g}</g>`;
+  let s = away(armSide(C, L, SHP, shF, eF, wF, true, act, farHandMode, armSign, fd) + (farHandMode === 'grip' ? fistSide(C, L, eF, wF, true, armSign) : ''));
+  s += away(legSide(C, L, SHP, hf, kf, af, ff, true, act)) + headBehind(C, L, N, pitch) + headSide(C, L, N, pitch, br, shut) + torsoSide(C, L, SHP, sp, act, br) + legSide(C, L, SHP, hip, kn, an, foot, false, act);
   const f = sp.f; const t = bone(hip, kn);
   s += muscle([f(0.1, -5), f(0.1, -20), f(0.02, -26), f(-0.06, -24), t(0.2, -20), t(0.16, -8), f(0, 0)], act.glute, [[f(0.08, -12), f(0, -17), t(0.14, -14)], [f(0.07, -6), t(0.12, -8)]]);
   return { back: wrap(s), arm: wrap(armSide(C, L, SHP, sh, el, wr, false, act, hand, armSign, fd)), fist: hand === 'grip' ? wrap(fistSide(C, L, el, wr, false, armSign)) : hand === 'fist' ? wrap(fistSide(C, L, wr, c(fist), false, armSign)) : '' };
@@ -269,22 +278,23 @@ function handFront(C, L, el, wr, f, hand) {
   if (hand === 'grip') return P(curve([[-9, 14], [-12, 4], [-12, -5], [-8.5, -9], [0, -10], [8.5, -9], [12, -5], [11.6, 4], [7, 14]].map(h)), col, `stroke="${C.line}" stroke-opacity=".45" stroke-width="1.3"`) + [-6, 0.5, 7].map(x => S(`M${h([x, -9]).map(r)}L${h([x * 0.9, -1]).map(r)}`, C.line, 1.2, 'opacity=".45"')).join('') + P(curve([[-12, 3], [-8.4, 2], [-3, 7], [-5, 11], [-9.6, 9]].map(h)), cs) + strapGear(L, h([0, 15]), a + 180, false);
   return P(curve([[-5.5, 4], [5.5, 4], [8, -5], [7.6, -15], [4.4, -24], [-1, -25], [-5, -18], [-7, -6]].map(h)), col) + P(curve([[-5, 1], [-10.6, -5], [-11.4, -13], [-8.4, -13.6], [-5, -8]].map(h)), cs);
 }
-function armFront(C, L, SHP, A, E, W, f, back, act, hand, main) {
+function armFront(C, L, SHP, A, E, W, f, back, act, hand, main, over = true) {
   const B = SHP.B.arm; const u = norm(sub(W, E)); const end = hand === 'grip' && len(sub(W, E)) > 26 ? add(W, u, -11) : W; const fu = bone(A, E, f); const ff = bone(E, end, f); const mu = (t, w) => fu(t, w * B); const mf = (t, w) => ff(t, w * B); const o = `stroke="${C.line}" stroke-opacity=".4" stroke-width="1.3"`;
   const inner = prof => curve([...prof.map(([t, , w]) => ff(t, -w * 0.2)), ...[...prof].reverse().map(([t, , w]) => ff(t, -w))]);
-  let s = P(outline(ff, SHP.farm), C.skin, o) + P(outline(fu, SHP.uarm), C.skin, o) + P(outline(ff, SHP.farm), C.skin) + P(inner(SHP.farm), C.skinS, 'opacity=".6"') + sleeve(C, L, ff, SHP, false, 'f') + wristGear(L, ff, SHP, false, main);
+  const under = P(outline(ff, SHP.farm), C.skin, o) + P(outline(fu, SHP.uarm), C.skin, o);
+  let s = (over ? foreEdge(C, ff, SHP, C.skin, foldOf(A, E, W), false) : '') + P(outline(ff, SHP.farm), C.skin) + P(inner(SHP.farm), C.skinS, 'opacity=".6"') + sleeve(C, L, ff, SHP, false, 'f') + wristGear(L, ff, SHP, false, main);
   s += muscle([mf(0.02, 3), mf(0.18, 10.5), mf(0.42, 9), mf(0.72, 5), mf(0.5, 0), mf(0.2, -2)], act.farm, [[mf(0.1, 4), mf(0.35, 5), mf(0.62, 3)]]);
-  s += P(outline(fu, SHP.uarm), C.skin) + P(shade(fu, SHP.uarm, 0.3), C.skinS, 'opacity=".5"') + sleeve(C, L, fu, SHP, false, 'u');
+  const fore = s; s = P(outline(fu, SHP.uarm), C.skin) + P(shade(fu, SHP.uarm, 0.3), C.skinS, 'opacity=".5"') + sleeve(C, L, fu, SHP, false, 'u');
   const [a, b] = back ? [act.bic * 0.6, act.tri] : [act.bic, act.tri * 0.55];
   if (back) { s += muscle([mu(0.45, 5), mu(0.6, 11.5), mu(0.8, 10), mu(0.98, 6), mu(0.85, 3), mu(0.62, 3)], a); s += muscle([mu(0.2, 5), mu(0.34, 9.6), mu(0.56, 8), mu(0.72, 3), mu(0.92, 0), mu(0.7, -5), mu(0.5, -9), mu(0.3, -9), mu(0.18, -3)], b, [[mu(0.26, 5), mu(0.46, 5.5), mu(0.68, 2)], [mu(0.26, -5), mu(0.48, -5.5), mu(0.7, -2.5)]]); }
   else { s += muscle([mu(0.3, 8), mu(0.5, 10.6), mu(0.7, 9), mu(0.62, 6), mu(0.44, 5)], b); s += muscle([mu(0.26, 1), mu(0.38, 7.4), mu(0.58, 9), mu(0.8, 6), mu(0.96, 1), mu(0.82, -5.6), mu(0.58, -9), mu(0.38, -7)], a, [[mu(0.36, 3), mu(0.6, 4.4), mu(0.86, 1.4)], [mu(0.38, -3), mu(0.6, -4.4), mu(0.84, -2.4)]]); }
   s += muscle([mu(-0.14, 5), mu(0, 14), mu(0.2, 15), mu(0.4, 9), mu(0.52, 2), mu(0.34, -5), mu(0.12, -9), mu(-0.08, -6)], act.delt, [[mu(-0.02, 6), mu(0.2, 8), mu(0.46, 3)], [mu(0, -2), mu(0.2, -1), mu(0.44, 1)]]);
   s += S(curve([mu(0.48, -8), mu(0.66, -4), mu(0.72, 3)], false), C.line, 1.2, 'opacity=".25"');
-  return s;
+  return under + (over ? s + fore : fore + s); // over : avant-bras du côté de celui qui regarde
 }
 
 /** Personnage de face (ou de dos). → { legs, body, head, arms } */
-export function drawFront({ L, f, pose, back, act, br, hand, noLegs, shorts, noHead, hang, gripFront }) {
+export function drawFront({ L, f, pose, back, act, br, hand, noLegs, shorts, noHead, hang, gripFront, foreOver = true }) {
   const C = palette(L); const SHP = shapesOf(L.body); const B = SHP.B; const K = B.k; const it = L.items || {}; const U = 1 / UNIT; const wrap = s => (s ? `<g transform="scale(${UNIT})">${s}</g>` : '');
   const cx = f.c * U; const lift = (pose.lift || 0) * U; const hipY = f.hy * U; const shY = f.R.shoulder[1] * U; const ny = shY + lift; const tw = f.shHalf / 21; const sft = f.shift * U; const bend = pose.bend || 0;
   const at = v => clamp(v / 116, 0, 1.2); const Y = v => hipY - (v * (hipY - ny)) / 116; const X = (x, v) => cx + x * mix(1, tw, at(v)) + sft * at(v);
@@ -348,7 +358,7 @@ export function drawFront({ L, f, pose, back, act, br, hand, noLegs, shorts, noH
   const arm = d => {
     const a = d === 1 ? f.R : f.L; const S0 = [a.shoulder[0] * U, a.shoulder[1] * U]; const A = [X(sx * d, 116), S0[1]]; const dx = A[0] - S0[0];
     const E = [a.elbow[0] * U + dx * 0.6, a.elbow[1] * U]; const W = [a.wrist[0] * U + (hand === 'grip' || gripFront ? 0 : dx * 0.3), a.wrist[1] * U];
-    return { a: armFront(C, L, SHP, A, E, W, d, back, act, hand, d === 1), h: handFront(C, L, E, W, d, hand) };
+    return { a: armFront(C, L, SHP, A, E, W, d, back, act, hand, d === 1, foreOver), h: handFront(C, L, E, W, d, hand) };
   };
   const R1 = arm(1); const L1 = arm(-1);
   return { legs: wrap(legs), body: wrap(s + neck), head: wrap(head), arms: wrap(R1.a + L1.a), hands: wrap(R1.h + L1.h) };

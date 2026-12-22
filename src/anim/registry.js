@@ -12,7 +12,7 @@ import { cleanAndJerk, farmersCarry, frontLever, handstand, jerk, lSit, muscleUp
 
 import { handle } from './kit';
 const E = [];
-const add = (id, name, scene) => E.push({ id, name, scene, alts: [] });
+const add = (id, name, scene) => { if (scene.supine) scene.keys.forEach(k => { k.mir = true; }); E.push({ id, name, scene, alts: [] }); }; // mir : pieds en miroir (footAngle)
 const alt = (ids, key, label, scene) => { for (const id of [].concat(ids)) { const e = E.find(x => x.id === id); if (!e) throw new Error('alt : ' + id); e.alts.push({ key, label, scene: elbowsFromSide(e.scene, scene) }); } };
 
 /**

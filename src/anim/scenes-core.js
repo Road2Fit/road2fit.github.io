@@ -7,7 +7,7 @@ const FLOOR_HIP = [190, 191]; // posé au sol (le buste touche le sol, sans flot
 export function crunch({ sitUp = false, decline = false, reverse = false, legRaise = false }) {
   if (reverse) {
     // les épaules restent au sol : seul le bassin s'enroule
-    const mk = (hipY, torso, leg) => P([190, hipY], torso, { leg, arm: [3, 0] });
+    const mk = (hipY, torso, leg) => P([190, hipY], torso, { leg, toe: leg[1] - 60, arm: [3, 0] });
     return { keys: [mk(191, 180, [-95, 5]), mk(174, 158, [-138, -36])], trace: 'knee', loop: 'pingpong', equip: [], follow: [] };
   }
   if (legRaise) {
@@ -44,17 +44,17 @@ export function hangingRaise({ mode = 'legs' }) {
   const hx = 152;
   const top = [hx - 2, barY + 53];
   // l'épaule reste sous la barre (bras tendus) : la hanche se déduit du buste
-  const mk = (leg, torso) => P([top[0] - 52 * Math.cos((torso * Math.PI) / 180), top[1] - 52 * Math.sin((torso * Math.PI) / 180)], torso, { hand: [hx, barY], handBend: 1, leg, toe: 40 });
+  const mk = (leg, torso) => P([top[0] - 52 * Math.cos((torso * Math.PI) / 180), top[1] - 52 * Math.sin((torso * Math.PI) / 180)], torso, { hand: [hx, barY], handBend: 1, leg, toe: leg[1] - 50 });
   const eq = [line([hx - 40, barY], [hx + 40, barY], 4), line([hx - 40, barY], [hx - 40, G], 4), line([hx + 40, barY], [hx + 40, G], 4)];
   const hang = mk([96, 96], -100);
   const keys = mode === 'knees' ? [hang, mk([20, 100], -100)] : mode === 'toes' ? [hang, mk([-62, -62], -118)] : [hang, mk([-4, -4], -104)];
-  return { keys, trace: 'ankle', loop: 'pingpong', equip: eq, follow: [] };
+  return { keys, hands: 'grip', trace: 'ankle', loop: 'pingpong', equip: eq, follow: [] };
 }
 
 export function captainChair() {
   const hip = [150, 106];
   const sh = shoulderOf(hip, -90);
-  const mk = leg => P(hip, -90, { leg, toe: 40, hand: [sh[0] + 22, sh[1] + 30], handBend: 1 });
+  const mk = leg => P(hip, -90, { leg, toe: leg[1] - 50, hand: [sh[0] + 22, sh[1] + 30], handBend: 1 });
   return {
     keys: [mk([92, 92]), mk([6, 96])], trace: 'knee', loop: 'pingpong',
     equip: [pad([hip[0] - 14, hip[1] - 70], [hip[0] - 14, hip[1] + 6], 10), line([hip[0] - 18, hip[1] + 8], [hip[0] - 18, G], 4), pad([hip[0] + 8, sh[1] + 32], [hip[0] + 40, sh[1] + 32], 8), line([hip[0] + 24, sh[1] + 38], [hip[0] + 24, G], 4)],
@@ -69,7 +69,7 @@ export function abWheel() {
   const KNEE = [120, 192];
   const mk = (thigh, torso, wheelX) => {
     const hip = [KNEE[0] + 42 * Math.cos((thigh * Math.PI) / 180), KNEE[1] + 42 * Math.sin((thigh * Math.PI) / 180)];
-    return P(hip, torso, { leg: [thigh + 180, 180], toe: -10, hand: [wheelX, 188], handBend: 1 });
+    return P(hip, torso, { leg: [thigh + 180, 180], toe: 160, hand: [wheelX, 188], handBend: 1 });
   };
   return {
     keys: [mk(-75, -18, 182), mk(-30, -5, 256)], trace: 'wrist', loop: 'pingpong',

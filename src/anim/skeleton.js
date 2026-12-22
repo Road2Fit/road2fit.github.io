@@ -30,6 +30,22 @@ export function ik(root, target, l1, l2, bend = 1) {
   };
 }
 
+/**
+ * Angle du pied (4.68.1) : la cheville ne se plie que comme une vraie cheville, à CHAQUE image (pointe tendue ≤ 72°, pointe relevée ≤ 38°).
+ * Sans cela un pied à angle fixe « se retournait » quand la jambe montait (relevé de jambes suspendu, toes to bar, dips…).
+ * Au sol, un pied très en arrière (fente) passe sur la pointe ; un squat profond garde le talon posé. mir : personnage en miroir (scene.supine).
+ */
+export function footAngle(toe, knee, ankle, mir) {
+  const m = mir ? -1 : 1;
+  const shin = (Math.atan2(ankle[1] - knee[1], (ankle[0] - knee[0]) * m) * 180) / Math.PI;
+  const t = mir ? 180 - toe : toe;
+  let rel = (((t - shin + 260) % 360) + 360) % 360 - 260; // −260…100 ; −90 = pied à angle droit du tibia
+  if (rel > -18) rel = -18;
+  else if (ankle[1] < 178) rel = Math.max(rel, -128);
+  else if (rel < -138) rel = Math.min(-118, rel + (-138 - rel) * 1.48);
+  return mir ? 180 - (shin + rel) : shin + rel;
+}
+
 /** Pose → articulations (points) prêtes à dessiner. */
 export function solvePose(p) {
   const hip = p.hip;
@@ -44,16 +60,19 @@ export function solvePose(p) {
   let knee; let ankle;
   if (p.foot) ({ mid: knee, end: ankle } = ik(hip, p.foot, SEG.thigh, SEG.shin, p.footBend === undefined ? -1 : p.footBend));
   else { knee = add(hip, dir(p.leg[0], SEG.thigh)); ankle = add(knee, dir(p.leg[1], SEG.shin)); }
-  const toe = add(ankle, dir(p.toe === undefined ? 0 : p.toe, SEG.foot));
+  const flat = p.mir ? 180 : 0;
+  const footDir = (t, bend, kn, an) => dir(bend !== undefined ? t || 0 : footAngle(t === undefined ? flat : t, kn, an, p.mir), SEG.foot);
+  const toe = add(ankle, footDir(p.toe, p.toeBend, knee, ankle));
   // poing : prolonge l'avant-bras, fléchi de « flex » degrés (curl des poignets)
   const fa = (Math.atan2(wrist[1] - elbow[1], wrist[0] - elbow[0]) * 180) / Math.PI;
   const fist = add(wrist, dir(fa + (p.flex || 0), 8));
   const bar = add(wrist, [p.barX || 0, p.barY || 0]); // barre posée sur les épaules : elle repose devant le cou, sous les doigts
-  let farElbow = null; let farWrist = null; let farKnee = null; let farAnkle = null;
+  let farElbow = null; let farWrist = null; let farKnee = null; let farAnkle = null; let farToe = null;
   if (p.farHand) ({ mid: farElbow, end: farWrist } = ik(shoulder, p.farHand, SEG.uarm, SEG.farm, p.handBend === undefined ? 1 : p.handBend));
   if (!p.farHand && p.farArm) { farElbow = add(shoulder, dir(p.farArm[0], SEG.uarm)); farWrist = add(farElbow, dir(p.farArm[1], SEG.farm)); }
   if (p.farFoot) ({ mid: farKnee, end: farAnkle } = ik(hip, p.farFoot, SEG.thigh, SEG.shin, p.farFootBend === undefined ? -1 : p.farFootBend));
-  return { hip, shoulder, headC, elbow, wrist, knee, ankle, toe, fist, bar, farElbow, farWrist, farKnee, farAnkle };
+  if (farAnkle) farToe = add(farAnkle, footDir(p.farToe, p.farToeBend, farKnee, farAnkle));
+  return { hip, shoulder, headC, elbow, wrist, knee, ankle, toe, fist, bar, farElbow, farWrist, farKnee, farAnkle, farToe };
 }
 
 /** Deux poses qui décrivent un membre différemment (cible / angles) : on convertit les angles en cible pour interpoler proprement. */
@@ -80,6 +99,7 @@ export function lerpPose(a0, b0, t) {
   if (a.flat) out.flat = true;
   if (a.elbowFrontal) out.elbowFrontal = true;
   if (a.freeL) out.freeL = true;
+  if (a.mir) out.mir = true;
   const raw = a.raw || b.raw; // raw : angles pris tels quels (bras qui passe par le bas et l'avant, 150° → −80°, au lieu de tourner par l'arrière)
   if (raw) out.raw = true;
   for (const k of NUM_KEYS) {

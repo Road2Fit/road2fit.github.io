@@ -131,7 +131,7 @@ export function invertedRow() {
   const barY = 111;
   const ankle = [78, 190];
   const barX = shoulderXFor(ankle, 128) - 8; // la barre arrive au bas de la poitrine
-  const mk = shY => plank(ankle, [shoulderXFor(ankle, shY), shY], { hand: [barX, barY], handBend: -1, toe: -62 });
+  const mk = shY => plank(ankle, [shoulderXFor(ankle, shY), shY], { hand: [barX, barY], handBend: -1, toe: -110 });
   return {
     supine: true, hands: 'grip', keys: [mk(160), mk(128)], trace: 'shoulder', loop: 'pingpong',
     equip: [line([barX - 20, barY], [barX + 20, barY], 4), line([barX - 20, barY], [barX - 20, G], 4), line([barX + 20, barY], [barX + 20, G], 4)],

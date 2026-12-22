@@ -106,8 +106,8 @@ export function dips({ benchDips = false, machine = false, rings = false }) {
     };
   }
   // barres parallèles : bras tendus en haut, coudes à 90° en bas, jambes pliées derrière
-  const up = P([146, 120], -72, { foot: [106, 158], footBend: -1, hand: [160, 124], handBend: 1 });
-  const down = P([142, 146], -72, { foot: [102, 176], footBend: -1, hand: [160, 124], handBend: 1 });
+  const up = P([146, 120], -72, { foot: [106, 158], footBend: -1, toe: 145, hand: [160, 124], handBend: 1 });
+  const down = P([142, 146], -72, { foot: [102, 176], footBend: -1, toe: 145, hand: [160, 124], handBend: 1 });
   if (rings) return { keys: [up, down], trace: 'shoulder', loop: 'pingpong', equip: [line([120, -30], [200, -30], 4)], follow: [{ k: 'strap', from: [160, -30], at: 'wrist' }] };
   return {
     keys: [up, down], trace: 'shoulder', loop: 'pingpong', hands: 'grip',
