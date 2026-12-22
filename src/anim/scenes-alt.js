@@ -159,6 +159,7 @@ export function squatFrontView({ tool = 'barbell' } = {}) {
     view: 'front', trace: 'shoulder', loop: 'pingpong', keys: [mk(112, 0, 13, 152), mk(152, 0.4, 27, 154)],
     ...(tool === 'front' ? { hands: 'grip' } : {}), equip: [floorRect(120)],
     follow: tool === 'goblet' ? [{ k: 'db', at: 'wrist', r: 9, h: 90, dx: -7, dy: 2, side: 'R' }] : tool === 'free' ? [] : [bar('shoulder', { dy: tool === 'front' ? 0 : -5, ext: 24, r: 14 })],
+    ...(tool === 'barbell' ? { barBack: true, hands: 'grip' } : {}), // barre sur le dos : derrière les épaules et le cou
   };
 }
 
@@ -168,6 +169,7 @@ export function lungeFront({ barbell = false } = {}) {
   return {
     view: 'front', trace: 'shoulder', loop: 'pingpong', keys: [mk(112), mk(142)],
     equip: [floorRect(110)],
+    ...(barbell ? { barBack: true, hands: 'grip' } : {}),
     follow: barbell ? [bar('shoulder', { dy: -5, ext: 22, r: 11 })] : [{ k: 'db', at: 'wrist', r: 7 }],
   };
 }
@@ -176,7 +178,7 @@ export function lungeFront({ barbell = false } = {}) {
 export function overheadExtBack({ cable = false } = {}) {
   const mk = (x, y) => F(112, { hand: [C + x, y], handBend: -1 });
   return {
-    view: 'front', back: true, trace: 'wrist', loop: 'pingpong', keys: [mk(12, 46), mk(9, 12)],
+    view: 'front', back: true, foreOver: true, trace: 'wrist', loop: 'pingpong', keys: [mk(12, 46), mk(9, 12)], // mains derrière la tête : avant-bras vers nous
     equip: cable ? [floorRect(100), { k: 'pulley', c: [C, 182], r: 6 }] : [floorRect(100)],
     follow: cable ? [{ k: 'cable', from: [C, 182], at: 'wrist' }, { k: 'handle', at: 'wrist' }] : [{ k: 'db', at: 'wrist', r: 7 }],
   };

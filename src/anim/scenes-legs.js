@@ -79,7 +79,7 @@ export function legPress({ kind = 'horizontal', calf = false }) {
     const torso = -135;
     // semelle à plat sur la plateforme (perpendiculaire au rail) ; mollets : le pied bascule et pousse la plateforme
     const mkP = (foot, toe = -135) => P(hip, torso, { foot, footBend: -1, hand: [hip[0] + 8, hip[1] - 12], handBend: 1, toe });
-    const keys = calf ? [mkP([162, 100]), mkP([169, 93], -100)] : [mkP([140, 130]), mkP([172, 92])];
+    const keys = calf ? [mkP([162, 100]), mkP([169, 93], -100)] : [mkP([146, 122]), mkP([172, 92])];
     return {
       keys, trace: 'ankle', loop: 'pingpong',
       equip: [line([98, 176], [236, 40], 5, '#475569'), pad([hip[0] - 22, hip[1] + 4], [shoulderOf(hip, torso)[0] - 20, shoulderOf(hip, torso)[1] - 2], 10), rect(80, G - 6, 180, 6, '#334155', 2)],
@@ -117,7 +117,7 @@ export function legCurl({ lying = false }) {
     const c = { torso: 180, hand: [88, 160], handBend: -1 };
     return {
       supine: true,
-      keys: [P(hip, 180, { ...c, leg: [0, 0], toe: 80 }), P(hip, 180, { ...c, leg: [0, -105], toe: 80 })], trace: 'ankle', loop: 'pingpong',
+      keys: [P(hip, 180, { ...c, leg: [0, 0], toe: 70 }), P(hip, 180, { ...c, leg: [0, -105], toe: -30 })], trace: 'ankle', loop: 'pingpong',
       equip: [pad([100, 168], [196, 168], 9), pad([196, 168], [236, 176], 9), line([112, 173], [112, G], 3), line([180, 173], [180, G], 3), plates(250, 80, 18, 100, 4)],
       follow: [{ k: 'padAt', at: 'ankle', dx: -8, dy: -14, w: 10, h: 12 }],
     };
@@ -221,7 +221,7 @@ export function gluteKickback() {
   const sh = shoulderOf(hip, torso);
   const mk = foot => P(hip, torso, { foot, footBend: -1, farFoot: [128, ANKLE_Y], hand: pt(sh, 30, 8), handBend: 1 });
   return {
-    keys: [mk([150, 168]), mk([52, 153])], trace: 'ankle', loop: 'pingpong',
+    keys: [mk([150, 168]), { ...mk([52, 153]), toe: 68 }], trace: 'ankle', loop: 'pingpong',
     equip: [pulley([238, 190], 6), plates(236, 60, 18, 110, 3), line([189, 82], [232, 82], 4), line([232, 82], [232, G], 4)], hands: 'grip',
     follow: [cable([238, 190], 'ankle'), { k: 'padAt', at: 'ankle', dx: -4, dy: -3, w: 10, h: 8 }],
   };
@@ -232,7 +232,7 @@ export function multiHip() {
   const sh = shoulderOf(hip, -90);
   const mk = foot => P(hip, -90, { foot, footBend: -1, farFoot: [150, ANKLE_Y], hand: pt(sh, 22, 34), handBend: 1 });
   return {
-    hands: 'grip', keys: [mk([156, 190]), mk([104, 176])], trace: 'ankle', loop: 'pingpong',
+    hands: 'grip', keys: [mk([156, 190]), { ...mk([104, 176]), toe: 45 }], trace: 'ankle', loop: 'pingpong',
     equip: [pad([hip[0] + 13, hip[1] - 4], [hip[0] + 25, hip[1] - 4], 10), line([hip[0] + 22, sh[1] + 34], [hip[0] + 22, G - 6], 4), rect(110, G - 6, 120, 6, '#334155', 2), plates(232, 60, 18, 110, 3)],
     follow: [{ k: 'padAt', at: 'ankle', dx: -6, dy: -8, w: 8, h: 14 }],
   };

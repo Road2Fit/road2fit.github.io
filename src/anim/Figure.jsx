@@ -138,7 +138,6 @@ function rest(j) {
 
 function sideHtml({ scene, pose, tr, muscles, ghost, L, effort, br }) {
   const j = rest(solvePose(pose));
-  if (pose.farToe !== undefined && j.farAnkle) { const a = (pose.farToe * Math.PI) / 180; j.farToe = [j.farAnkle[0] + Math.cos(a) * SEG.foot, j.farAnkle[1] + Math.sin(a) * SEG.foot]; }
   const fol = ghost ? [] : scene.follow || [];
   const farHand = !j.farElbow && scene.farHand ? ik(j.shoulder, scene.farHand, SEG.uarm, SEG.farm, 1) : null;
   const hand = handOf(scene, j.wrist);
@@ -159,8 +158,8 @@ function sideHtml({ scene, pose, tr, muscles, ghost, L, effort, br }) {
 function frontHtml({ scene, pose, traces, muscles, ghost, L, effort, br }) {
   const f = solveFront(pose); const back = !!scene.back; const sides = [f.L, f.R]; const fol = ghost ? [] : (scene.follow || []).map(e => (e.k === 'handle' ? { ...e, k: 'grip' } : e));
   const hand = handOf(scene, scene.noLegs ? null : f.R.wrist);
-  const d = drawFront({ L, f, pose, back, act: actsOf(muscles, effort), br, hand, noLegs: scene.noLegs, shorts: scene.shorts, noHead: scene.noHead, hang: scene.heel ? 'heel' : !!scene.hang, gripFront: hand !== 'open' });
-  const bars = fol.filter(e => e.k === 'hbar' || e.k === 'hexbar'); const barBehind = back && !scene.barOver && bars.length && f.R[bars[0].at || 'wrist'][1] > f.R.shoulder[1] + 12;
+  const d = drawFront({ L, f, pose, back, act: actsOf(muscles, effort), br, hand, noLegs: scene.noLegs, shorts: scene.shorts, noHead: scene.noHead, hang: scene.heel ? 'heel' : !!scene.hang, foreOver: scene.foreOver === undefined ? !back : scene.foreOver, gripFront: hand !== 'open' });
+  const bars = fol.filter(e => e.k === 'hbar' || e.k === 'hexbar'); const barBehind = scene.barBack || (back && !scene.barOver && bars.length && f.R[bars[0].at || 'wrist'][1] > f.R.shoulder[1] + 12); // barBack : barre sur le dos, vue de face
   const barS = bars.map(e => (e.k === 'hexbar' ? hexbar : hbar)(e, f.L, f.R)).join('');
   const each = (e, fn) => sides.map((sd, k) => {
     if (e.side === 'R' && k === 0) return '';

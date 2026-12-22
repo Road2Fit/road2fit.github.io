@@ -2,6 +2,17 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.68.1',
+    date: '2026-12-22',
+    title: 'Animations plus lisibles',
+    items: [
+      'Curl marteau et tous les autres exercices : l’avant-bras passe bien devant le bras.',
+      'De profil, le bras et la jambe du fond sont plus transparents : on voit tout de suite ce qui est devant.',
+      'Relevé de jambes suspendu et tous les autres exercices : les pieds ne se retournent plus.',
+      'Squat barre, squat Smith et fentes barre : la barre est derrière les épaules, de face comme de profil.',
+    ],
+  },
+  {
     version: '4.68',
     date: '2026-12-22',
     title: 'Toutes les animations redessinées',
