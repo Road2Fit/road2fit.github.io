@@ -39,17 +39,21 @@ export function solvePose(p) {
   const handTarget = p.hand || (p.handRel ? [shoulder[0] + p.handRel[0], shoulder[1] + p.handRel[1]] : null); // handRel : main à une position fixe PAR RAPPORT à l'épaule (bras pendants)
   if (handTarget) ({ mid: elbow, end: wrist } = ik(shoulder, handTarget, SEG.uarm, SEG.farm, p.handBend === undefined ? 1 : p.handBend));
   else { elbow = add(shoulder, dir(p.arm[0], SEG.uarm)); wrist = add(elbow, dir(p.arm[1], SEG.farm)); }
+  // armFlat (0 à 1) : bras qui part sur le côté, vu en raccourci de profil (coude sur la ligne épaule-main au lieu d'être plié)
+  if (p.armFlat) { const k = SEG.uarm / (SEG.uarm + SEG.farm); elbow = [0, 1].map(i => elbow[i] + (shoulder[i] + (wrist[i] - shoulder[i]) * k - elbow[i]) * p.armFlat); }
   let knee; let ankle;
   if (p.foot) ({ mid: knee, end: ankle } = ik(hip, p.foot, SEG.thigh, SEG.shin, p.footBend === undefined ? -1 : p.footBend));
   else { knee = add(hip, dir(p.leg[0], SEG.thigh)); ankle = add(knee, dir(p.leg[1], SEG.shin)); }
   const toe = add(ankle, dir(p.toe === undefined ? 0 : p.toe, SEG.foot));
   // poing : prolonge l'avant-bras, fléchi de « flex » degrés (curl des poignets)
   const fa = (Math.atan2(wrist[1] - elbow[1], wrist[0] - elbow[0]) * 180) / Math.PI;
-  const fist = add(wrist, dir(fa + (p.flex || 0), 10));
+  const fist = add(wrist, dir(fa + (p.flex || 0), 8));
+  const bar = add(wrist, [p.barX || 0, p.barY || 0]); // barre posée sur les épaules : elle repose devant le cou, sous les doigts
   let farElbow = null; let farWrist = null; let farKnee = null; let farAnkle = null;
   if (p.farHand) ({ mid: farElbow, end: farWrist } = ik(shoulder, p.farHand, SEG.uarm, SEG.farm, p.handBend === undefined ? 1 : p.handBend));
+  if (!p.farHand && p.farArm) { farElbow = add(shoulder, dir(p.farArm[0], SEG.uarm)); farWrist = add(farElbow, dir(p.farArm[1], SEG.farm)); }
   if (p.farFoot) ({ mid: farKnee, end: farAnkle } = ik(hip, p.farFoot, SEG.thigh, SEG.shin, p.farFootBend === undefined ? -1 : p.farFootBend));
-  return { hip, shoulder, headC, elbow, wrist, knee, ankle, toe, fist, farElbow, farWrist, farKnee, farAnkle };
+  return { hip, shoulder, headC, elbow, wrist, knee, ankle, toe, fist, bar, farElbow, farWrist, farKnee, farAnkle };
 }
 
 /** Deux poses qui décrivent un membre différemment (cible / angles) : on convertit les angles en cible pour interpoler proprement. */
@@ -65,7 +69,7 @@ function unify(a, b) {
   return [A, B];
 }
 
-const NUM_KEYS = ['torso', 'neck', 'toe', 'handBend', 'footBend', 'lift', 'c', 'hipY', 'flex', 'bend', 'twist', 'elbowDy', 'elbowLat'];
+const NUM_KEYS = ['torso', 'neck', 'toe', 'toeBend', 'farToeBend', 'handBend', 'footBend', 'lift', 'c', 'hipY', 'flex', 'bend', 'twist', 'elbowDy', 'elbowLat', 'round', 'look', 'farToe', 'armFlat', 'barX', 'barY', 'foreK'];
 const lerp = (a, b, t) => a + (b - a) * t;
 const lerpPt = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
 
@@ -75,18 +79,21 @@ export function lerpPose(a0, b0, t) {
   const out = a.hip ? { hip: lerpPt(a.hip, b.hip, t) } : {};
   if (a.flat) out.flat = true;
   if (a.elbowFrontal) out.elbowFrontal = true;
+  if (a.freeL) out.freeL = true;
+  const raw = a.raw || b.raw; // raw : angles pris tels quels (bras qui passe par le bas et l'avant, 150° → −80°, au lieu de tourner par l'arrière)
+  if (raw) out.raw = true;
   for (const k of NUM_KEYS) {
     if (a[k] !== undefined || b[k] !== undefined) {
-      const zero = ['neck', 'toe', 'bend', 'lift', 'twist', 'flex'].includes(k); // absent de la pose = 0 (sinon un buste penché ne se redresserait jamais)
+      const zero = ['neck', 'toe', 'bend', 'lift', 'twist', 'flex', 'round', 'look', 'farToe', 'toeBend', 'farToeBend', 'armFlat', 'barX', 'barY'].includes(k); // absent de la pose = 0 (sinon un buste penché ne se redresserait jamais)
       const va = a[k] === undefined ? (zero ? 0 : b[k]) : a[k];
       const vb = b[k] === undefined ? (zero ? 0 : va) : b[k];
       out[k] = lerp(va, vb, t);
     }
   }
-  for (const k of ['hand', 'handRel', 'foot', 'arm', 'leg', 'farHand', 'farFoot', 'knee', 'handL', 'footL', 'kneeL']) {
+  for (const k of ['hand', 'handRel', 'foot', 'arm', 'leg', 'farHand', 'farFoot', 'farArm', 'knee', 'handL', 'footL', 'kneeL']) {
     const va = a[k] || b[k];
     let vb = b[k] || a[k];
-    if (va && (k === 'arm' || k === 'leg')) vb = vb.map((x, i) => x + 360 * Math.round((va[i] - x) / 360)); // angles : chemin le plus court (évite le tour complet autour de ±180°)
+    if (va && !raw && (k === 'arm' || k === 'leg' || k === 'farArm')) vb = vb.map((x, i) => x + 360 * Math.round((va[i] - x) / 360)); // angles : chemin le plus court (évite le tour complet autour de ±180°)
     if (va) out[k] = lerpPt(va, vb, t);
   }
   // un membre décrit par cible (hand) dans une pose et par angles (arm) dans l'autre n'est pas supporté : rester cohérent
@@ -101,9 +108,10 @@ export function poseAt(keys, u) {
   // keys.smooth (4.60.4) : une seule accélération / décélération sur tout le trajet (les clés intermédiaires guident le
   // trajet sans arrêt à chaque clé) ; sinon chaque passage d'une clé à l'autre accélère puis ralentit
   const uu = Math.min(0.9999, Math.max(0, u));
+  // keys.linear (4.68) : poses déjà calculées dans le temps (beaucoup d'images) : on passe de l'une à l'autre sans freiner
   const x = (keys.smooth ? Math.min(0.9999, easeInOut(uu)) : uu) * (keys.length - 1);
   const i = Math.floor(x);
-  const p = lerpPose(keys[i], keys[i + 1], keys.smooth ? x - i : easeInOut(x - i));
+  const p = lerpPose(keys[i], keys[i + 1], keys.smooth || keys.linear ? x - i : easeInOut(x - i));
   return keys.sync ? syncWithSide(p, keys.sync, u) : p;
 }
 
@@ -176,7 +184,7 @@ export function solveFront(p) {
   const th = ((p.twist || 0) * Math.PI) / 180;
   const shHalf = SHOULDER_HALF * Math.cos(th);
   const shift = Math.sin(th) * 7;
-  const out = { c, hy, sy, shHalf, shift, headC: [c + shift * 0.8, sy - 17 * (1 - 0.4 * (p.bend || 0))] };
+  const out = { c, hy, sy, shHalf, shift, headC: [c + shift * 0.8, sy + (p.lift || 0) * 0.85 - 17 * (1 - 0.4 * (p.bend || 0))] };
   for (const side of [1, -1]) {
     const shoulder = [c + side * shHalf + shift, sy + 4];
     const own = side === -1 ? { hand: p.handL, foot: p.footL, knee: p.kneeL } : {};
@@ -184,7 +192,7 @@ export function solveFront(p) {
     let a;
     if (p.arm && !own.hand) { // angles du bras droit ; la gauche est le miroir (0° = vers l'extérieur, 90° = vers le bas)
       const el = [shoulder[0] + side * Math.cos(rad(p.arm[0])) * SEG.uarm, shoulder[1] + Math.sin(rad(p.arm[0])) * SEG.uarm];
-      a = { mid: el, end: [el[0] + side * Math.cos(rad(p.arm[1])) * SEG.farm, el[1] + Math.sin(rad(p.arm[1])) * SEG.farm] };
+      a = { mid: el, end: [el[0] + side * Math.cos(rad(p.arm[1])) * SEG.farm * (p.foreK || 1), el[1] + Math.sin(rad(p.arm[1])) * SEG.farm * (p.foreK || 1)] };
     } else {
       a = ik(shoulder, hand, SEG.uarm, SEG.farm, side * (p.handBend === undefined ? 1 : p.handBend));
       const line = [(shoulder[0] + a.end[0]) / 2, (shoulder[1] + a.end[1]) / 2];
@@ -194,7 +202,7 @@ export function solveFront(p) {
       // Coude cohérent avec la vue de profil (registry.js → elbowsFromSide) : même hauteur par rapport à l'épaule que de profil,
       // écart latéral fixé par la technique (elbowLat, en px depuis l'épaule ; coudes près du corps = petit écart),
       // ou bras dans le plan du corps (elbowFrontal : l'écart est ce qui reste de la longueur du bras).
-      if (p.elbowDy !== undefined) {
+      if (p.elbowDy !== undefined && !(p.freeL && side === -1)) { // freeL : bras gauche indépendant du profil
         const dy = Math.max(-SEG.uarm, Math.min(SEG.uarm, p.elbowDy));
         const lat = p.elbowFrontal ? Math.sqrt(Math.max(0, SEG.uarm * SEG.uarm - dy * dy)) : Math.max(0, p.elbowLat || 0);
         a = { mid: [shoulder[0] + side * lat, shoulder[1] + dy], end: a.end };
@@ -268,4 +276,21 @@ export function effortAt(phase, loop, eff = 0, hold = false) {
   if (p < f + TEMPO.pause) return 0.75;
   if (p < f + TEMPO.pause + s) { const k = (p - f - TEMPO.pause) / s; return eff ? 0.75 + 0.25 * Math.sin(Math.PI * k) : 0.55 - 0.25 * k; }
   return 0.25;
+}
+
+/**
+ * Respiration du personnage : on inspire bouche grande ouverte pendant le retour, on souffle lèvres serrées pendant l'effort.
+ * → { i: bouche ouverte 0…1, e: lèvres serrées 0…1, lung: poumons 0…1 }. Maintien ou mouvement continu : respiration calme.
+ */
+export function breathAt(phase, loop, eff = 0, hold = false) {
+  const p = ((phase % 1) + 1) % 1;
+  const st = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const win = (a, b, x) => st(a, a + (b - a) * 0.2, x) * (1 - st(b - (b - a) * 0.2, b, x));
+  if (hold || loop === 'cycle') { // inspire puis souffle, tranquillement
+    return { i: 0.7 * win(0.02, 0.4, p), e: 0.8 * win(0.5, 0.92, p), lung: p < 0.45 ? st(0.02, 0.42, p) : 1 - st(0.5, 0.94, p) };
+  }
+  const f = firstLen(eff); const s0 = f + TEMPO.pause; const s1 = s0 + (eff ? TEMPO.fast : TEMPO.slow);
+  const [inA, inB, outA, outB] = eff ? [0, f, s0, s1] : [s0, s1, 0, f];
+  const lung = eff ? (p < s0 ? st(inA, inB, p) : 1 - st(outA, outB, p)) : (p < s0 ? 1 - st(outA, outB, p) : st(inA, inB, p));
+  return { i: win(inA + 0.01, inB - 0.03, p), e: win(outA + 0.01, outB, p), lung };
 }

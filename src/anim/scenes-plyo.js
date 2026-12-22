@@ -1,112 +1,132 @@
-// Pliométrie (4.42) : sauts et lancers explosifs, de profil. Une pose = hanche, angle du buste, pieds / mains.
-// Bras : arm [épaule→coude, coude→poignet] en degrés (90 = pendants, 0 = devant, −90 = en l'air, 150 = en arrière).
-// Pieds en l'air = au-dessus du sol (le validateur n'exige l'appui que pour les pieds au sol).
+// Pliométrie (4.42, refait en 4.68) : sauts et lancers explosifs, de profil. Une étape = [seconde, pose] ; `flow` calcule les images entre les étapes.
+// Bras : arm [épaule→coude, coude→poignet] en degrés (90 = pendants, 0 = devant, −90 = en l'air, 150 = en arrière) : ils passent
+// TOUJOURS par le bas et l'avant (jamais par l'arrière de la tête). Pieds en l'air : pointes vers le bas (toe).
 import { plank, shoulderXFor } from './scenes-pull';
-import { ANKLE_Y, G, P, ball, pt, rect, shoulderOf } from './kit';
+import { ANKLE_Y, G, P, ball, pt, rect, shoulderOf, wood } from './kit';
+import { flow } from './flow';
+
+export { boxJump } from './boxJump';
 
 const FOOT = [150, ANKLE_Y];
-const stand = (arm = [90, 90]) => P([150, 111], -90, { foot: FOOT, footBend: -1, arm });
-const crouch = (arm = [150, 150], hip = [130, 146], torso = -62) => P(hip, torso, { foot: FOOT, footBend: -1, arm });
-const air = (arm = [-82, -86], dx = 0) => P([150 + dx, 86], -90, { foot: [152 + dx, 168], footBend: -1, arm });
+const stand = (arm = [88, 82], x = 0) => P([150 + x, 111], -90, { foot: [150 + x, ANKLE_Y], footBend: -1, arm });
+const crouch = (arm = [152, 158], x = 0) => P([130 + x, 146], -60, { foot: [150 + x, ANKLE_Y], footBend: -1, arm });
+// sur la pointe des pieds, corps tendu : dernier contact avec le sol
+const push = (arm = [-40, -62], x = 0, lean = -88) => P([158 + x, 104], lean, { foot: [160 + x, 185.8], footBend: -1, toe: 55, arm });
+const top = (arm = [-82, -88], x = 0) => P([158 + x, 78], -90, { foot: [156 + x, 162], footBend: -1, toe: 58, arm });
+const touch = (arm = [-20, -40], x = 0) => P([157 + x, 104], -84, { foot: [160 + x, 185.8], footBend: -1, toe: 48, arm });
+const absorb = (arm = [38, 20], x = 0) => P([134 + x, 140], -64, { foot: [150 + x, ANKLE_Y], footBend: -1, arm });
+const jumpKeys = (a, up) => flow([[0, stand(a)], [0.5, stand(a)], [1.25, crouch(a)], [1.35, crouch(a)], [1.62, push(a)], [1.95, up || top(a)], [2.28, touch(a)], [2.6, absorb(a)], [3.4, stand(a)], [4, stand(a)]]);
 
-/** Squat sauté / saut vertical : swing = élan des bras (bras en arrière à la flexion, en l'air au saut). */
+/** Squat sauté / saut vertical : swing = élan des bras (en arrière à la flexion, vers l'avant et en l'air au saut). */
 export function squatJump({ swing = true, tuck = false } = {}) {
-  const down = swing ? crouch([150, 150]) : crouch([110, 30]);
-  const up = tuck ? P([150, 84], -84, { foot: [160, 128], footBend: -1, arm: [10, 20] }) : air(swing ? [-82, -86] : [110, 30]);
-  const land = crouch(swing ? [20, 20] : [110, 30], [134, 140], -66);
-  return { keys: [stand(), down, up, land, stand()], trace: 'hip', loop: 'cycle', equip: [], follow: [] };
+  const tuckTop = P([160, 76], -78, { foot: [172, 124], footBend: -1, toe: 25, arm: [38, 14] });
+  const keys = swing
+    ? flow([[0, stand()], [0.5, stand()], [1.25, crouch()], [1.35, crouch()], [1.62, push()], [1.95, tuck ? tuckTop : top()], [2.28, touch()], [2.6, absorb()], [3.4, stand()], [4, stand()]])
+    : jumpKeys([112, 24]);
+  return { keys, trace: 'hip', loop: 'cycle', equip: [], follow: [] };
 }
 
 /** Sautillements chevilles (pogo) : petits rebonds, genoux presque tendus. */
 export function pogo() {
-  const low = P([150, 112], -90, { foot: FOOT, footBend: -1, arm: [80, 70] });
-  const high = P([150, 98], -90, { foot: [150, 180], footBend: -1, arm: [80, 70] });
-  return { keys: [low, high], trace: 'hip', loop: 'pingpong', equip: [], follow: [] };
+  const low = P([150, 114], -90, { foot: [152, 190], footBend: -1, toe: 24, arm: [82, 44] });
+  const high = P([151, 92], -90, { foot: [152, 176], footBend: -1, toe: 56, arm: [76, 34] });
+  return { keys: flow([[0, low], [0.5, high], [1, low], [1.5, high], [2, low], [2.5, high], [3, low], [3.5, high], [4, low]], 96), trace: 'hip', loop: 'cycle', equip: [], follow: [] };
 }
 
-/** Saut sur une caisse : flexion, saut, réception accroupie sur la caisse, debout dessus. */
-export function boxJump() {
-  const top = G - 40;
-  const box = rect(178, top, 64, 40, '#334155', 3);
-  const fly = P([176, 82], -88, { foot: [184, 150], footBend: -1, arm: [-70, -80] });
-  const land = P([180, 110], -68, { foot: [204, top - 6], footBend: -1, arm: [10, 20] });
-  const onBox = P([204, 71], -90, { foot: [204, top - 6], footBend: -1, arm: [90, 90] });
-  return { keys: [stand(), crouch(), fly, land, onBox], trace: 'hip', loop: 'cycle', equip: [box], follow: [] };
-}
-
-/** Saut en contrebas (drop jump) : se laisser tomber de la caisse, rebond immédiat vers le haut. */
+/** Saut en contrebas (drop jump) : on fait un pas dans le vide, contact bref, rebond immédiat vers le haut. */
 export function dropJump() {
-  const top = G - 40;
-  const box = rect(64, top, 64, 40, '#334155', 3);
-  const onBox = P([96, 71], -90, { foot: [96, top - 6], footBend: -1, arm: [90, 90] });
-  const off = P([128, 76], -88, { foot: [136, 156], footBend: -1, arm: [60, 60] });
-  const land = P([150, 138], -68, { foot: [168, ANKLE_Y], footBend: -1, arm: [150, 150] });
-  const up = P([162, 86], -90, { foot: [164, 168], footBend: -1, arm: [-82, -86] });
-  const end = P([166, 111], -90, { foot: [166, ANKLE_Y], footBend: -1, arm: [90, 90] });
-  return { keys: [onBox, off, land, up, end], trace: 'hip', loop: 'cycle', equip: [box], follow: [] };
+  const h = 40;
+  const on = P([92, 71], -90, { foot: [92, G - h - 6], footBend: -1, farFoot: [92, G - h - 6], arm: [88, 82] });
+  const step = P([104, 73], -88, { foot: [120, 146], footBend: -1, toe: 10, farFoot: [92, G - h - 6], arm: [100, 92] });
+  const fall = P([140, 92], -86, { foot: [150, 172], footBend: -1, toe: 40, farFoot: [144, 170], farToe: 42, arm: [128, 124] });
+  const hit = P([148, 124], -72, { foot: [160, 193], footBend: -1, toe: 4, farFoot: [160, 193], farToe: 4, arm: [150, 154] });
+  const both = p => ({ ...p, farFoot: p.foot, farToe: p.toe || 0 });
+  const end = both(stand(undefined, 10));
+  return {
+    keys: flow([[0, on], [0.5, on], [0.95, step], [1.3, fall], [1.5, hit], [1.58, hit], [1.78, both(push(undefined, 10))], [2.12, both(top(undefined, 10))], [2.46, both(touch(undefined, 10))], [2.76, both(absorb(undefined, 10))], [3.5, end], [4.2, end]], 90),
+    trace: 'hip', loop: 'cycle', equip: [wood(66, G - h, 50, h)], follow: [],
+  };
 }
 
-/** Saut en longueur pieds joints : élan des bras, envol vers l'avant, réception amortie. */
+/** Saut en longueur pieds joints : élan des bras, envol vers l'avant, réception amortie talons devant. */
 export function broadJump() {
-  const take = P([158, 108], -62, { foot: [150, 186], footBend: -1, arm: [-40, -40] });
-  const fly = P([188, 100], -70, { foot: [214, 150], footBend: -1, arm: [10, 10] });
-  const land = P([206, 146], -62, { foot: [228, ANKLE_Y], footBend: -1, arm: [10, 20] });
-  return { keys: [stand(), crouch(), take, fly, land], trace: 'hip', loop: 'cycle', equip: [], follow: [] };
+  const X = -56;
+  const take = P([176 + X, 110], -58, { foot: [160 + X, 185.8], footBend: -1, toe: 58, arm: [-34, -48] });
+  const fly = P([216 + X, 92], -74, { foot: [214 + X, 160], footBend: -1, toe: 26, arm: [-46, -56] });
+  const reach = P([250 + X, 118], -56, { foot: [278 + X, 186], footBend: -1, toe: -14, arm: [18, 14] });
+  const land = P([262 + X, 150], -52, { foot: [284 + X, ANKLE_Y], footBend: -1, arm: [34, 20] });
+  const s = stand(undefined, X); const e = stand(undefined, 134 + X);
+  return { keys: flow([[0, s], [0.4, s], [1.1, crouch(undefined, X)], [1.2, crouch(undefined, X)], [1.5, take], [1.8, fly], [2.12, reach], [2.4, land], [3.3, e], [4, e]]), trace: 'hip', loop: 'cycle', equip: [], follow: [] };
 }
 
-/** Fentes sautées : fente basse, saut, réception en fente (on change de jambe à chaque saut). */
+/** Fentes sautées : fente basse, saut, et on CHANGE de jambe en l'air. Les bras suivent la jambe opposée. */
 export function splitJump() {
-  const low = P([150, 152], -90, { foot: [186, ANKLE_Y], footBend: -1, farFoot: [112, 190], arm: [70, 60] });
-  const up = P([150, 96], -90, { foot: [170, 172], footBend: -1, farFoot: [128, 172], arm: [-30, -40] });
-  return { keys: [low, up], trace: 'hip', loop: 'pingpong', equip: [], follow: [] };
+  const A = [184, ANKLE_Y]; const B = [116, 188]; const f = [40, -10]; const b = [128, 70];
+  const low = n => P([150, 150], -86, { foot: n ? A : B, footBend: -1, toe: n ? 0 : 52, farFoot: n ? B : A, farToe: n ? 52 : 0, arm: n ? b : f, farArm: n ? f : b });
+  const off = n => P([150, 112], -88, { foot: n ? [174, 187] : [124, 178], footBend: -1, toe: n ? 34 : 58, farFoot: n ? [124, 178] : [174, 187], farToe: n ? 58 : 34, arm: n ? [100, 40] : [70, 10], farArm: n ? [70, 10] : [100, 40] });
+  const mid = P([150, 82], -90, { foot: [150, 160], footBend: -1, toe: 50, farFoot: [152, 160], farToe: 50, arm: [84, 24], farArm: [84, 24] });
+  return { keys: flow([[0, low(true)], [0.25, off(true)], [0.55, mid], [0.85, off(false)], [1.2, low(false)], [1.35, low(false)], [1.6, off(false)], [1.9, mid], [2.2, off(true)], [2.55, low(true)], [2.7, low(true)]], 96), trace: 'hip', loop: 'cycle', equip: [], follow: [] };
 }
 
-/** Sauts sur une jambe : l'autre jambe repliée derrière. */
+/** Sauts sur une jambe : l'autre jambe repliée derrière ; bras vers l'avant et le haut à la poussée. */
 export function singleLegHop() {
-  const down = P([146, 132], -72, { foot: FOOT, footBend: -1, farFoot: [118, 160], arm: [130, 130] });
-  const up = P([150, 92], -88, { foot: [152, 174], footBend: -1, farFoot: [124, 150], arm: [-60, -70] });
-  return { keys: [down, up], trace: 'hip', loop: 'pingpong', equip: [], follow: [] };
+  const down = P([140, 134], -66, { foot: FOOT, footBend: -1, farFoot: [116, 162], farToe: 60, arm: [146, 150] });
+  const off = P([157, 104], -84, { foot: [160, 185.8], footBend: -1, toe: 55, farFoot: [150, 156], farToe: 60, arm: [0, -40] });
+  const up = P([158, 84], -88, { foot: [157, 168], footBend: -1, toe: 58, farFoot: [152, 134], farToe: 60, arm: [-30, -64] });
+  const tch = P([156, 105], -80, { foot: [160, 185.8], footBend: -1, toe: 46, farFoot: [134, 152], farToe: 60, arm: [30, 0] });
+  return { keys: flow([[0, down], [0.3, off], [0.62, up], [0.94, tch], [1.3, down], [1.4, down]]), trace: 'hip', loop: 'cycle', equip: [], follow: [] };
 }
 
-/** Saut d'attaque (volley) : dernier appui bras en arrière, envol, bras de frappe armé puis frappe, réception. */
+/** Saut d'attaque (volley) : deux derniers appuis bras en arrière, envol, bras de frappe armé, frappe devant, réception. */
 export function approachJump() {
-  const step = P([136, 144], -58, { foot: FOOT, footBend: -1, arm: [160, 160] });
-  const fly = P([156, 82], -88, { foot: [160, 164], footBend: -1, arm: [-100, -150] });
-  const hit = P([158, 84], -86, { foot: [162, 166], footBend: -1, arm: [-60, -50] });
-  const land = P([160, 140], -66, { foot: [176, ANKLE_Y], footBend: -1, arm: [30, 30] });
-  return { keys: [stand([110, 110]), step, fly, hit, land], trace: 'hip', loop: 'cycle', equip: [], follow: [] };
+  const X = -34; const o = { footBend: -1 };
+  const start = P([116 + X, 113], -84, { ...o, foot: [112 + X, ANKLE_Y], farFoot: [122 + X, ANKLE_Y], arm: [84, 60] });
+  const stride = P([134 + X, 118], -74, { ...o, foot: [150 + X, 184], toe: -8, farFoot: [116 + X, 187], farToe: 48, arm: [128, 128] });
+  const plant = P([142 + X, 138], -64, { ...o, foot: [166 + X, ANKLE_Y], farFoot: [158 + X, 182], farToe: 10, arm: [156, 162] });
+  const low = P([150 + X, 142], -62, { ...o, foot: [166 + X, ANKLE_Y], farFoot: [182 + X, ANKLE_Y], arm: [158, 164] });
+  const push2 = P([178 + X, 106], -86, { ...o, foot: [178 + X, 185.8], toe: 55, farFoot: [186 + X, 185.8], farToe: 55, arm: [-20, -60], farArm: [-34, -50] });
+  const cock = P([190 + X, 74], -98, { ...o, foot: [176 + X, 152], toe: 60, farFoot: [184 + X, 154], farToe: 60, arm: [-84, -172], farArm: [-62, -66] });
+  const hit = P([194 + X, 74], -80, { ...o, foot: [194 + X, 156], toe: 50, farFoot: [198 + X, 156], farToe: 50, arm: [-58, -62], farArm: [44, 96] });
+  const tch = P([198 + X, 106], -82, { ...o, foot: [200 + X, 185.8], toe: 46, farFoot: [206 + X, 185.8], farToe: 46, arm: [30, 40], farArm: [60, 60] });
+  const land = P([184 + X, 140], -64, { ...o, foot: [190 + X, ANKLE_Y], farFoot: [198 + X, ANKLE_Y], arm: [40, 20] });
+  const end = P([194 + X, 112], -90, { ...o, foot: [190 + X, ANKLE_Y], farFoot: [198 + X, ANKLE_Y], arm: [88, 80] });
+  return { keys: flow([[0, start], [0.35, start], [0.8, stride], [1.1, plant], [1.35, low], [1.62, push2], [1.92, cock], [2.08, hit], [2.42, tch], [2.75, land], [3.5, end], [4.1, end]], 96), trace: 'hip', loop: 'cycle', equip: [], follow: [] };
 }
 
 /** Saut de contre (volley) : mains devant le visage, petite flexion, bras tendus au-dessus du filet. */
 export function blockJump() {
-  const ready = P([150, 114], -90, { foot: FOOT, footBend: -1, arm: [-40, -100] });
-  const dip = P([140, 132], -80, { foot: FOOT, footBend: -1, arm: [-30, -100] });
-  const up = P([150, 86], -90, { foot: [152, 168], footBend: -1, arm: [-84, -86] });
-  return { keys: [ready, dip, up, dip, ready], trace: 'hip', loop: 'cycle', equip: [rect(176, 20, 4, 180, '#475569', 1)], follow: [] };
+  const a = [-6, -88]; const o = { foot: FOOT, footBend: -1 };
+  const ready = P([148, 114], -88, { ...o, arm: a });
+  const dip = P([134, 138], -74, { ...o, arm: [8, -84] });
+  return {
+    keys: flow([[0, ready], [0.5, ready], [1.05, dip], [1.12, dip], [1.4, push([-58, -84])], [1.75, top([-80, -82])], [2.1, touch([-52, -88])], [2.45, P([138, 134], -74, { ...o, arm: a })], [3.2, ready], [3.7, ready]]),
+    trace: 'hip', loop: 'cycle', equip: [rect(190, 20, 3, 180, '#475569', 1)], follow: [],
+  };
 }
 
-/** Pompes claquées : descente, poussée explosive, mains qui quittent le sol. */
+/** Pompes claquées : descente, poussée explosive, les mains quittent le sol et claquent. */
 export function clapPushUp() {
   const ankle = [70, 190];
   const handX = shoulderXFor(ankle, 142);
-  const down = plank(ankle, [shoulderXFor(ankle, 172), 172], { hand: [handX, 196], handBend: 1 });
-  const up = plank(ankle, [shoulderXFor(ankle, 142), 142], { hand: [handX, 196], handBend: 1 });
-  const fly = plank(ankle, [shoulderXFor(ankle, 128), 128], { hand: [handX + 2, 178], handBend: 1 });
-  return { keys: [up, down, fly, up], trace: 'shoulder', loop: 'cycle', equip: [], follow: [] };
+  const at = (y, hand) => plank(ankle, [shoulderXFor(ankle, y), y], { hand, handBend: 1 });
+  const up = at(143, [handX, 196]);
+  return { keys: flow([[0, up], [0.4, up], [1.1, at(172, [handX, 196])], [1.2, at(172, [handX, 196])], [1.5, at(143, [handX, 195])], [1.75, at(126, [handX - 4, 166])], [2, at(143, [handX, 195])], [2.35, at(156, [handX, 196])], [2.9, up], [3.4, up]]), trace: 'shoulder', loop: 'cycle', equip: [], follow: [] };
 }
 
-/** Lancer de médecine-ball au sol (slam) : ballon au-dessus de la tête, lancé fort vers le sol. */
+/** Lancer de médecine-ball au sol (slam) : ballon au-dessus de la tête, sur la pointe des pieds, jeté fort au sol, ramassé. */
 export function ballSlam() {
-  const sh1 = shoulderOf([150, 106], -90);
-  const up = P([150, 106], -90, { foot: [150, 190], footBend: -1, hand: pt(sh1, 6, -52), handBend: 1 });
-  const down = P([132, 138], -45, { foot: [154, ANKLE_Y], footBend: -1, hand: [166, 154], handBend: 1 });
-  return { keys: [up, down], trace: 'wrist', loop: 'pingpong', equip: [], follow: [ball('wrist', 9)] };
+  const o = { footBend: -1, handBend: 1 };
+  const hold = P([150, 111], -90, { ...o, foot: FOOT, hand: [178, 78] });
+  const up = P([157, 104], -94, { ...o, foot: [160, 185.8], toe: 52, hand: pt(shoulderOf([157, 104], -94), 0, -52) });
+  const mid = P([146, 122], -58, { ...o, foot: FOOT, hand: pt(shoulderOf([146, 122], -58), 50, -8) });
+  const down = P([126, 146], -22, { ...o, foot: FOOT, hand: [183, 180] });
+  return { keys: flow([[0, hold], [0.7, up], [0.85, up], [1.08, mid], [1.32, down], [1.7, down], [2.6, hold], [2.9, hold]]), trace: 'wrist', loop: 'cycle', equip: [], follow: [ball('wrist', 9)] };
 }
 
 /** Passe poitrine au médecine-ball contre un mur : ballon contre la poitrine, poussée explosive bras tendus. */
 export function chestPass() {
   const sh = shoulderOf([150, 111], -90);
-  const a = P([150, 111], -90, { foot: FOOT, footBend: -1, hand: pt(sh, 16, 10), handBend: 1 });
-  const b = P([150, 111], -90, { foot: FOOT, footBend: -1, hand: pt(sh, 50, 2), handBend: 1 });
-  return { keys: [a, b], trace: 'wrist', loop: 'pingpong', equip: [rect(232, -24, 6, 224, '#4b5563', 2)], follow: [ball('wrist', 9)] };
+  const at = (x, y, barX = 0, barY = 0) => P([150, 111], -90, { foot: FOOT, footBend: -1, hand: pt(sh, x, y), handBend: 1, barX, barY });
+  const a = at(16, 10); const b = at(50, 2);
+  return { keys: flow([[0, a], [0.5, a], [0.78, b], [1.0, at(50, 2, 48, -2)], [1.3, at(50, 2, 3, 2)], [1.7, a], [2.2, a]]), trace: 'bar', loop: 'cycle', hands: 'open', equip: [rect(258, -24, 6, 224, '#4b5563', 2)], follow: [ball('bar', 9)] };
 }

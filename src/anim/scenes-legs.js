@@ -1,6 +1,7 @@
 import { plank, shoulderXFor } from './scenes-pull';
-import { ANKLE_Y, G, P, ball, cable, db, flatBench, handle, lever, line, pad, plate, plates, pt, pulley, rect, shoulderOf } from './kit';
+import { ANKLE_Y, G, P, wood, ball, cable, db, flatBench, handle, lever, line, pad, plate, plates, pt, pulley, rect, shoulderOf } from './kit';
 import { SEG } from './skeleton';
+import { flow } from './flow';
 
 const rad = d => (d * Math.PI) / 180;
 const HIP = [150, 111];
@@ -37,12 +38,12 @@ export function squat({ tool = 'barbell' }) {
     return P(s.hip, s.torso, { ...base, arm: armPose[tool] });
   };
   const eq = tool === 'smith' ? [line([128, -20], [128, G], 3), line([180, -20], [180, G], 3)] : tool === 'goblet' || tool === 'body' ? [] : [line([96, 30], [96, G], 4), line([96, 30], [108, 30], 3, '#94a3b8')];
-  const fol = tool === 'body' ? [] : tool === 'goblet' ? [ball('wrist', 9)] : [{ k: 'plate', at: 'shoulder', r: 12, dx: tool === 'front' ? 8 : -3, dy: tool === 'front' ? 2 : -4 }];
+  const fol = tool === 'body' ? [] : tool === 'goblet' ? [{ k: 'db', at: 'wrist', r: 9, h: 90, dy: 2 }] : [{ k: 'plate', at: 'shoulder', r: 12, dx: tool === 'front' ? 8 : -3, dy: tool === 'front' ? 2 : -4 }];
   return { keys: [mk(up), mk(down)], trace: tool === 'goblet' ? 'wrist' : 'shoulder', loop: 'pingpong', equip: eq, follow: fol };
 }
 
 export function bulgarianSquat() {
-  const mk = hip => P(hip, -90, { foot: [176, ANKLE_Y], footBend: -1, arm: [90, 90], farFoot: [64, 142] });
+  const mk = hip => P(hip, -90, { foot: [176, ANKLE_Y], footBend: -1, arm: [90, 90], farFoot: [62, 138], farToe: 172 }); // dessus du pied posé sur le banc
   return {
     keys: [mk([152, 114]), mk([138, 150])], trace: 'hip', loop: 'pingpong',
     equip: [pad([40, 148], [80, 148], 9), line([48, 153], [48, G], 3), line([72, 153], [72, G], 3)], follow: [db('wrist', 8)],
@@ -55,11 +56,11 @@ export function wallSit() {
 }
 
 // ---------------- Fentes et step-up ----------------
-export function lunge({ barbell = false, body = false }) {
-  const mk = hipY => P([150, hipY], -90, { foot: [186, ANKLE_Y], footBend: -1, farFoot: [112, 190], arm: barbell ? [118, -70] : [90, 90] });
+export function lunge({ barbell = false, body = false, bag = false }) {
+  const mk = hipY => P([150, hipY], -90, { foot: [186, ANKLE_Y], footBend: -1, farFoot: [112, 190], arm: barbell ? [118, -70] : bag ? [64, -78] : [90, 90] });
   return {
     keys: [mk(118), mk(156)], trace: 'hip', loop: 'pingpong', equip: [],
-    follow: body ? [] : barbell ? [{ k: 'plate', at: 'shoulder', r: 11, dx: -3, dy: -4 }] : [db('wrist', 8)],
+    follow: body ? [] : bag ? [{ k: 'sack', end: true, at: 'shoulder', dx: -6, dy: -9 }] : barbell ? [{ k: 'plate', at: 'shoulder', r: 11, dx: -3, dy: -4 }] : [db('wrist', 8)],
   };
 }
 
@@ -68,7 +69,7 @@ export function stepUp() {
   const top = G - box;
   const a = P([166, 128], -90, { foot: [190, top - 6], footBend: -1, farFoot: [150, ANKLE_Y], arm: [90, 90] });
   const b = P([188, top - 6 - 84], -90, { foot: [190, top - 6], footBend: -1, farFoot: [194, top - 40], arm: [90, 90] });
-  return { keys: [a, b], trace: 'hip', loop: 'pingpong', equip: [rect(164, top, 70, box, '#334155', 3)], follow: [db('wrist', 8)] };
+  return { keys: [a, b], trace: 'hip', loop: 'pingpong', equip: [wood(164, top, 70, box)], follow: [db('wrist', 8)] };
 }
 
 // ---------------- Presses à cuisses ----------------
@@ -88,11 +89,11 @@ export function legPress({ kind = 'horizontal', calf = false }) {
   const hip = [104, 152];
   const torso = -116;
   const mkP = (foot, toe = -78) => P(hip, torso, { foot, footBend: -1, hand: [hip[0] + 10, hip[1] - 4], handBend: 1, toe });
-  const keys = calf ? [mkP([176, 124]), mkP([186, 124], -30)] : [mkP([158, 118]), mkP([180, 118])];
+  const keys = calf ? [mkP([180, 122], -88), mkP([180, 122], -36)] : [mkP([158, 118]), mkP([180, 118])];
   return {
     keys, trace: 'ankle', loop: 'pingpong',
     equip: [pad([hip[0] - 20, hip[1] + 6], [hip[0] + 24, hip[1] + 6], 10), pad([hip[0] - 20, hip[1] + 6], [hip[0] - 50, hip[1] - 34], 10), line([hip[0], hip[1] + 12], [hip[0], G - 4], 4, '#334155'), rect(70, G - 6, 190, 6, '#334155', 2), plates(250, 60, 18, 110, 4)],
-    follow: [{ k: 'padAt', at: 'ankle', dx: 6, dy: -26, w: 8, h: 54 }],
+    follow: [{ k: 'padAt', at: 'toe', dx: 3.5, dy: -18, w: 8, h: 54 }],
   };
 }
 
@@ -159,7 +160,7 @@ export function calfRaise({ machine = false, seated = false }) {
   const mk = (dy, toe, dx = 0) => P([HIP[0] + dx, HIP[1] - dy], -90, { foot: [150 + dx, ANKLE_Y - dy], footBend: -1, arm: [90, 90], toe });
   return {
     keys: [mk(0, 0), mk(16, 62, 6)], trace: 'ankle', loop: 'pingpong',
-    equip: machine ? [rect(120, G - 4, 60, 4, '#334155', 1), plates(240, 40, 18, 120, 4)] : [rect(140, G - 4, 40, 4, '#334155', 1)],
+    equip: machine ? [plates(240, 40, 18, 120, 4)] : [],
     follow: machine ? [{ k: 'padAt', at: 'shoulder', dx: -12, dy: -8, w: 24, h: 10 }] : [],
   };
 }
@@ -220,8 +221,8 @@ export function gluteKickback() {
   const sh = shoulderOf(hip, torso);
   const mk = foot => P(hip, torso, { foot, footBend: -1, farFoot: [128, ANKLE_Y], hand: pt(sh, 30, 8), handBend: 1 });
   return {
-    keys: [mk([156, 166]), mk([70, 150])], trace: 'ankle', loop: 'pingpong',
-    equip: [pulley([238, 190], 6), plates(236, 60, 18, 110, 3), line([170, 120], [232, 120], 5, '#475569')],
+    keys: [mk([150, 168]), mk([52, 153])], trace: 'ankle', loop: 'pingpong',
+    equip: [pulley([238, 190], 6), plates(236, 60, 18, 110, 3), line([189, 82], [232, 82], 4), line([232, 82], [232, G], 4)], hands: 'grip',
     follow: [cable([238, 190], 'ankle'), { k: 'padAt', at: 'ankle', dx: -4, dy: -3, w: 10, h: 8 }],
   };
 }
@@ -229,10 +230,10 @@ export function gluteKickback() {
 export function multiHip() {
   const hip = [150, 108];
   const sh = shoulderOf(hip, -90);
-  const mk = foot => P(hip, -90, { foot, footBend: -1, farFoot: [150, ANKLE_Y], hand: pt(sh, 14, 10), handBend: 1 });
+  const mk = foot => P(hip, -90, { foot, footBend: -1, farFoot: [150, ANKLE_Y], hand: pt(sh, 22, 34), handBend: 1 });
   return {
-    keys: [mk([150, ANKLE_Y]), mk([118, 160])], trace: 'ankle', loop: 'pingpong',
-    equip: [pad([hip[0] + 20, sh[1] - 10], [hip[0] + 20, hip[1] + 10], 10, true), rect(110, G - 6, 120, 6, '#334155', 2), plates(232, 60, 18, 110, 3)],
+    hands: 'grip', keys: [mk([156, 190]), mk([104, 176])], trace: 'ankle', loop: 'pingpong',
+    equip: [pad([hip[0] + 13, hip[1] - 4], [hip[0] + 25, hip[1] - 4], 10), line([hip[0] + 22, sh[1] + 34], [hip[0] + 22, G - 6], 4), rect(110, G - 6, 120, 6, '#334155', 2), plates(232, 60, 18, 110, 3)],
     follow: [{ k: 'padAt', at: 'ankle', dx: -6, dy: -8, w: 8, h: 14 }],
   };
 }
@@ -261,7 +262,19 @@ export function burpee() {
   const squat = P([124, 150], -20, { foot: [158, ANKLE_Y], footBend: -1, hand: [166, 188], handBend: 1 });
   const reach = P([132, 138], -45, { foot: [154, ANKLE_Y], footBend: -1, hand: [166, 156], handBend: 1 });
   const jump = P([150, 90], -90, { foot: [150, 166], footBend: -1, arm: [-80, -85] });
-  return { keys: [stand, reach, squat, plankUp, plankDown, plankUp, squat, rise, jump, land, stand], trace: 'hip', loop: 'cycle', equip: [], follow: [] };
+  return { keys: flow([[0, stand], [0.3, stand], [0.65, reach], [0.95, squat], [1.35, plankUp], [1.8, plankDown], [2, plankDown], [2.45, plankUp], [2.9, squat], [3.2, rise], [3.5, jump], [3.85, land], [4.3, stand], [4.5, stand]], 110), steps: { stand, reach, squat, plankUp, plankDown }, trace: 'hip', loop: 'cycle', equip: [], follow: [] };
+}
+
+/** Burpee saut en longueur (HYROX) : au sol, puis saut vers l'avant pieds joints. */
+export function burpeeBroadJump() {
+  const X = -50; const mv = (p, d) => { const o = { ...p }; ['hip', 'foot', 'hand', 'farFoot'].forEach(k => { if (o[k]) o[k] = [o[k][0] + d, o[k][1]]; }); return o; };
+  const s = burpee().steps; const [stand, reach, squat, plankUp, plankDown] = [s.stand, s.reach, s.squat, s.plankUp, s.plankDown].map(p => mv(p, X));
+  const load = P([130 + X, 146], -58, { foot: [152 + X, ANKLE_Y], footBend: -1, arm: [150, 150], raw: true });
+  const take = P([166 + X, 106], -64, { foot: [158 + X, 184], footBend: -1, arm: [-30, -36], toe: 62, raw: true });
+  const fly = P([200 + X, 98], -72, { foot: [224 + X, 152], footBend: -1, arm: [4, 4], toe: 10, raw: true });
+  const land = P([214 + X, 146], -60, { foot: [238 + X, ANKLE_Y], footBend: -1, arm: [20, 24], raw: true });
+  const end = mv(stand, 88);
+  return { keys: flow([[0, stand], [0.3, stand], [0.6, reach], [0.9, squat], [1.3, plankUp], [1.7, plankDown], [1.9, plankDown], [2.35, plankUp], [2.8, squat], [3.2, load], [3.45, take], [3.75, fly], [4.1, land], [4.8, end], [5.1, end]], 120), trace: 'hip', loop: 'cycle', equip: [], follow: [] };
 }
 
 export function mountainClimber() {

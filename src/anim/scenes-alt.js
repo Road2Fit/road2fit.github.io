@@ -1,4 +1,4 @@
-import { G, line, pad, plates, pulley, rect, txt } from './kit';
+import { G, line, pad, plates, pulley, rect } from './kit';
 
 // Vues supplémentaires (de face ou de dos) pour les exercices dont le mouvement est masqué de profil :
 // bras qui s'ouvrent sur les côtés, bras tendus qui se ressemblent, largeur de prise, trajet des coudes…
@@ -10,7 +10,7 @@ const floorRect = (w = 120) => rect(C - w / 2, G - 6, w, 6, '#334155', 2);
 const seat = (hy = 150, w = 60) => [pad([C - w / 2, hy + 8], [C + w / 2, hy + 8], 10), line([C, hy + 14], [C, G - 4], 4, '#334155'), floorRect(100)];
 
 // ---------------- Allongé : vue depuis les pieds (développés, écartés) ----------------
-const benchEnd = () => [pad([C - 22, 152], [C + 22, 152], 10), line([C - 14, 158], [C - 14, G], 3), line([C + 14, 158], [C + 14, G], 3), txt([C - 38, 190], 'vue depuis les pieds', 8, '#94a3b8')];
+const benchEnd = () => [pad([C - 22, 152], [C + 22, 152], 10), line([C - 14, 158], [C - 14, G], 3), line([C + 14, 158], [C + 14, G], 3)];
 const lyingBase = { noLegs: true, noHead: true, box: [50, 50, 220, 160] };
 
 export function lyingPressFront({ tool = 'barbell', grip = 34 }) {
@@ -44,7 +44,7 @@ export function chestMachineFront({ hammer = false }) {
   const mk = (x, y) => F(hy, { flat: true, hand: [C + x, y], knee: [C + 22, hy] });
   return {
     view: 'front', trace: 'wrist', loop: 'pingpong', keys: [mk(52, 112), mk(20, 104)],
-    equip: [...seat(hy), pad([C - 18, 120], [C + 18, 120], 9, true), txt([C - 56, -6], hammer ? 'bras indépendants (iso-latéral) : trajet convergent' : 'trajet guidé, mains qui se rapprochent', 8, '#94a3b8')],
+    equip: [...seat(hy), pad([C - 18, 120], [C + 18, 120], 9, true)],
     follow: [{ k: 'handle', at: 'wrist' }],
   };
 }
@@ -62,22 +62,24 @@ export function cableFlyFront() {
 // ---------------- Tractions (de dos) ----------------
 export function pullUpBack({ grip = 36, assisted = false, hang = false }) {
   const mk = (hy, lift = 0) => F(hy, { lift, hand: [C + grip, -14], handBend: -1, knee: [C + 8, hy + 40] });
-  const keys = hang ? [mk(86, 0), mk(82, 4)] : [mk(86), mk(46)];
+  const top = grip < 30 ? 41 : 42;
+  const keys = hang ? [mk(86, 5), mk(81, 0)] : [mk(86, 5), mk(76), mk(57), mk(top)]; // mêmes étapes que la vue de profil
+  if (!hang) keys.smooth = true;
   return {
-    view: 'front', back: true, trace: 'shoulder', loop: 'pingpong', keys, hold: hang,
-    equip: [line([C - 56, -14], [C + 56, -14], 4), line([C - 56, -14], [C - 56, G], 4), line([C + 56, -14], [C + 56, G], 4), ...(assisted ? [txt([C - 44, 196], 'contrepoids : genoux sur le support', 8, '#94a3b8')] : [])],
+    view: 'front', back: true, hang: true, hands: 'grip', trace: 'shoulder', loop: 'pingpong', keys, hold: hang,
+    equip: [line([C - 56, -14], [C + 56, -14], 4), line([C - 56, -14], [C - 56, G], 4), line([C + 56, -14], [C + 56, G], 4)],
     follow: [],
   };
 }
 
 // ---------------- Tirages verticaux (de face) ----------------
-export function pulldownFront({ grip = 38 }) {
+export function pulldownFront({ grip = 38, levers = false }) {
   const hy = 150;
   const mk = (x, y) => F(hy, { hand: [C + x, y], handBend: 1, knee: [C + 22, hy] });
   return {
     view: 'front', trace: 'wrist', loop: 'pingpong', keys: [mk(grip, 46), mk(Math.max(12, grip - 6), 112)],
     equip: [...seat(hy), pad([C - 30, hy - 6], [C + 30, hy - 6], 8, true), line([C - 40, -14], [C + 40, -14], 3), pulley([C, -14], 6)],
-    follow: [{ k: 'cable', from: [C + 6, -14], at: 'wrist' }, { k: 'handle', at: 'wrist' }],
+    follow: levers ? [{ k: 'lever', pivot: [C + 30, -14], at: 'wrist', w: 5 }, { k: 'handle', at: 'wrist' }] : [bar('wrist', { ext: 10, plates: false, cable: [C, -14] })],
   };
 }
 
@@ -88,7 +90,7 @@ export function rowBack({ tool = 'barbell' }) {
   if (tool === 'db') {
     const mkd = (x, y) => F(112, { bend: 1, hand: [C + x, y], handL: [C - 44, 134], handBend: -1, foot: [C + 16, 194] });
     return {
-      view: 'front', back: true, trace: 'wrist', loop: 'pingpong', keys: [mkd(24, 158), mkd(34, 118)],
+      view: 'front', back: true, trace: 'wrist', loop: 'pingpong', keys: [mkd(24, 158), mkd(27, 118)],
       equip: [pad([C - 76, 140], [C - 28, 140], 9), line([C - 68, 145], [C - 68, G], 3), line([C - 36, 145], [C - 36, G], 3)],
       follow: [{ k: 'db', at: 'wrist', r: 9, side: 'R' }],
     };
@@ -101,7 +103,7 @@ export function seatedRowFront({ hammer = false }) {
   const mk = (x, y) => F(hy, { hand: [C + x, y], handBend: -1, knee: [C + 22, hy] });
   return {
     view: 'front', trace: 'wrist', loop: 'pingpong', keys: [mk(12, 118), mk(28, 126)],
-    equip: [...seat(hy), pad([C - 24, 124], [C + 24, 124], 8, true), hammer ? txt([C - 56, -6], 'bras indépendants (iso-latéral)', 8, '#94a3b8') : txt([C - 40, -6], 'les coudes passent derrière le dos', 8, '#94a3b8')],
+    equip: [...seat(hy), pad([C - 24, 124], [C + 24, 124], 8, true)],
     follow: [{ k: 'handle', at: 'wrist' }],
   };
 }
@@ -126,8 +128,8 @@ export function overheadFront({ tool = 'barbell' }) {
 export function facePullFront() {
   const mk = (x, y) => F(112, { hand: [C + x, y], handBend: 1, foot: [C + 14, 194] });
   return {
-    view: 'front', trace: 'wrist', loop: 'pingpong', keys: [mk(14, 70), mk(26, 42)],
-    equip: [floorRect(80), txt([C - 48, -8], 'la corde vient vers le visage', 8, '#94a3b8')],
+    view: 'front', trace: 'wrist', loop: 'pingpong', keys: [mk(8, 70), mk(26, 42)],
+    equip: [floorRect(80)],
     follow: [{ k: 'cable', from: [C + 2, 62], at: 'wrist', dash: '2 3' }, { k: 'handle', at: 'wrist' }],
   };
 }
@@ -149,13 +151,14 @@ export function squatFrontView({ tool = 'barbell' } = {}) {
     const sy = hy - 52 * (1 - 0.75 * bend);
     if (tool === 'goblet') return [C + 7, sy + 22];
     if (tool === 'free') return [C + 26, sy + 8]; // mains aux poignées, à hauteur d'épaules
+    if (tool === 'front') return [C + 24, sy - 4]; // coudes devant, doigts sous la barre
     return [C + 36, sy + 6];
   };
   const mk = (hy, bend, kx, ky) => F(hy, { bend, knee: [C + kx, ky], hand: handFor(hy, bend), handBend: 1 });
   return {
     view: 'front', trace: 'shoulder', loop: 'pingpong', keys: [mk(112, 0, 13, 152), mk(152, 0.4, 27, 154)],
-    equip: [floorRect(120), txt([C - 56, -8], 'genoux dans l’axe des pieds', 8, '#94a3b8')],
-    follow: tool === 'goblet' ? [{ k: 'ball', at: 'wrist', r: 8, dx: -7, side: 'R' }] : tool === 'free' ? [] : [bar('shoulder', { dy: -5, ext: 22, r: 11 })],
+    ...(tool === 'front' ? { hands: 'grip' } : {}), equip: [floorRect(120)],
+    follow: tool === 'goblet' ? [{ k: 'db', at: 'wrist', r: 9, h: 90, dx: -7, dy: 2, side: 'R' }] : tool === 'free' ? [] : [bar('shoulder', { dy: tool === 'front' ? 0 : -5, ext: 24, r: 14 })],
   };
 }
 
@@ -183,7 +186,7 @@ export function overheadExtBack({ cable = false } = {}) {
 export function calfBack() {
   const mk = (hy, fy) => F(hy, { foot: [C + 11, fy], handBend: 1, hand: [C + 25, hy + 6] });
   return {
-    view: 'front', back: true, trace: 'ankle', loop: 'pingpong', keys: [mk(110, 192), mk(100, 182)],
+    view: 'front', back: true, heel: true, trace: 'ankle', loop: 'pingpong', keys: [mk(112, 194), mk(100, 182)],
     equip: [floorRect(110)],
     follow: [],
   };
@@ -195,14 +198,14 @@ export function pushUpFront({ narrow = false }) {
   const mk = hy => F(hy, { bend: 1, hand: [C + g, 196], handBend: -1 });
   return {
     view: 'front', noLegs: true, trace: 'shoulder', loop: 'pingpong', keys: [mk(151), mk(181)],
-    equip: [floorRect(160), txt([C - 56, 14], 'vue depuis la tête', 8, '#94a3b8')], follow: [],
+    equip: [floorRect(160)], follow: [],
   };
 }
 
 export function dipsFront() {
   const mk = hy => F(hy, { hand: [C + 31, 124], handBend: -1 });
   return {
-    view: 'front', noLegs: true, trace: 'shoulder', loop: 'pingpong', keys: [mk(118), mk(148)],
+    view: 'front', noLegs: true, shorts: true, hands: 'grip', trace: 'shoulder', loop: 'pingpong', keys: [mk(118), mk(148)],
     equip: [pad([C - 42, 128], [C - 22, 128], 7), pad([C + 22, 128], [C + 42, 128], 7), line([C - 32, 132], [C - 32, G], 4), line([C + 32, 132], [C + 32, G], 4)], follow: [],
   };
 }
@@ -212,12 +215,12 @@ export function multiHipFront() {
   const mk = x => F(110, { hand: [C + 26, 112], handBend: 1, foot: [C + x, x > 20 ? 176 : 194], footL: [C - 14, 194] });
   return {
     view: 'front', trace: 'ankle', loop: 'pingpong', keys: [mk(14), mk(60)],
-    equip: [floorRect(160), pad([C - 40, 120], [C - 40, 160], 7, true)], follow: [],
+    equip: [floorRect(160), line([C + 40, 112], [C + 40, G], 4), line([C + 18, 112], [C + 40, 112], 4)], follow: [{ k: 'padAt', at: 'ankle', side: 'R', dx: 3, dy: -22, w: 8, h: 18 }],
   };
 }
 
 // ---------------- Soulevé de terre : vue de face (barre contre les cuisses, genoux alignés sur les pieds) ----------------
-export function deadliftFront({ sumo = false, rdl = false } = {}) {
+export function deadliftFront({ sumo = false, rdl = false, tool = 'barbell' } = {}) {
   const kx = C + (sumo ? 46 : 18); // genou : tibias verticaux (les cuisses partent vers la caméra, donc raccourcies)
   const hx = C + (sumo ? 14 : 24);
   const foot = sumo ? { foot: [kx, 194] } : {};
@@ -226,12 +229,12 @@ export function deadliftFront({ sumo = false, rdl = false } = {}) {
   return {
     view: 'front', trace: 'wrist', loop: 'pingpong', keys: rdl ? [top, F(120, { bend: 0.75, knee: [kx, 152], hand: [hx, 150], handBend: 1 })] : [bottom, top], // roumain : on part d'en haut et on descend moins bas
     equip: [floorRect(sumo ? 150 : 110)],
-    follow: [bar('wrist', { ext: 16, r: 15, dy: 0 })],
+    follow: tool === 'trap' ? [{ k: 'hexbar', at: 'wrist', r: 16 }] : tool === 'machine' ? [{ k: 'lever', pivot: [C + 48, 176], at: 'wrist', w: 5 }, { k: 'handle', at: 'wrist' }] : [bar('wrist', { ext: 16, r: 17, dy: 0 })],
   };
 }
 
 // ---------------- Curl : vue de face (les coudes restent le long du corps ; en alternance : un bras monte pendant que l'autre descend) ----------------
-export function curlFront({ alternate = false } = {}) {
+export function curlFront({ alternate = false, cable = false } = {}) {
   const down = [C + 24, 116];
   const up = [C + 33, 74];
   const both = (r, l) => F(112, { hand: r, handL: [2 * C - l[0], l[1]], handBend: 1 });
@@ -239,8 +242,8 @@ export function curlFront({ alternate = false } = {}) {
   const keys = alternate ? [both(down, up), both(up, down)] : [same(down), same(up)];
   return {
     view: 'front', trace: 'wrist', loop: 'pingpong', keys,
-    equip: [floorRect(100)],
-    follow: alternate ? [{ k: 'db', at: 'wrist', r: 7 }] : [bar('wrist', { ext: 12, r: 6 })],
+    equip: cable ? [floorRect(100), { k: 'pulley', c: [C, 190], r: 6 }] : [floorRect(100)],
+    follow: alternate ? [{ k: 'db', at: 'wrist', r: 7 }] : cable ? [bar('wrist', { ext: 9, plates: false, cable: [C, 190] })] : [bar('wrist', { ext: 12, r: 6 })],
   };
 }
 
@@ -263,11 +266,11 @@ const rotOf = (th, x, y) => {
 const topPose = (th, hand, handL) => ({ c: C, hipY: TOPY, twist: th, hand, handL, handBend: 1 });
 
 export function rotaryTop() {
-  const mk = th => ({ ...topPose(th, rotOf(th, 8, -26), rotOf(th, -8, -26)), handBend: -1 });
+  const mk = th => ({ ...topPose(th, rotOf(th, 24, -34), rotOf(th, -24, -34)), handBend: 1 }); // mains sur les poignées, devant la poitrine
   return {
     view: 'top', box: [70, 24, 180, 135], legs: 'seated', trace: 'wrist', loop: 'pingpong', keys: [mk(-38), mk(0), mk(38)],
-    equip: [rect(C - 30, TOPY - 14, 60, 40, '#334155', 10), txt([76, 36], 'vue de dessus : seuls les épaules', 7, '#94a3b8'), txt([76, 46], 'et le buste tournent, le bassin reste fixe', 7, '#94a3b8')],
-    follow: [],
+    equip: [rect(C - 30, TOPY - 14, 60, 40, '#334155', 10)],
+    hands: 'grip', follow: [],
   };
 }
 
@@ -275,7 +278,7 @@ export function woodchopTop() {
   const mk = th => topPose(th, rotOf(th, 4, -46), rotOf(th, -6, -46));
   return {
     view: 'top', box: [70, 24, 180, 135], legs: 'standing', trace: 'wrist', loop: 'pingpong', keys: [mk(34), mk(0), mk(-34)],
-    equip: [pulley([C + 84, 40], 7), txt([76, 36], 'vue de dessus : le buste pivote,', 7, '#94a3b8'), txt([76, 46], 'les pieds restent fixes', 7, '#94a3b8')],
+    equip: [pulley([C + 84, 40], 7)],
     follow: [{ k: 'handle', at: 'wrist' }, { k: 'cable', from: [C + 84, 40], at: 'wrist', dash: '2 3' }],
   };
 }
@@ -284,7 +287,7 @@ export function pallofTop() {
   const mk = reach => topPose(0, [C + 3, TOPY - 4 - reach], [C - 3, TOPY - 4 - reach]);
   return {
     view: 'top', box: [70, 24, 180, 135], legs: 'standing', trace: 'wrist', loop: 'pingpong', keys: [mk(16), mk(46)],
-    equip: [pulley([C + 84, TOPY - 16], 7), txt([76, 36], 'vue de dessus : le câble tire sur le côté,', 7, '#94a3b8'), txt([76, 46], 'le buste résiste et ne tourne pas', 7, '#94a3b8')],
+    equip: [pulley([C + 84, TOPY - 16], 7)],
     follow: [{ k: 'handle', at: 'wrist' }, { k: 'cable', from: [C + 84, TOPY - 16], at: 'wrist', dash: '2 3' }],
   };
 }

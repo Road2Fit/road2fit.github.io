@@ -1,5 +1,5 @@
 import { plank, shoulderXFor } from './scenes-pull';
-import { ANKLE_Y, G, P, horn, cable, db, flatBench, handle, inclineBench, lever, line, pad, plate, plates, pt, pulley, rect, shoulderOf, stack } from './kit';
+import { ANKLE_Y, G, P, horn, cable, db, flatBench, handle, inclineBench, lever, line, pad, plate, plates, pt, pulley, rect, shoulderOf, stack, wood } from './kit';
 
 // ---------------- Développés couchés (barre, haltères, Smith) ----------------
 // ang : inclinaison du banc en degrés (0 plat, 30 incliné, -15 décliné)
@@ -10,13 +10,13 @@ export function benchPress({ tool = 'barbell', ang = 0, closeGrip = false }) {
   const sh = shoulderOf(hip, torso);
   const start = pt(sh, 4 + ang * 0.1, -17);
   const end = pt(sh, 2 + ang * 0.25, -53);
-  const common = { torso, neck: 14, foot: [226, ANKLE_Y], footBend: -1, handBend: 1 };
+  const common = { torso, neck: 14, foot: ang < 0 ? [236, 180] : [226, ANKLE_Y], footBend: -1, handBend: 1 };
   const keys = [P(hip, torso, { ...common, hand: start }), P(hip, torso, { ...common, hand: end })];
   const bench = flat
     ? flatBench(84, 214)
     : ang > 0
       ? inclineBench([196, 152], ang, 76, 36, 152)
-      : [pad([90, 128], [214, 150], 9), line([100, 134], [100, G], 3), line([204, 156], [204, G], 3)];
+      : [pad([88, 177], [210, 144], 9), line([98, 180], [98, G], 3), line([204, 152], [204, G], 3), line([206, 150], [246, 178], 3), { k: 'circle', c: [246, 174], r: 6, fill: '#7b8492' }]; // décliné : tête plus basse que le bassin, chevilles sous le boudin
   const eq = [...bench];
   const fol = [];
   if (tool === 'barbell') {
@@ -49,7 +49,7 @@ export function machinePress({ hammer = false, incline = false }) {
     line([hip[0] + 4, hip[1] + 12], [hip[0] + 4, G - 4], 4, '#334155'),
     rect(hip[0] - 30, G - 6, 100, 6, '#334155', 2),
     ...(hammer
-      ? horn(hip[0] - 84, sh[1] + 4)
+      ? [line([hip[0] - 52, sh[1] + 4], [hip[0] - 14, sh[1] + 6], 4), ...horn(hip[0] - 84, sh[1] + 4)]
       : [plates(90, 40, 18, 100, 4), line([99, 40], [99, 24], 2, '#cbd5e1'), pulley([110, 24], 5), line([110, 24], [hip[0] - 14, 24], 1.6, '#cbd5e1'), line([hip[0] - 14, 24], [hip[0] - 14, backTop[1] - 6], 1.6, '#cbd5e1')]),
   ];
   const fol = [handle('wrist'), { k: 'lever', pivot: [hip[0] + (incline ? -4 : -10), sh[1] + 4], at: 'wrist', w: hammer ? 8 : 5 }];
@@ -63,13 +63,27 @@ export function pushUp({ feetUp = 0, narrow = false, handsUp = 0 }) {
   const handX = shoulderXFor(ankle, 142 - handsUp);
   const mk = shY => plank(ankle, [shoulderXFor(ankle, shY - handsUp), shY - handsUp], { hand: [handX, 196 - handsUp], handBend: 1 });
   const eq = [];
-  if (handsUp) eq.push(rect(handX - 22, 196 - handsUp + 4, 44, handsUp, '#475569', 3));
-  if (feetUp) eq.push(rect(46, 190 - feetUp + 4, 50, feetUp + 6, '#475569', 3));
+  if (handsUp) eq.push(wood(handX - 24, G - handsUp, 48, handsUp));
+  if (feetUp) eq.push(wood(44, G - feetUp, 48, feetUp));
   return { keys: [mk(142), mk(172)], trace: 'shoulder', loop: 'pingpong', equip: eq, follow: [], narrow };
 }
 
+/** Pompes pseudo-planche : mains près des hanches, épaules loin devant les mains. */
+export function pseudoPlanche() {
+  const ankle = [70, 190];
+  const handX = shoulderXFor(ankle, 147) - 20;
+  const mk = shY => plank(ankle, [shoulderXFor(ankle, shY), shY], { hand: [handX, 196], handBend: 1 });
+  return { keys: [mk(147), mk(172)], trace: 'shoulder', loop: 'pingpong', equip: [], follow: [] };
+}
+/** Pompes archer (vues depuis la tête) : on descend vers une main, l'autre bras reste tendu sur le côté. */
+export function archerPushUp() {
+  const c = 160;
+  const mk = (cx, hipY) => ({ c: cx, hipY, bend: 1, hand: [c + 50, 196], handL: [c - 50, 196], handBend: -1 });
+  return { view: 'front', noLegs: true, keys: [mk(160, 153), mk(181, 178)], trace: 'shoulder', loop: 'pingpong', equip: [], follow: [] };
+}
+
 // ---------------- Dips ----------------
-export function dips({ benchDips = false, machine = false }) {
+export function dips({ benchDips = false, machine = false, rings = false }) {
   if (benchDips) {
     // mains sur un banc derrière soi, jambes tendues devant
     const mk = hipY => P([132, hipY], -90, { foot: [176, ANKLE_Y], footBend: -1, hand: [116, 122], handBend: 1 });
@@ -94,8 +108,9 @@ export function dips({ benchDips = false, machine = false }) {
   // barres parallèles : bras tendus en haut, coudes à 90° en bas, jambes pliées derrière
   const up = P([146, 120], -72, { foot: [106, 158], footBend: -1, hand: [160, 124], handBend: 1 });
   const down = P([142, 146], -72, { foot: [102, 176], footBend: -1, hand: [160, 124], handBend: 1 });
+  if (rings) return { keys: [up, down], trace: 'shoulder', loop: 'pingpong', equip: [line([120, -30], [200, -30], 4)], follow: [{ k: 'strap', from: [160, -30], at: 'wrist' }] };
   return {
-    keys: [up, down], trace: 'shoulder', loop: 'pingpong',
+    keys: [up, down], trace: 'shoulder', loop: 'pingpong', hands: 'grip',
     equip: [pad([146, 128], [186, 128], 6), line([184, 128], [184, G], 4), line([150, 128], [150, G], 4)], follow: [],
   };
 }
@@ -107,7 +122,7 @@ export function fly({ tool = 'db', ang = 0 }) {
     const sh = shoulderOf(hip, -92);
     const c = { torso: -92, foot: [214, ANKLE_Y], footBend: -1, handBend: 1 };
     // vue de profil : les bras s'ouvrent vers l'arrière puis se referment devant
-    const open = P(hip, -92, { ...c, hand: pt(sh, 6, 4), handBend: 1 });
+    const open = P(hip, -92, { ...c, hand: pt(sh, 13, 3), armFlat: 1 });
     const closed = P(hip, -92, { ...c, hand: pt(sh, 52, 6), handBend: 1 });
     return {
       keys: [open, closed], trace: 'wrist', loop: 'pingpong',
@@ -119,7 +134,7 @@ export function fly({ tool = 'db', ang = 0 }) {
     const hip = [150, 112];
     const sh = shoulderOf(hip, -80);
     const c = { torso: -80, foot: [150, ANKLE_Y], footBend: -1, handBend: 1 };
-    const wide = P(hip, -80, { ...c, hand: [sh[0] - 36, sh[1] + 10] });
+    const wide = P(hip, -80, { ...c, hand: [sh[0] - 26, sh[1] - 4], armFlat: 1 }); // bras ouverts sur les côtés : raccourcis
     const close = P(hip, -80, { ...c, hand: [sh[0] + 34, sh[1] + 30] });
     return {
       keys: [wide, close], trace: 'wrist', loop: 'pingpong',
@@ -134,7 +149,7 @@ export function fly({ tool = 'db', ang = 0 }) {
   const sh = shoulderOf(hip, torso);
   const c = { torso, neck: 14, foot: [226, ANKLE_Y], footBend: -1, handBend: 1 };
   const top = P(hip, torso, { ...c, hand: pt(sh, 3, -52) });
-  const low = P(hip, torso, { ...c, hand: pt(sh, -6, -10) });
+  const low = P(hip, torso, { ...c, hand: pt(sh, -9, -13), armFlat: 0.8 }); // bras ouverts, presque tendus, vus en raccourci
   return {
     keys: [low, top], trace: 'wrist', loop: 'pingpong',
     equip: flat ? flatBench(84, 214) : inclineBench([196, 152], ang, 76, 36, 152),

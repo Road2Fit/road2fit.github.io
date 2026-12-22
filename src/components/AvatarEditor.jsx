@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Figure } from '../anim/Figure';
 import { movementFor } from '../anim/resolve';
-import { poseAt, tempoU } from '../anim/skeleton';
-import { AVATAR_DEFAULT, BODIES, BOTTOMS, CLOTH_COLORS, HAIRS, HAIR_COLORS, SKINS, TOPS, cleanAvatar, cleanNumber } from '../anim/avatar';
+import { breathAt, poseAt, tempoU } from '../anim/skeleton';
+import { AVATAR_DEFAULT, BODIES, BOTTOMS, CLOTH_COLORS, HAIRS, HAIR_COLORS, SKINS, TOPS, changeLook, cleanAvatar, cleanNumber } from '../anim/avatar';
 import { ITEMS, SLOTS, canBuy, coinsForLevel, coinsLeft } from '../anim/shop';
 
 // « Mon avatar » (4.39) : le personnage des animations d'exercices, habillé à son goût. Ouvert depuis le profil.
@@ -33,7 +33,7 @@ function Preview({ avatar }) {
     <div className="grid grid-cols-2 gap-2" data-testid="avatar-preview">
       {views.map((sc, i) => (
         <div key={i} className="rounded-xl overflow-hidden border border-slate-700">
-          <Figure scene={sc} pose={poseAt(sc.keys, tempoU(phase, sc.loop, 1))} avatar={avatar} showMuscles={false} />
+          <Figure scene={sc} pose={poseAt(sc.keys, tempoU(phase, sc.loop, i ? 0 : 1))} avatar={avatar} showMuscles={false} breath={breathAt(phase, sc.loop, i ? 0 : 1)} />
         </div>
       ))}
     </div>
@@ -126,8 +126,8 @@ function Shop({ a, level, owned, tryOn, setTryOn, onBuy, onWear, onNumber }) {
 export function AvatarLookRows({ a, set }) {
   const row = (title, children) => <div className="space-y-1.5"><p className="text-xs font-black text-slate-300 uppercase tracking-wide">{title}</p>{children}</div>;
   return (<>
+    {row('Personnage', <Chips k="body" list={BODIES} value={a.body} set={set} />)}
     {row('Peau', <Swatches k="skin" list={SKINS} value={a.skin} set={set} />)}
-    {row('Silhouette', <Chips k="body" list={BODIES} value={a.body} set={set} />)}
     {row('Cheveux', <><Chips k="hair" list={HAIRS} value={a.hair} set={set} /><Swatches k="hairColor" list={HAIR_COLORS} value={a.hairColor} set={set} /></>)}
     {row('Haut', <><Chips k="top" list={TOPS} value={a.top} set={set} /><Swatches k="topColor" list={CLOTH_COLORS} value={a.topColor} set={set} /></>)}
     {row('Bas', <><Chips k="bottom" list={BOTTOMS} value={a.bottom} set={set} /><Swatches k="bottomColor" list={CLOTH_COLORS} value={a.bottomColor} set={set} /></>)}
@@ -140,7 +140,7 @@ export function AvatarEditor({ avatar, onChange, onClose, level = 1, owned = [],
   const a = cleanAvatar(avatar);
   const [tab, setTab] = useState('look');
   const [tryOn, setTryOn] = useState({});
-  const set = (k, v) => onChange({ ...a, [k]: v });
+  const set = (k, v) => onChange(changeLook(a, k, v));
   const wear = (slot, id) => { const items = { ...(a.items || {}) }; if (id) items[slot] = id; else delete items[slot]; onChange({ ...a, items }); };
   const buy = it => { if (!onBuy || !canBuy(it, level, owned)) return; onBuy(it); setTryOn(t => ({ ...t, [it.slot]: undefined })); };
   const shown = { ...a, items: { ...(a.items || {}), ...Object.fromEntries(Object.entries(tryOn).filter(([, v]) => v)) } };

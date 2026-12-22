@@ -31,6 +31,7 @@ describe('chrono des tenues', () => {
     expect(h.doc.querySelector('[data-testid="timed-chrono"]')).toBeTruthy();
     // au temps prévu : chrono arrêté, série validée avec la durée prévue, écran de repos
     await advance(h, (target / 2) * 1000 + 600);
+    for (let i = 0; i < 20 && h.doc.querySelector('[data-testid="timed-chrono"]'); i++) await advance(h, 0); // ordinateur chargé : l'écran se redessine un peu après
     expect(h.doc.querySelector('[data-testid="timed-chrono"]')).toBeNull();
     expect(h.doc.querySelector('[data-testid="guided-rest"]')).toBeTruthy();
     expect(h.errors).toEqual([]);

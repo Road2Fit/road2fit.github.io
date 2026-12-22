@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Figure } from '../anim/Figure';
 import { flagAnimation } from '../lib/movement';
 import { animatedList, animationIdFor, movementFor } from '../anim/resolve';
-import { effortAt, firstPhaseEnd, phaseOfU, phaseToU, poseAt, tempoU } from '../anim/skeleton';
+import { breathAt, effortAt, firstPhaseEnd, phaseOfU, phaseToU, poseAt, tempoU } from '../anim/skeleton';
 import { applyMistake, mistakesFor } from '../anim/mistakes';
 
 const CYCLE_MS = 5200;
@@ -104,6 +104,7 @@ export function MovementPreview({ initial = null }) {
   const phaseLabel = goingForward ? labels[0] : labels[1];
   const ghostU = loop === 'cycle' ? (baseU + 0.2) % 1 : goingForward ? 1 : 0;
   const showGhost = err === 'short';
+  const mouth = scene ? breathAt(phase, loop, eff, !!(info && info.hold)) : null; // la bouche du personnage suit la pastille
   const breath = !info ? '' : info.hold ? 'Respire calmement' : loop === 'cycle' ? 'Respire en rythme' : (goingForward ? eff === 0 : eff === 1) ? 'Expire' : 'Inspire';
   const geste = info && info.g ? info.g : [];
   const activeGeste = playing && geste.length ? Math.min(geste.length - 1, Math.floor(phase * geste.length)) : -1;
@@ -126,7 +127,7 @@ export function MovementPreview({ initial = null }) {
               {views.map(v => (
                 <section key={v.key} className={`relative rounded-xl overflow-hidden border ${errInfo ? 'border-rose-500/70' : 'border-slate-800'}`}>
                   <h4 className="absolute top-1.5 left-2 z-10 text-[0.65rem] font-black uppercase tracking-wider text-slate-400">{v.label}</h4>
-                  <Figure scene={v.scene} pose={poseOf(v.scene)} muscleText={info ? info.m : ''} bad={!!errInfo} effort={effort} showMuscles={showMuscles} showTrace={showPath} />
+                  <Figure scene={v.scene} pose={poseOf(v.scene)} muscleText={info ? info.m : ''} bad={!!errInfo} effort={effort} breath={mouth} showMuscles={showMuscles} showTrace={showPath} />
                   {(showPath || showGhost) && <div className="absolute inset-0 pointer-events-none"><Figure scene={v.scene} pose={poseAt(v.scene.keys, ghostU)} ghost /></div>}
                 </section>
               ))}

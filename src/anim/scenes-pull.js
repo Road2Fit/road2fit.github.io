@@ -1,5 +1,5 @@
 import { SEG, ik } from './skeleton';
-import { ANKLE_Y, G, P, horn, cable, db, flatBench, handle, lever, line, pad, plate, plates, pt, pulley, rect, shoulderOf } from './kit';
+import { ANKLE_Y, G, P, horn, cable, db, flatBench, handle, lever, line, mat, pad, plate, plates, pt, pulley, rect, shoulderOf } from './kit';
 
 const rad = d => (d * Math.PI) / 180;
 const hipFor = (sh, torso) => [sh[0] - SEG.torso * Math.cos(rad(torso)), sh[1] - SEG.torso * Math.sin(rad(torso))];
@@ -16,27 +16,34 @@ export function plank(ankle, shoulder, o = {}) {
 export const shoulderXFor = (ankle, shoulderY, chord = 134) => ankle[0] + Math.sqrt(Math.max(0, chord * chord - (shoulderY - ankle[1]) ** 2));
 
 // ---------------- Tractions (pronation / supination / assistée / suspension) ----------------
-export function pullUp({ grip = 'pro', assisted = false, hang = false }) {
-  // barre assez haute pour que les pieds ne touchent jamais le sol ; en montant, les épaules reculent et le buste s'incline pour que la tête passe la barre
+export function pullUp({ assisted = false, hang = false }) {
+  // barre assez haute pour que les pieds ne touchent jamais le sol. Départ épaules relâchées (vers les oreilles), les omoplates
+  // descendent d'abord, puis le buste s'incline un peu en arrière pour que le menton passe au-dessus de la barre.
   const barY = -14;
   const hx = 152;
-  const mk = (sh, torso) => P(hipFor(sh, torso), torso, { hand: [hx, barY], handBend: 1, leg: [92, 112], toe: 60 });
-  void grip;
-  const bend = 1;
-  const hangPose = mk([hx - 2, barY + 53], -92);
-  const topPose = mk([hx - 22, barY + 12], -108);
+  const legs = assisted ? { leg: [80, 178], toe: 168 } : { leg: [92, 112], toe: 70 };
+  const mk = (sh, torso, lift = 0) => P(pt(hipFor(sh, torso), 0, lift), torso, { hand: [hx, barY], handBend: 1, ...legs, ...(lift ? { lift } : {}) });
   const eq = [line([hx - 40, barY], [hx + 40, barY], 4), line([hx - 40, barY], [hx - 40, G], 4), line([hx + 40, barY], [hx + 40, G], 4)];
   const fol = [];
-  if (assisted) {
+  if (assisted) { // plateau sous les genoux, relié au contrepoids
     eq.push(plates(236, 40, 18, 110, 5), rect(228, G - 6, 40, 6, '#334155', 2));
-    fol.push({ k: 'padAt', at: 'knee', dx: 2, dy: 8, w: 24, h: 6 }, { k: 'cable', from: [245, 40], at: 'knee' });
+    fol.push({ k: 'padAt', at: 'knee', dx: -28, dy: 6, w: 38, h: 7 }, { k: 'lever', pivot: [226, 150], at: 'knee', w: 5 });
   }
-  if (hang) {
-    const slight = P(hangPose.hip, -92, { hand: [hx, barY], handBend: bend, leg: [92, 112], toe: 60, lift: 0 });
-    const active = P([hangPose.hip[0], hangPose.hip[1] - 4], -92, { hand: [hx, barY], handBend: bend, leg: [92, 112], toe: 60, lift: 4 });
-    return { keys: [slight, active], trace: 'shoulder', loop: 'pingpong', equip: eq, follow: fol, hold: true };
-  }
-  return { keys: [hangPose, topPose], trace: 'shoulder', loop: 'pingpong', equip: eq, follow: fol };
+  const base = { trace: 'shoulder', loop: 'pingpong', equip: eq, follow: fol, hands: 'grip' };
+  if (hang) return { ...base, keys: [mk([hx - 2, barY + 53], -92, 5), mk([hx - 2, barY + 53], -92, 0)], hold: true };
+  const keys = [mk([hx - 2, barY + 53], -92, 5), mk([hx - 4, barY + 48], -95, 0), mk([hx - 12, barY + 27], -103), mk([hx - 15, barY + 7], -108)];
+  keys.smooth = true;
+  return { ...base, keys };
+}
+
+/** Traction archer (vue de dos) : on monte vers une main, l'autre bras reste tendu sur le côté. */
+export function archerPullUp() {
+  const c = 160; const y = -14;
+  const mk = (cx, hipY, lift = 0) => ({ c: cx, hipY, lift, hand: [c + 50, y], handL: [c - 50, y], handBend: -1, knee: [cx + 8, hipY + 40] });
+  return {
+    view: 'front', back: true, hang: true, hands: 'grip', keys: [mk(160, 80, 0), mk(179, 47)], trace: 'shoulder', loop: 'pingpong',
+    equip: [line([c - 68, y], [c + 68, y], 4), line([c - 68, y], [c - 68, G], 4), line([c + 68, y], [c + 68, G], 4)], follow: [],
+  };
 }
 
 // ---------------- Tirages verticaux (poulie / machines) ----------------
@@ -121,12 +128,12 @@ export function seatedRow({ machine = false, hammer = false }) {
 }
 
 export function invertedRow() {
-  const barY = 110;
+  const barY = 111;
   const ankle = [78, 190];
-  const barX = shoulderXFor(ankle, 160) - 2;
-  const mk = shY => plank(ankle, [shoulderXFor(ankle, shY), shY], { hand: [barX, barY], handBend: -1, toe: -50 });
+  const barX = shoulderXFor(ankle, 128) - 8; // la barre arrive au bas de la poitrine
+  const mk = shY => plank(ankle, [shoulderXFor(ankle, shY), shY], { hand: [barX, barY], handBend: -1, toe: -62 });
   return {
-    supine: true, keys: [mk(160), mk(128)], trace: 'shoulder', loop: 'pingpong',
+    supine: true, hands: 'grip', keys: [mk(160), mk(128)], trace: 'shoulder', loop: 'pingpong',
     equip: [line([barX - 20, barY], [barX + 20, barY], 4), line([barX - 20, barY], [barX - 20, G], 4), line([barX + 20, barY], [barX + 20, G], 4)],
     follow: [],
   };
@@ -136,9 +143,9 @@ export function invertedRow() {
 export function backExtension({ machine = false, floor = false }) {
   if (floor) {
     // superman : à plat ventre, bras et jambes se lèvent
-    const rest = P([146, 188], -2, { leg: [180, 180], toe: 90, arm: [0, 0] });
-    const lift = P([146, 188], -12, { leg: [190, 190], toe: 70, arm: [-8, -14], neck: -14 });
-    return { keys: [rest, lift], trace: 'wrist', loop: 'pingpong', equip: [rect(40, 192, 240, 8, '#334155', 3)], follow: [], hold: true };
+    const rest = P([146, 188], -2, { leg: [180, 180], toe: 172, arm: [0, 0] });
+    const lift = P([146, 188], -12, { leg: [190, 192], toe: 190, arm: [-14, -20], neck: -10 });
+    return { keys: [rest, lift], trace: 'wrist', loop: 'pingpong', equip: [mat(40, 230)], follow: [], hands: 'open', hold: true };
   }
   if (machine) {
     const hip = [176, 152];
@@ -177,7 +184,7 @@ export function shrugs({ bar = false }) {
   const c = 160;
   const mk = lift => ({ c, hipY: 112, lift, hand: [c + 24, 112 - 52 - lift + 4 + 54], handBend: 1 });
   return {
-    view: 'front', keys: [mk(0), mk(18)], trace: 'shoulder', loop: 'pingpong',
+    view: 'front', keys: [mk(0), mk(16)], trace: 'shoulder', loop: 'pingpong',
     equip: [],
     follow: bar ? [{ k: 'hbar', at: 'wrist', ext: 16, r: 11 }] : [{ k: 'db', at: 'wrist', r: 8 }],
   };

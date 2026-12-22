@@ -51,9 +51,9 @@ describe('voir le mouvement', () => {
     expect(vues().textContent).toContain('Vue de côté');
     expect(vues().textContent).toContain('Vue de dos');
     expect(vues().querySelectorAll('svg').length).toBe(2);
-    expect(vues().innerHTML).toContain('#e5484d'); // muscles en rouge
+    expect(vues().innerHTML).toContain('fill="url(#r2f-m-'); // muscles en rouge
     await clickEl(h, dialog(h).querySelector('[data-testid="toggle-muscles"]'));
-    expect(vues().innerHTML).not.toContain('#e5484d');
+    expect(vues().innerHTML).not.toContain('fill="url(#r2f-m-');
     // un exercice sans autre angle n'a qu'une image
     h.w.dispatchEvent(new h.w.CustomEvent('rondoufit-movement', { detail: { catalogId: 'fp_plank' } }));
     await advance(h);

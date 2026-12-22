@@ -51,16 +51,22 @@ export function lateralRaise({ tool = 'db' }) {
   const c = 160;
   const hy = 112;
   const sy = hy - 52;
-  const down = { c, hipY: hy, hand: [c + 27, hy + 8], handBend: -1 };
-  const up = { c, hipY: hy, hand: [c + 70, sy + 6], handBend: -1 };
+  // bras presque tendus tout le long : c'est l'épaule qui tourne, pas le coude
+  const down = { c, hipY: hy, arm: [80, 88] };
+  const up = { c, hipY: hy, arm: [2, 9] };
   const eq = [];
   const fol = [];
   if (tool === 'cable') {
-    eq.push(pulley([c + 66, 192], 6), plates(262, 60, 18, 110, 3), pulley([c - 66, 192], 6), plates(40, 60, 18, 110, 3));
-    fol.push({ k: 'cable', from: [c + 66, 192], at: 'wrist' }, handle('wrist'));
+    eq.push(pulley([c + 78, 190], 6), plates(262, 60, 18, 110, 3), pulley([c - 78, 190], 6), plates(40, 60, 18, 110, 3));
+    fol.push({ k: 'cable', from: [c - 78, 190], at: 'wrist' }, handle('wrist')); // câbles croisés : chaque main tient la poulie d'en face
   } else if (tool === 'machine') {
-    eq.push(pad([c - 34, 142], [c + 34, 142], 9), line([c, 148], [c, G - 4], 4, '#334155'), rect(c - 40, G - 6, 80, 6, '#334155', 2));
-    fol.push({ k: 'padAt', at: 'elbow', dx: -4, dy: -3, w: 10, h: 8 }, handle('wrist'));
+    // assis, coussins contre l'extérieur des avant-bras
+    const h = 150;
+    return {
+      view: 'front', trace: 'wrist', loop: 'pingpong', keys: [{ c, hipY: h, arm: [76, 86], knee: [c + 22, h] }, { c, hipY: h, arm: [2, 9], knee: [c + 22, h] }],
+      equip: [pad([c - 26, h + 10], [c + 26, h + 10], 10), line([c, h + 14], [c, G - 4], 4, '#334155'), rect(c - 40, G - 6, 80, 6, '#334155', 2), pad([c, h - 58], [c, h - 6], 26), plates(40, 60, 18, 100, 3)],
+      follow: [{ k: 'padAt', at: 'elbow', dx: 0, dy: -7, w: 9, h: 14 }, handle('wrist')],
+    };
   } else fol.push(db('wrist', 8));
   return { view: 'front', keys: [down, up], trace: 'wrist', loop: 'pingpong', equip: eq, follow: fol };
 }
@@ -90,7 +96,7 @@ export function rearFly({ machine = false }) {
   }
   const hy = 112;
   return {
-    view: 'front', keys: [{ c, hipY: hy, bend: 1, hand: [c + 26, hy - 13 + 60], handBend: -1 }, { c, hipY: hy, bend: 1, hand: [c + 72, hy - 13 + 12], handBend: -1 }],
+    view: 'front', keys: [{ c, hipY: hy, bend: 1, arm: [86, 94] }, { c, hipY: hy, bend: 1, arm: [4, 12] }],
     trace: 'wrist', loop: 'pingpong', equip: [], follow: [db('wrist', 8)],
   };
 }
@@ -123,12 +129,14 @@ export function externalRotation() {
   const c = 160;
   const hy = 112;
   const sy = hy - 52;
-  const inside = { c, hipY: hy, hand: [c + 4, sy + 36], handBend: -1 };
-  const outside = { c, hipY: hy, hand: [c + 52, sy + 36], handBend: -1 };
+  // le coude reste collé au corps : seul l'avant-bras tourne (vu de face il raccourcit au milieu, quand il pointe vers nous)
+  const e = { c, hipY: hy, elbowDy: 28, elbowLat: 2, handL: [c - 25, sy + 57], handBend: -1 };
+  const inside = { ...e, hand: [c + 1, sy + 33] };
+  const outside = { ...e, hand: [c + 47, sy + 31] };
   return {
     view: 'front', keys: [inside, outside], trace: 'wrist', loop: 'pingpong',
     equip: [pulley([c - 80, sy + 36], 6), line([c - 80, sy + 36], [c - 80, G], 4), plates(40, 60, 18, 110, 3)],
-    follow: [handle('wrist')],
+    follow: [{ k: 'cable', from: [c - 80, sy + 36], at: 'wrist', side: 'R' }, { ...handle('wrist'), k: 'gripV', side: 'R' }],
   };
 }
 void rect;
