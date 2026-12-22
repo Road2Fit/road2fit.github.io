@@ -167,7 +167,8 @@ describe('animations réalistes', () => {
   const FRAMES = 12;
   const framesOf = (s, solve) => Array.from({ length: FRAMES + 1 }, (_, i) => solve(poseAt(s.keys, i / FRAMES)));
   // Tirage menton : le coude passe au-dessus de la main par rotation de l'épaule, ce n'est pas un coude à l'envers
-  const ELBOW_OK = new Set(['fp_upright_row']);
+  // Snatch balance : barre sur la nuque, coudes derrière
+  const ELBOW_OK = new Set(['fp_upright_row', 'wl_snatch_balance']);
 
   it('de profil : genoux et coudes dans le bon sens, rien sous le sol', () => {
     const errs = [];
@@ -240,7 +241,7 @@ describe('animations réalistes', () => {
     const errs = [];
     for (const e of ALL_SCENES) {
       if (e.scene.view) continue;
-      const fr = framesOf(e.scene, solvePose);
+      const fr = Array.from({ length: 73 }, (_, i) => solvePose(poseAt(e.scene.keys, i / 72))); // assez d'images pour voir le pied décoller
       if (fr.every(j => j.ankle[1] > 186)) { const xs = fr.map(j => j.ankle[0]); if (Math.max(...xs) - Math.min(...xs) > 7) errs.push(e.id); }
       if (fr.every(j => j.knee[1] > 186)) { const xs = fr.map(j => j.knee[0]); if (Math.max(...xs) - Math.min(...xs) > 7) errs.push(e.id + ' (genou)'); }
     }

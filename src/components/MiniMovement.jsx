@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Figure } from '../anim/Figure';
 import { animationIdFor, movementFor } from '../anim/resolve';
-import { effortAt, poseAt, tempoU } from '../anim/skeleton';
+import { breathAt, effortAt, poseAt, tempoU } from '../anim/skeleton';
 import { openMovement } from '../lib/movement';
 
 const CYCLE_MS = 5200;
@@ -40,7 +40,7 @@ export default function MiniMovement({ catalogId, name }) {
           {[0, 0.5, 1].map(u => <Figure key={u} scene={scene} pose={poseAt(scene.keys, u)} muscleText={muscleText} />)}
         </div>
       ) : (
-        <Figure scene={scene} pose={poseAt(scene.keys, tempoU(phase, scene.loop, mv.info && mv.info.eff ? 1 : 0))} muscleText={muscleText} effort={effortAt(phase, scene.loop, mv.info && mv.info.eff ? 1 : 0, !!(mv.info && mv.info.hold))} />
+        <Figure scene={scene} pose={poseAt(scene.keys, tempoU(phase, scene.loop, mv.info && mv.info.eff ? 1 : 0))} muscleText={muscleText} effort={effortAt(phase, scene.loop, mv.info && mv.info.eff ? 1 : 0, !!(mv.info && mv.info.hold))} breath={breathAt(phase, scene.loop, mv.info && mv.info.eff ? 1 : 0, !!(mv.info && mv.info.hold))} />
       )}
     </button>
   );

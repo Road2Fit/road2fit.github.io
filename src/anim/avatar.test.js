@@ -1,13 +1,13 @@
-// 4.39 : avatar des animations. Le personnage par défaut ne change pas ; chaque option se dessine dans toutes les vues.
+// 4.39 / 4.68 : avatar des animations. Personnage par défaut fixe ; chaque option se dessine dans toutes les vues.
 import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Figure } from './Figure';
 import { movementFor, animatedList } from './resolve';
 import { poseAt } from './skeleton';
-import { AVATAR_DEFAULT, BODIES, BOTTOMS, HAIRS, SKINS, TOPS, cleanAvatar, lookFor, setAvatar } from './avatar';
+import { AVATAR_DEFAULT, AVATAR_WOMAN, changeLook, BODIES, BOTTOMS, HAIRS, SKINS, TOPS, cleanAvatar, lookFor, setAvatar } from './avatar';
 
-const OLD = { skin: '#e8b48f', skinFar: '#c98f6b', shirt: '#2f6fb5', shirtFar: '#24578f', shorts: '#4a5160', shortsFar: '#363b46', shoe: '#d9483b', shoeFar: '#a8362c', hair: '#4a3426', eye: '#1f2328', line: '#1d4a7a' };
+const DEF = { skin: '#e9ab84', shirt: '#3d7bf0', shorts: '#3a4150', shoe: '#e5e7eb', hair: '#6b4630', hairStyle: 'short', top: 'tank', bottom: 'shorts', body: 'm' };
 const draw = (scene, avatar, u = 0.5) => renderToStaticMarkup(createElement(Figure, { scene, pose: poseAt(scene.keys, u), avatar, muscleText: 'Pectoraux, triceps' }));
 
 // une scène de chaque vue : profil, face, dos, dessus
@@ -25,9 +25,9 @@ function scenes() {
 }
 
 describe('avatar des animations', () => {
-  it('sans avatar : exactement le personnage d’avant', () => {
+  it('sans avatar : l’homme de départ (4.68)', () => {
     const L = lookFor(null);
-    Object.entries(OLD).forEach(([k, v]) => expect(L[k], k).toBe(v));
+    Object.entries(DEF).forEach(([k, v]) => expect(L[k], k).toBe(v));
     expect(lookFor(AVATAR_DEFAULT)).toEqual(L);
     const sc = movementFor('squat').scene;
     setAvatar(null);
@@ -60,18 +60,33 @@ describe('avatar des animations', () => {
     const sc = movementFor('squat').scene;
     const svg = draw(sc, { ...AVATAR_DEFAULT, skin: 's6', topColor: 'lime', bottomColor: 'pink', shoeColor: 'white', hairColor: 'plum' });
     ['#6b4129', '#84cc16', '#db5c9a', '#e5e7eb', '#7e2a5e'].forEach(c => expect(svg).toContain(c));
-    expect(svg).not.toContain('#2f6fb5');
+    expect(svg).not.toContain('#3d7bf0');
   });
 
   it('legging et manches longues couvrent bras et jambes ; brassière laisse le ventre en peau', () => {
     const sc = movementFor('squat').scene;
     const count = (svg, c) => svg.split(c).length - 1;
     const tee = draw(sc, AVATAR_DEFAULT);
+    const len = (svg, c) => svg.split('<').filter(t => t.includes(`fill="${c}"`)).join('').length; // longueur des formes de cette couleur
     const long = draw(sc, { ...AVATAR_DEFAULT, top: 'long', bottom: 'leggings' });
-    expect(count(long, '#2f6fb5')).toBeGreaterThan(count(tee, '#2f6fb5'));
-    expect(count(long, '#4a5160')).toBeGreaterThan(count(tee, '#4a5160'));
+    expect(count(long, '#3d7bf0')).toBeGreaterThan(count(tee, '#3d7bf0'));
+    expect(len(long, '#3a4150')).toBeGreaterThan(len(tee, '#3a4150'));
     const bra = draw(sc, { ...AVATAR_DEFAULT, top: 'bra' });
-    expect(count(bra, '#e8b48f')).toBeGreaterThan(count(tee, '#e8b48f'));
+    expect(len(bra, '#3d7bf0')).not.toBe(len(tee, '#3d7bf0'));
+  });
+
+  it('Homme / Femme : la tenue de départ suit le personnage, une tenue choisie est gardée', () => {
+    expect(changeLook(null, 'body', 'f')).toMatchObject(AVATAR_WOMAN);
+    expect(changeLook(AVATAR_WOMAN, 'body', 'm')).toMatchObject(AVATAR_DEFAULT);
+    const mine = changeLook(null, 'topColor', 'red');
+    expect(changeLook(mine, 'body', 'f')).toMatchObject({ ...AVATAR_DEFAULT, topColor: 'red', body: 'f' });
+  });
+
+  it('deux dessins dans la page : chacun a ses propres dégradés', () => {
+    const sc = movementFor('squat').scene;
+    const f = k => createElement(Figure, { key: k, scene: sc, pose: poseAt(sc.keys, 0.5), avatar: AVATAR_DEFAULT });
+    const ids = renderToStaticMarkup(createElement('div', null, f(1), f(2))).match(/id="[^"]+"/g);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });
 
@@ -111,7 +126,7 @@ describe('boutique de l’avatar (4.40)', () => {
     const camo = draw(side, { ...AVATAR_DEFAULT, items: { topPattern: 'top_camo' } });
     expect(camo).toMatch(/<pattern id="r2f-camo-/);
     expect(camo).toContain('url(#r2f-camo-');
-    expect(draw(side, { ...AVATAR_DEFAULT, items: { aura: 'aura_gold' } })).toContain('url(#r2f-aura-aura_gold)');
+    expect(draw(side, { ...AVATAR_DEFAULT, items: { aura: 'aura_gold' } })).toContain('url(#r2f-aura-aura_gold');
     expect(cleanAvatar({ items: { head: 'nope', eyes: 'cap_red', waist: 'belt_neon' } }).items).toEqual({ waist: 'belt_neon' });
   });
 

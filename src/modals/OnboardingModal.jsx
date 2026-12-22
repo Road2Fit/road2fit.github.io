@@ -11,7 +11,7 @@ import { doable, homeStarters } from '../coach/equipment';
 import { PlacePicker } from '../components/coach/CoachPlace';
 import { BreakPicker, cleanExperience, ExperienceSources, ExpertFields, LevelPicker } from '../components/coach/ExperienceForm';
 import { AvatarLookRows, AvatarPreview } from '../components/AvatarEditor';
-import { cleanAvatar } from '../anim/avatar';
+import { changeLook, cleanAvatar } from '../anim/avatar';
 
 // Assistant d'accueil (édition neutre) : quelques écrans courts pour régler le coach d'après la personne.
 // Tout est modifiable ensuite (onglet Coach, Exercices, Mes maxima, ⚙️).
@@ -249,7 +249,7 @@ export function OnboardingModal({ sync, setGameState, onDone, triggerToast }) {
             <h2 className="text-xl font-black text-white">Ton avatar</h2>
             <p className="text-sm text-slate-300">C’est le personnage qui te montre chaque exercice en animation. Habille-le à ton goût (tu pourras le changer à tout moment depuis ton profil, et gagner des accessoires en montant de niveau).</p>
             <div className="sticky top-0 z-10 bg-slate-900 pb-1"><AvatarPreview avatar={cleanAvatar(a.avatar)} /></div>
-            <AvatarLookRows a={cleanAvatar(a.avatar)} set={(k, v) => patch({ avatar: { ...cleanAvatar(a.avatar), [k]: v } })} />
+            <AvatarLookRows a={cleanAvatar(a.avatar)} set={(k, v) => patch({ avatar: changeLook(a.avatar, k, v) })} />
             {a.avatar && <button type="button" onClick={() => patch({ avatar: null })} data-testid="ob-avatar-reset" className="w-full py-2 rounded-xl bg-slate-800 text-slate-100 text-sm font-bold">Personnage par défaut</button>}
           </section>
         )}

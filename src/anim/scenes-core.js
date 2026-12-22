@@ -1,5 +1,5 @@
 import { plank, shoulderXFor } from './scenes-pull';
-import { ANKLE_Y, G, P, horn, txt, cable, handle, lever, line, pad, plates, pt, pulley, rect, shoulderOf } from './kit';
+import { ANKLE_Y, G, P, mat, flatBench, horn, cable, handle, lever, line, pad, plates, pt, pulley, rect, shoulderOf } from './kit';
 
 const FLOOR_HIP = [190, 191]; // posé au sol (le buste touche le sol, sans flotter)
 
@@ -8,7 +8,7 @@ export function crunch({ sitUp = false, decline = false, reverse = false, legRai
   if (reverse) {
     // les épaules restent au sol : seul le bassin s'enroule
     const mk = (hipY, torso, leg) => P([190, hipY], torso, { leg, arm: [3, 0] });
-    return { keys: [mk(191, 180, [-95, 5]), mk(176, 163, [-112, -30])], trace: 'knee', loop: 'pingpong', equip: [], follow: [] };
+    return { keys: [mk(191, 180, [-95, 5]), mk(174, 158, [-138, -36])], trace: 'knee', loop: 'pingpong', equip: [], follow: [] };
   }
   if (legRaise) {
     const mk = a => P(FLOOR_HIP, 180, { leg: [a, a], toe: a - 70, arm: [3, 0] });
@@ -17,7 +17,7 @@ export function crunch({ sitUp = false, decline = false, reverse = false, legRai
   if (decline) {
     // banc décliné : pieds EN HAUT calés sous le boudin, tête EN BAS ; le buste s'enroule depuis le banc
     const hip = [190, 110];
-    const mk = torso => P(hip, torso, { foot: [238, 126], footBend: -1, toe: -30, hand: pt(shoulderOf(hip, torso), -10, -8), handBend: 1 });
+    const mk = torso => P(hip, torso, { round: torso > 170 ? 15 : 0, foot: [238, 126], footBend: -1, toe: -30, hand: pt(shoulderOf(hip, torso), -10, -8), handBend: 1 });
     return {
       keys: [mk(158), mk(218)], trace: 'shoulder', loop: 'pingpong',
       equip: [pad([90, 160], [212, 111], 9), line([104, 160], [104, G], 3), line([200, 120], [200, G], 3), line([200, 120], [240, 136], 3), { k: 'circle', c: [244, 136], r: 6, fill: '#7b8492', stroke: '#6b7280', w: 1 }],
@@ -26,9 +26,16 @@ export function crunch({ sitUp = false, decline = false, reverse = false, legRai
   }
   const mk = torso => {
     const sh = shoulderOf(FLOOR_HIP, torso);
-    return P(FLOOR_HIP, torso, { foot: [222, ANKLE_Y], footBend: -1, hand: pt(sh, -12, -8), handBend: 1, neck: torso > 190 ? 12 : 0 });
+    return P(FLOOR_HIP, torso, { foot: [222, ANKLE_Y], footBend: -1, hand: pt(sh, -12, -8), handBend: 1, neck: torso > 190 ? 12 : 0, round: torso > 190 ? 15 : 0 });
   };
   return { keys: [mk(180), mk(sitUp ? 264 : 206)], trace: 'shoulder', loop: 'pingpong', equip: [], follow: [] };
+}
+
+/** Dragon flag : sur un banc, épaules posées, tout le corps tendu comme une planche qui pivote. */
+export function dragonFlag() {
+  const sh = [122, 139];
+  const mk = a => { const r = (a * Math.PI) / 180; return P([sh[0] + 52 * Math.cos(r), sh[1] + 52 * Math.sin(r)], a + 180, { leg: [a, a], toe: a - 25, hand: [88, 143], handBend: 1 }); };
+  return { keys: [mk(-10), mk(-66)], hands: 'grip', trace: 'ankle', loop: 'pingpong', equip: flatBench(84, 176), follow: [] };
 }
 
 // ---------------- Suspension : relevés de jambes / genoux ----------------
@@ -66,7 +73,7 @@ export function abWheel() {
   };
   return {
     keys: [mk(-75, -18, 182), mk(-30, -5, 256)], trace: 'wrist', loop: 'pingpong',
-    equip: [rect(60, G - 4, 220, 4, '#334155', 1)], follow: [{ k: 'db', at: 'wrist', r: 8 }],
+    equip: [mat(96, 52)], follow: [{ k: 'wheel', at: 'wrist' }],
   };
 }
 
@@ -75,11 +82,11 @@ export function cableCrunch() {
   const hip = [150, 150];
   const mk = torso => {
     const sh = shoulderOf(hip, torso);
-    return P(hip, torso, { leg: [90, 180], hand: pt(sh, 8, -2), handBend: 1, neck: torso > -60 ? 20 : 0 });
+    return P(hip, torso, { leg: [90, 180], hand: pt(sh, 8, -2), handBend: 1, neck: torso > -60 ? 20 : 0, round: torso > -60 ? 17 : 0 });
   };
   return {
     keys: [mk(-84), mk(-22)], trace: 'shoulder', loop: 'pingpong',
-    equip: [pulley([176, -14], 6), line([176, -14], [176, -14], 2), line([110, -14], [190, -14], 3), plates(86, 0, 18, 140, 4), rect(60, G - 4, 200, 4, '#334155', 1)],
+    equip: [pulley([176, -14], 6), line([176, -14], [176, -14], 2), line([110, -14], [190, -14], 3), plates(86, 0, 18, 140, 4), mat(100, 100)],
     follow: [cable([176, -14], 'wrist'), handle('wrist')],
   };
 }
@@ -88,7 +95,7 @@ export function cableCrunch() {
 // Crunch sur machine à pile (Selection / Select) : coussin sur la poitrine, mains aux poignées
 export function abMachine() {
   const hip = [168, 152];
-  const mk = torso => P(hip, torso, { foot: [208, ANKLE_Y], footBend: -1, hand: pt(shoulderOf(hip, torso), 12, 16), handBend: 1 });
+  const mk = torso => P(hip, torso, { round: torso > -90 ? 13 : 0, foot: [208, ANKLE_Y], footBend: -1, hand: pt(shoulderOf(hip, torso), 12, 16), handBend: 1 });
   return {
     keys: [mk(-98), mk(-62)], trace: 'shoulder', loop: 'pingpong',
     equip: [
@@ -103,7 +110,7 @@ export function abMachine() {
 // ET les genoux montent vers la poitrine (coussin de jambes sur les tibias, qui pivote avec le levier). Siège pivotant verrouillable G / centre / D.
 export function hsObliqueCrunch() {
   const hip = [172, 154];
-  const mk = (torso, foot) => P(hip, torso, { foot, footBend: -1, hand: pt(shoulderOf(hip, torso), 6, -4), handBend: 1 });
+  const mk = (torso, foot) => P(hip, torso, { round: torso > -90 ? 14 : 0, foot, footBend: -1, hand: pt(shoulderOf(hip, torso), 6, -4), handBend: 1 });
   return {
     keys: [mk(-97, [214, ANKLE_Y]), mk(-52, [212, 164])], trace: 'shoulder', loop: 'pingpong',
     equip: [
@@ -112,10 +119,6 @@ export function hsObliqueCrunch() {
       line([hip[0] + 6, hip[1] + 12], [hip[0] + 6, G - 8], 5, '#334155'),
       { k: 'circle', c: [hip[0] + 6, G - 8], r: 12, fill: '#1e293b', stroke: '#94a3b8', w: 2 },
       rect(hip[0] - 40, G - 6, 120, 6, '#334155', 2),
-      txt([hip[0] - 34, G - 18], 'siège pivotant', 8, '#94a3b8'),
-      txt([hip[0] - 34, G - 28], 'G · centre · D', 8, '#38bdf8'),
-      txt([hip[0] + 40, hip[1] - 78], 'les genoux montent', 8, '#38bdf8'),
-      txt([hip[0] + 40, hip[1] - 68], 'en même temps', 8, '#38bdf8'),
       ...horn(hip[0] - 96, hip[1] - 52),
     ],
     follow: [
@@ -129,7 +132,7 @@ export function hsObliqueCrunch() {
 // (on pousse activement avec les jambes pour stabiliser le bassin), mouvement à double action, pile de plaques.
 export function tgTotalAbdominal() {
   const hip = [166, 154];
-  const mk = (torso, lift) => P([hip[0], hip[1] - lift], torso, { foot: [214, ANKLE_Y - 6], footBend: -1, hand: pt(shoulderOf([hip[0], hip[1] - lift], torso), 10, 14), handBend: 1 });
+  const mk = (torso, lift) => P([hip[0], hip[1] - lift], torso, { round: torso > -90 ? 13 : 0, foot: [214, ANKLE_Y - 6], footBend: -1, hand: pt(shoulderOf([hip[0], hip[1] - lift], torso), 10, 14), handBend: 1 });
   return {
     keys: [mk(-100, 0), mk(-54, 0)], trace: 'shoulder', loop: 'pingpong',
     equip: [
@@ -137,7 +140,6 @@ export function tgTotalAbdominal() {
       pad([hip[0] - 20, hip[1] - 12], [hip[0] - 20, hip[1] + 6], 9, true), // coussin postérieur sous le bassin
       line([hip[0] + 4, hip[1] + 12], [hip[0] + 4, G - 4], 4, '#334155'), rect(hip[0] - 34, G - 6, 120, 6, '#334155', 2),
       pad([226, ANKLE_Y - 30], [226, ANKLE_Y + 2], 9), // appui des pieds
-      txt([234, ANKLE_Y - 36], 'pousse avec', 8, '#38bdf8'), txt([234, ANKLE_Y - 26], 'les jambes', 8, '#38bdf8'),
       plates(80, 40, 18, 100, 3),
     ],
     follow: [{ k: 'padAt', at: 'shoulder', dx: 6, dy: 2, w: 8, h: 26 }, lever([hip[0] - 50, hip[1] - 66], 'shoulder', 4), { k: 'cable', from: [89, 40], at: 'shoulder', dash: '2 3' }],
@@ -152,9 +154,9 @@ export function plankHold({ side = false }) {
   const mk = dy => plank(ankle, [shoulderXFor(ankle, shY + dy), shY + dy], { arm: [90, 5], toe: 75 });
   const keys = [mk(0), mk(2)];
   if (side) {
-    // de profil : appui sur un avant-bras, l'autre bras tendu vers le haut
-    const m2 = dy => plank(ankle, [shoulderXFor(ankle, shY + dy), shY + dy], { arm: [90, 5], toe: 75, farHand: [shoulderXFor(ankle, shY + dy) + 4, shY - 56] });
-    return { keys: [m2(0), m2(2)], trace: false, loop: 'pingpong', equip: [], follow: [], hold: true };
+    // vraie planche latérale : le corps nous fait face, appuyé sur un avant-bras et le bord du pied, l'autre bras vers le plafond
+    const m2 = hipY => ({ c: 160, hipY, foot: [164, 194], arm: [18, -58], foreK: 0.5, handL: [90, 48], handBend: 1 });
+    return { view: 'front', turn: [72, 160, -8], box: [140, 20, 224, 189], hands: 'open', keys: [m2(112), m2(112.8)], trace: false, loop: 'pingpong', equip: [mat(146, 210)], follow: [], hold: true };
   }
   return { keys, trace: false, loop: 'pingpong', equip: [], follow: [], hold: true };
 }

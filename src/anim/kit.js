@@ -13,7 +13,11 @@ export const line = (a, b, w = 3, c, dash) => ({ k: 'line', a, b, w, c, dash });
 export const rect = (x, y, w, h, c, r, o) => ({ k: 'rect', x, y, w, h, c, r, o });
 export const pulley = (c, r) => ({ k: 'pulley', c, r });
 export const stack = (x, y, w, h, sel, n) => ({ k: 'stack', x, y, w, h, sel, n });
-export const txt = (p, t, s, c, anchor) => ({ k: 'text', p, t, s, c, anchor });
+
+/** Caisse en bois (box jump, step-up, pompes surélevées). */
+export const wood = (x, y, w, h) => ({ k: 'wood', x, y, w, h });
+/** Tapis de sol. */
+export const mat = (x, w) => ({ k: 'mat', x, y: G - 0.5, w, h: 4 });
 
 /** Banc plat : plateau de x1 à x2 à la hauteur y, avec deux pieds. */
 export const flatBench = (x1, x2, y = 148) => [pad([x1, y], [x2, y], 9), line([x1 + 10, y + 5], [x1 + 10, G], 3), line([x2 - 10, y + 5], [x2 - 10, G], 3)];
@@ -50,7 +54,6 @@ export const horn = (x, y) => [
   line([x, y], [x + 34, y], 4, '#64748b'),
   { k: 'circle', c: [x + 10, y], r: 12, fill: '#475569', stroke: '#94a3b8', w: 2 },
   { k: 'circle', c: [x + 20, y], r: 10, fill: '#64748b', stroke: '#cbd5e1', w: 2 },
-  txt([x + 2, y + 24], 'plaques', 8, '#94a3b8'),
 ];
 
 /** Machine à plaques libres (Hammer Strength) : cornes avec disques à fixer sur le bras de la machine. */

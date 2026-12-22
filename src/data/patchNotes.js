@@ -2,6 +2,17 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.68',
+    date: '2026-12-22',
+    title: 'Toutes les animations redessinées',
+    items: [
+      'Tous les exercices ont un nouveau dessin : personnage détaillé, muscles qui se contractent, barres, machines et caisses plus réalistes.',
+      'Tu choisis ton personnage, homme ou femme, dans Profil → Mon avatar. Tout ce que tu as acheté à la boutique fonctionne sur les deux.',
+      'Le personnage respire : bouche ouverte quand il faut inspirer, lèvres serrées quand il faut souffler.',
+      'Les gestes ont été revus un par un. Exemples corrigés : bras du box jump qui partent vers l’avant, sauts, haltérophilie, muscle-up, burpees.',
+    ],
+  },
+  {
     version: '4.67',
     date: '2026-12-21',
     title: 'Ton sport compte dans l’équilibre des muscles',

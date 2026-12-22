@@ -27,7 +27,7 @@ const SEATED_IDS = new Set(['leg_press', 'fp_leg_press_h', 'fp_calf_press', 'fp_
 const FLOOR_NECK = new Set(['crunches_floor', 'fp_situp', 'fp_decline_crunch']); // crunchs : on tire sur la nuque
 const SUSPENDED = new Set(['dips', 'fp_assisted_dip']); // en appui sur les barres : l'élan vient des jambes
 // pas d'erreur de posture qui aurait du sens en vue de côté : seulement « trop vite » et « amplitude trop courte »
-const ONLY_TEMPO = new Set(['fp_bench_dips', 'fp_calf_standing', 'fp_multihip', 'fp_woodchop', 'fp_pallof', 'fp_concentration_curl', 'fp_wrist_curl', 'fp_reverse_crunch', 'fp_leg_raise_floor', 'fp_back_extension', 'fp_captain_knee', 'fp_standing_leg_curl', 'fp_incline_curl', 'fp_preacher_bar', 'fp_preacher_machine']);
+const ONLY_TEMPO = new Set(['cal_dragon_flag', 'fp_bench_dips', 'fp_calf_standing', 'fp_multihip', 'fp_woodchop', 'fp_pallof', 'fp_concentration_curl', 'fp_wrist_curl', 'fp_reverse_crunch', 'fp_leg_raise_floor', 'fp_back_extension', 'fp_captain_knee', 'fp_standing_leg_curl', 'fp_incline_curl', 'fp_preacher_bar', 'fp_preacher_machine']);
 
 /** Posture de l'exercice (vue de profil). */
 export function postureOf(scene, id = '') {
