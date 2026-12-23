@@ -65,15 +65,21 @@ export function fixed(e) {
       const y = e.y + sel * hh + hh / 2; // broche sur la plaque choisie
       return s + `<circle cx="${r(e.x + e.w / 2)}" cy="${r(y)}" r="1.5" fill="#12151c"/><path d="M${r(e.x + e.w / 2)} ${r(y)}H${r(e.x + e.w + 3.4)}" stroke="#ffd34d" stroke-width="1.8" stroke-linecap="round"/>${circ([e.x + e.w + 4.4, y], 2, '#ffd34d')}`;
     }
+    case 'swiss': return swiss(e.c, e.r || 26);
     default: return '';
   }
 }
+/** Ballon de gym (swiss ball). */
+function swiss(p, R) { return circ(p, R + 0.6, '#0f2a3a') + circ(p, R, '#2f7fa8') + circ([p[0] - R * 0.24, p[1] - R * 0.28], R * 0.62, '#56a8cf', 'opacity=".55"') + [0.42, 0.72].map(k => `<ellipse cx="${r(p[0])}" cy="${r(p[1])}" rx="${r(R * k)}" ry="${r(R * 0.97)}" fill="none" stroke="#1d5c7d" stroke-width=".8" opacity=".6"/>`).join(''); }
+/** Bande élastique (ou serviette) tendue entre deux points : plus elle est étirée, plus elle est fine. */
+function ribbon(a, b, w, c) { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); const k = Math.max(0.6, Math.min(1, 1.15 - l / 260)); return line(a, b, mul(c, 0.42), w * k + 1.3) + line(a, b, c, w * k) + line(a, b, blend(c, '#ffffff', 0.5), w * k * 0.28); }
+const BAND = '#f2a33a';
 /** Boudin de mousse vu de bout. */
 export function roller(p, R) { return circ(p, R + 0.5, '#14171f') + circ(p, R, '#46506a') + circ([p[0] - R * 0.2, p[1] - R * 0.22], R * 0.55, '#5f6b8a') + circ(p, R * 0.26, '#c9d0dd'); }
 
 const at = (e, j) => { const p0 = j[e.at || 'wrist'] || j.wrist; return e.k === 'padAt' ? p0 : [p0[0] + (e.dx || 0), p0[1] + (e.dy || 0)]; };
 /** Passe derrière le bras proche : câbles, bras de machine, coussins mobiles. */
-export const isBehind = e => ['cable', 'lever', 'strap', 'seg', 'padAt', 'tilt', 'bar', 'post'].includes(e.k);
+export const isBehind = e => ['cable', 'lever', 'strap', 'seg', 'padAt', 'tilt', 'bar', 'post', 'band', 'trx', 'towel', 'lm', 'swissF', 'slider'].includes(e.k);
 export function follow(e, j) {
   const p = at(e, j);
   switch (e.k) {
@@ -92,6 +98,24 @@ export function follow(e, j) {
     case 'padAt': { const x = p[0] + (e.dx || 0); const y = p[1] + (e.dy || 0); const w = e.w || 20; const h = e.h || 6; return w >= h ? cushion([x + h / 2, y + h / 2], [x + w - h / 2, y + h / 2], h) : cushion([x + w / 2, y + w / 2], [x + w / 2, y + h - w / 2], w); }
     case 'tilt': { const a = (e.ang * Math.PI) / 180; const u = [(Math.cos(a) * e.len) / 2, (Math.sin(a) * e.len) / 2]; return cushion([p[0] - u[0], p[1] - u[1]], [p[0] + u[0], p[1] + u[1]], e.w || 8); }
     case 'bar': return tube(e.a, e.b, 3, '#aab2c2');
+    // ---- bibliothèque de mouvements (4.69) ----
+    case 'kb': { // kettlebell : anse dans la main, boule en (bx, by)
+      const R = e.r || 8.5; let b = [p[0] + (e.bx === undefined ? 0 : e.bx), p[1] + (e.by === undefined ? R + 6 : e.by)]; if (e.along) { const w = Math.hypot(p[0] - j.elbow[0], p[1] - j.elbow[1]) || 1; const d = [(p[0] - j.elbow[0]) / w, (p[1] - j.elbow[1]) / w]; const up = e.along === 'rack' ? Math.min(1, Math.max(0, (0.35 - d[1]) / 0.7)) : 0; b = [p[0] + d[0] * (R + 6) * (1 - up) - 10 * up, p[1] + d[1] * (R + 6) * (1 - up) + 7 * up]; } const l = Math.hypot(b[0] - p[0], b[1] - p[1]) || 1; const u = [(b[0] - p[0]) / l, (b[1] - p[1]) / l]; const n = [-u[1], u[0]];
+      const q = (k, m) => [p[0] + n[0] * k + u[0] * m, p[1] + n[1] * k + u[1] * m]; const a = [q(-5.4, l - R * 0.55), q(-5, 1), q(-2.6, -1.4), q(2.6, -1.4), q(5, 1), q(5.4, l - R * 0.55)];
+      const arch = (w, c) => `<polyline points="${a.map(v => v.map(r).join(',')).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+      return arch(4, '#12151c') + arch(2.8, '#7d8698') + circ(b, R + 0.5, '#12151c') + circ(b, R, '#2c313d') + circ([b[0] - R * 0.28, b[1] - R * 0.3], R * 0.5, '#596172', 'opacity=".55"') + `<circle cx="${r(b[0])}" cy="${r(b[1])}" r="${r(R * 0.62)}" fill="none" stroke="#ff5c3a" stroke-width="1.1"/>`;
+    }
+    case 'band': { const f = e.fromAt ? [j[e.fromAt][0] + (e.fdx || 0), j[e.fromAt][1] + (e.fdy || 0)] : e.from; return ribbon(f, p, e.w || 3.2, e.c || BAND) + (e.via ? ribbon(f, e.via, e.w || 3.2, e.c || BAND) : ''); }
+    case 'towel': return ribbon(e.fromAt ? j[e.fromAt] : e.from, p, 4.4, '#dfe6f2');
+    case 'loop': { const a = e.ang === undefined ? 90 : e.ang; const o = rot([e.r || 7, 0], a); return ribbon([p[0] - o[0], p[1] - o[1]], [p[0] + o[0], p[1] + o[1]], 3.6, BAND); } // mini-bande autour d'une jambe, de profil
+    case 'trx': { const l = Math.hypot(p[0] - e.from[0], p[1] - e.from[1]) || 1; const u = [(p[0] - e.from[0]) / l, (p[1] - e.from[1]) / l]; const q = [p[0] - u[0] * 9, p[1] - u[1] * 9]; const n = [-u[1] * 5, u[0] * 5];
+      return line(e.from, q, '#10131a', 3) + line(e.from, q, '#ffd34d', 1.7) + [1, -1].map(k => line(q, [p[0] + n[0] * k, p[1] + n[1] * k], '#10131a', 1.7)).join('') + tube([p[0] - n[0], p[1] - n[1]], [p[0] + n[0], p[1] + n[1]], 3.6, '#3a4152') + circ(e.from, 3, '#aab2c2'); }
+    case 'lm': { const l = Math.hypot(p[0] - e.pivot[0], p[1] - e.pivot[1]) || 1; const k = (l + (e.ext === undefined ? 16 : e.ext)) / l; const q = [e.pivot[0] + (p[0] - e.pivot[0]) * k, e.pivot[1] + (p[1] - e.pivot[1]) * k]; const m = (l - (e.back || 0)) / l; const d0 = e.back ? [e.pivot[0] + (p[0] - e.pivot[0]) * m, e.pivot[1] + (p[1] - e.pivot[1]) * m] : q; return tube(e.pivot, q, 4, '#aab2c2') + `<rect x="${r(e.pivot[0] - 7)}" y="${r(e.pivot[1] - 4)}" width="14" height="8" rx="2" fill="#363d50"/>` + disc(d0, e.r || 11); } // landmine : barre posée dans un pivot au sol
+    case 'slider': return `<ellipse cx="${r(p[0])}" cy="198.6" rx="${e.r || 10}" ry="2.2" fill="#12151c"/><ellipse cx="${r(p[0])}" cy="198" rx="${(e.r || 10) - 0.8}" ry="1.5" fill="#ff5c3a"/>`;
+    case 'dbTurn': { const u = [j.wrist[0] - j.elbow[0], j.wrist[1] - j.elbow[1]]; const v = [j.fist[0] - j.wrist[0], j.fist[1] - j.wrist[1]]; const t = Math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1]) * 6; const L = 15 * Math.cos(t); return tube([p[0], p[1] - L], [p[0], p[1] + L], 3, '#aab2c2') + hex([p[0], p[1] - L], 6.5) + hex([p[0], p[1] + L], 6.5); } // haltère qui tourne avec l'avant-bras
+    case 'swissF': return swiss(p, e.r || 24);
+    case 'pack': return P(curve([[p[0] - 9, p[1] + 3], [p[0], p[1]], [p[0] + 9, p[1] + 3], [p[0] + 11, p[1] + 22], [p[0], p[1] + 25], [p[0] - 11, p[1] + 22]]), '#3b6fb0', 'stroke="#14233b" stroke-width="1"') + P(curve([[p[0] - 6, p[1] + 12], [p[0] + 6, p[1] + 12], [p[0] + 6, p[1] + 21], [p[0] - 6, p[1] + 21]]), '#2b5488') + line([p[0] - 3, p[1] + 1], [p[0] + 3, p[1] + 1], '#14233b', 2.4);
+    case 'stick': return tube([p[0] - (e.len || 40), p[1]], [p[0] + (e.len || 40), p[1]], 3, '#d8a56b');
     default: return '';
   }
 }
@@ -113,4 +137,9 @@ export function hbar(e, L, R) {
   if (e.cable) { const m = [(L[k][0] + R[k][0]) / 2, y]; s = line(e.cable, m, '#10131a', 2.2) + line(e.cable, m, '#c9d0dd', 1.1) + s; } // un seul câble au milieu de la barre
   if (e.plates !== false) s += plateEdge(x1, y, e.r || 12, -1) + plateEdge(x2, y, e.r || 12, 1);
   return s;
+}
+/** Mini-bande tendue entre les deux jambes (vue de face) : chevilles, genoux ou poignets. */
+export function loopFront(e, L, R) {
+  const k = e.at || 'knee'; const d = e.dy || 0;
+  return ribbon([L[k][0] - (e.out === undefined ? 5 : e.out), L[k][1] + d], [R[k][0] + (e.out === undefined ? 5 : e.out), R[k][1] + d], 3.8, BAND);
 }

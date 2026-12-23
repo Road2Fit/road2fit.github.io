@@ -1,6 +1,6 @@
 // 4.63 : le coach IA pendant la séance guidée : même coach que « Parle à ton coach », avec la séance EN COURS en plus.
 import { callAi } from './client';
-import { catalogText, coachContext } from './context';
+import { catalogText, coachContext, libraryText } from './context';
 import { normalizeActions } from './actions';
 import { LIVE_TYPES, liveContext, normalizeLive } from '../coach/liveSession';
 
@@ -18,6 +18,6 @@ export function normalizeLiveActions(list, state, today, g) {
 /** Pose une question au coach pendant la séance. history = [{ role, content }] des échanges de cette séance. */
 export async function askLiveCoach(state, g, today, text, history = []) {
   const messages = [...history.slice(-6), { role: 'user', content: String(text || '').trim() }];
-  const data = await callAi('coach', { messages, context: `${coachContext(state, today)}\n\n${liveContext(g)}`, catalog: catalogText() });
+  const data = await callAi('coach', { messages, context: `${coachContext(state, today)}\n\n${liveContext(g)}${libraryText(text)}`, catalog: catalogText() });
   return { reply: String((data && data.reply) || '').trim() || 'D’accord.', actions: normalizeLiveActions(data && data.actions, state, today, g) };
 }

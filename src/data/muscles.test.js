@@ -16,7 +16,7 @@ import { FINE_GROUPS, arenaBand, arenaLabel, arenasOf, hasArena, secondGroupOf, 
 afterEach(() => setMuscleMode('simple'));
 
 const FINE_IDS = FINE_GROUPS.map(g => g.id);
-const OVERRIDES = { chinUp: 'Dos', deadHang: 'Dos', deadlift: 'Fessiers' }; // identiques à tools/make-fine-groups.mjs
+import { OVERRIDES } from '../../tools/fine-overrides.mjs'; // les mêmes que tools/make-fine-groups.mjs
 
 describe('mode optimisé : cartographie des muscles', () => {
   it('chaque exercice de musculation du catalogue a un muscle précis valide, et la table générée est à jour avec les fiches de mouvement', () => {

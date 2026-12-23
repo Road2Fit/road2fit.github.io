@@ -2,7 +2,7 @@
 // (tâche « history ») en tire le niveau, l'ancienneté, l'arrêt, les blessures et les exercices avec leurs records.
 // Ici : vérification de sa réponse (normalizeHistory) puis application après « Appliquer » (applyHistory).
 import { callAi } from './client';
-import { catalogText, dictationContext } from './context';
+import { catalogText, dictationContext, libraryText } from './context';
 import { EXERCISE_CATALOG } from '../data/catalog';
 import { detrainFactor, experienceCoachPatch, getExperience, LEVELS } from '../coach/experience';
 import { METHODS } from '../coach/methods';
@@ -14,7 +14,7 @@ const n = (v, lo, hi) => { const x = Number(v); return Number.isFinite(x) && x >
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 export async function aiHistory(state, text, today) {
-  return callAi('history', { context: dictationContext(state, today), catalog: catalogText(), text: String(text).slice(0, 8000) });
+  return callAi('history', { context: dictationContext(state, today) + libraryText(text), catalog: catalogText(), text: String(text).slice(0, 8000) });
 }
 
 /** Réponse du serveur → aperçu sûr (exercices existants, nouveaux du catalogue, non reconnus). */

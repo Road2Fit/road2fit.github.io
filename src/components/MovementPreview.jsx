@@ -188,7 +188,7 @@ export function MovementPreview({ initial = null }) {
                 </section>
                 <Bullets title="Installation et matériel" items={[...(info.s || []), ...mv.equipTips]} />
                 <Bullets title="Le mouvement" items={info.g} active={activeGeste} />
-                <Bullets title="Respiration et rythme" items={info.hold ? ['Respire calmement, sans bloquer.', 'Tiens la position sans te raidir.'] : ['Expire pendant l’effort, inspire pendant le retour.', 'Descends (ou reviens) en 2 à 3 secondes, monte en 1 à 2 secondes.']} />
+                <Bullets title="Respiration et rythme" items={info.hold ? ['Respire calmement, sans bloquer.', 'Tiens la position sans te raidir.'] : mv.mob ? ['Respire lentement ; relâche un peu plus à chaque expiration.', 'Bouge doucement, sans à-coup : ça tire, ça ne fait pas mal.'] : ['Expire pendant l’effort, inspire pendant le retour.', 'Descends (ou reviens) en 2 à 3 secondes, monte en 1 à 2 secondes.']} />
                 <Bullets title="Erreurs à éviter" items={info.e} tone="text-rose-200" />
                 {info.safe && <p className="text-xs text-amber-200 bg-amber-950/30 border border-amber-500/30 rounded-lg p-2">{info.safe}</p>}
               </div>

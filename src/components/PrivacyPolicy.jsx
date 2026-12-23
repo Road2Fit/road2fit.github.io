@@ -1,6 +1,8 @@
 // Confidentialité et mentions légales (4.47, phase « 10 testeurs »). Texte en français simple, fidèle à ce que fait
 // réellement l'appli (à mettre à jour à chaque nouvelle donnée envoyée quelque part). Ouvert par l'événement
 // `rondoufit-privacy` (Réglages, création de compte, assistant d'accueil). À faire relire par un juriste avant l'ouverture au public.
+import { LIBRARY_CREDIT } from '../data/moveLibrary';
+
 export const PRIVACY_VERSION = '2026-11-22';
 
 const S = ({ title, children }) => (
@@ -58,6 +60,10 @@ export function PrivacyPolicy({ onClose }) {
           <S title="Tes droits">
             <p><b>Voir et récupérer tes données</b> : Réglages → Exporter (fichier complet). <b>Corriger</b> : directement dans l’appli. <b>Tout effacer</b> : Réglages → Mon compte → « Supprimer mon compte » : ton compte et toutes tes données en ligne sont supprimés définitivement, ainsi que les données de ce téléphone.</p>
             <p>Tu peux aussi retirer ton accord au coach intelligent ou aux amis à tout moment dans l’appli. En cas de désaccord, tu peux saisir la CNIL (cnil.fr).</p>
+          </S>
+
+          <S title="Crédits">
+            <p data-testid="library-credit">Liste des mouvements de la bibliothèque : <a href={LIBRARY_CREDIT.url} target="_blank" rel="noreferrer" className="underline">MoveKit</a>, sous licence <a href={LIBRARY_CREDIT.license} target="_blank" rel="noreferrer" className="underline">CC BY 4.0</a>. Les noms ont été traduits et adaptés ; les dessins, les animations et les conseils sont ceux de Road2Fit.</p>
           </S>
           <button type="button" onClick={onClose} className="w-full py-2.5 rounded-xl bg-pink-600 text-white text-sm font-black">Fermer</button>
         </div>

@@ -47,7 +47,7 @@ export function hangingRaise({ mode = 'legs' }) {
   const mk = (leg, torso) => P([top[0] - 52 * Math.cos((torso * Math.PI) / 180), top[1] - 52 * Math.sin((torso * Math.PI) / 180)], torso, { hand: [hx, barY], handBend: 1, leg, toe: leg[1] - 50 });
   const eq = [line([hx - 40, barY], [hx + 40, barY], 4), line([hx - 40, barY], [hx - 40, G], 4), line([hx + 40, barY], [hx + 40, G], 4)];
   const hang = mk([96, 96], -100);
-  const keys = mode === 'knees' ? [hang, mk([20, 100], -100)] : mode === 'toes' ? [hang, mk([-62, -62], -118)] : [hang, mk([-4, -4], -104)];
+  const keys = mode === 'knees' ? [hang, mk([20, 100], -100)] : mode === 'toes' ? Object.assign([hang, mk([0, 0], -116), mk([-111, -111], -143)], { smooth: true }) : [hang, mk([-4, -4], -104)];
   return { keys, hands: 'grip', trace: 'ankle', loop: 'pingpong', equip: eq, follow: [] };
 }
 

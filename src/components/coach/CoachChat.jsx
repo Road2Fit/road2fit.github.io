@@ -3,7 +3,7 @@ import { Art } from '../Art';
 import { aiStatus, callAi } from '../../ai/client';
 import { applyActions, applyUndo, normalizeActions, undoSnapshot } from '../../ai/actions';
 import { createExerciseWithAi } from '../../ai/exercise';
-import { catalogText, coachContext, upcomingSessions } from '../../ai/context';
+import { catalogText, coachContext, libraryText, upcomingSessions } from '../../ai/context';
 import { formatDayFr } from '../../lib/dates';
 import { useSpeech } from '../../ai/useSpeech';
 import { getCoachSettings } from '../../coach/settings';
@@ -106,7 +106,7 @@ function CoachChatBody({ gameState, setGameState, overview, duo = null, ask = ''
     setText('');
     setLoading(true);
     try {
-      const data = await callAi('coach', { messages: historyForAi(next), context: coachContext(gameState, today, { overview }), catalog: catalogText() });
+      const data = await callAi('coach', { messages: historyForAi(next), context: coachContext(gameState, today, { overview }) + libraryText(next.filter(m => !m.error).slice(-4).map(m => m.content).join(' ')), catalog: catalogText() });
       const actions = normalizeActions(data && data.actions, gameState, today);
       setMsgs(m => [...m, { role: 'assistant', content: String((data && data.reply) || '').trim() || 'D’accord.', actions, status: actions.length ? 'pending' : undefined }]);
     } catch (e) {

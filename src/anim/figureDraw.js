@@ -123,7 +123,7 @@ const foldOf = (a, b, c) => { const u = norm(sub(b, a)); const v = norm(sub(c, b
 const foreEdge = (C, ff, SHP, sk, k, far) => (k < 0.05 ? '' : P(outline(ff, slice(SHP.farm, -0.02, 1, 3)), '#070a18', `opacity="${r((far ? 0.12 : 0.26) * k * 100) / 100}"`) + P(outline(ff, SHP.farm), sk, `stroke="${C.line}" stroke-opacity="${r((far ? 0.3 : 0.7) * k * 100) / 100}" stroke-width="1.6"`));
 
 /** Bras de profil. hand : 'open' (main détendue) | 'grip' (poing dessiné à part) | 'flat' (paume posée). */
-function armSide(C, L, SHP, sh, el, wr, far, act, hand, sgn, flatDir) {
+function armSide(C, L, SHP, sh, el, wr, far, act, hand, sgn, flatDir, flex = 0) {
   const B = SHP.B.arm; const u = norm(sub(wr, el)); const end = hand === 'grip' ? add(wr, u, -11) : wr;
   const fu = bone(sh, el, sgn); const ff = bone(el, end, sgn); const mu = (t, w) => fu(t, w * B); const mf = (t, w) => ff(t, w * B); const sk = far ? C.skinFar : C.skin; const skS = far ? C.skinFarS : C.skinS;
   const o = far ? '' : `stroke="${C.line}" stroke-opacity=".45" stroke-width="1.4"`; const ang = -deg(Math.atan2(u[0], u[1]));
@@ -131,7 +131,7 @@ function armSide(C, L, SHP, sh, el, wr, far, act, hand, sgn, flatDir) {
   const under = P(outline(ff, SHP.farm), sk, o) + P(outline(fu, SHP.uarm), sk, o); const fold = foldOf(sh, el, wr);
   let s = foreEdge(C, ff, SHP, sk, fold, far) + P(outline(ff, SHP.farm), sk) + P(shade(ff, SHP.farm, 0.2), skS, 'opacity=".7"');
   if (hand === 'open') {
-    const f = p => add(end, rot([p[0] * sgn, p[1]], ang));
+    const f = p => add(end, rot([p[0] * sgn, p[1]], ang + flex)); // flex : poignet plié (étirements)
     s += P(curve([[-5, -2], [5, -2], [8, 8], [7, 19], [4, 27], [-1, 28], [-4, 20], [-6, 9]].map(f)), handC(C, L, far)) + P(curve([[4, 3], [10, 9], [11, 17], [8, 17], [5, 11]].map(f)), handS(C, L, far));
   } else if (hand === 'flat') {
     const base = clamp(G0 - end[1], 3, 9); const f = p => [end[0] + p[0] * flatDir, end[1] + p[1] - 9 + base];
@@ -225,7 +225,7 @@ export function drawSide({ L, j, pose, supine, act, br, hand, farHandMode, farHa
   s += away(legSide(C, L, SHP, hf, kf, af, ff, true, act)) + headBehind(C, L, N, pitch) + headSide(C, L, N, pitch, br, shut) + torsoSide(C, L, SHP, sp, act, br) + legSide(C, L, SHP, hip, kn, an, foot, false, act);
   const f = sp.f; const t = bone(hip, kn);
   s += muscle([f(0.1, -5), f(0.1, -20), f(0.02, -26), f(-0.06, -24), t(0.2, -20), t(0.16, -8), f(0, 0)], act.glute, [[f(0.08, -12), f(0, -17), t(0.14, -14)], [f(0.07, -6), t(0.12, -8)]]);
-  return { back: wrap(s), arm: wrap(armSide(C, L, SHP, sh, el, wr, false, act, hand, armSign, fd)), fist: hand === 'grip' ? wrap(fistSide(C, L, el, wr, false, armSign)) : hand === 'fist' ? wrap(fistSide(C, L, wr, c(fist), false, armSign)) : '' };
+  return { back: wrap(s), arm: wrap(armSide(C, L, SHP, sh, el, wr, false, act, hand, armSign, fd, hand === 'open' ? pose.flex || 0 : 0)), fist: hand === 'grip' ? wrap(fistSide(C, L, el, wr, false, armSign)) : hand === 'fist' ? wrap(fistSide(C, L, wr, c(fist), false, armSign)) : '' };
 }
 
 // ================= LOGO, NUMÉRO =================

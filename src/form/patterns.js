@@ -7,6 +7,7 @@
 // Le rattachement passe par la famille de l'animation (anim/info.js : INFO_FAMILY), qui couvre tout le catalogue.
 // Seuils : repères de technique courants (angles articulaires), pas des normes issues d'une étude ; ils servent à repérer
 // les écarts nets, et chaque retour reste formulé comme un conseil.
+import { LIB_PATTERNS } from '../anim/info-lib';
 import { INFO_FAMILY, NAME_RULES } from '../anim/info';
 import { EXERCISE_CATALOG, normSearch } from '../data/catalog';
 
@@ -110,6 +111,7 @@ export const PATTERNS = {
 
 // famille de l'animation (anim/info.js) → modèle de mouvement
 const FAMILY_PATTERN = {
+  ...LIB_PATTERNS, // bibliothèque de mouvements (4.69)
   benchBarbell: 'benchPress', benchDb: 'benchPress', benchIncline: 'benchPress', benchDecline: 'benchPress', benchClose: 'benchPress', smithBench: 'benchPress',
   chestPressMachine: 'benchPress', chestPressIncline: 'benchPress', declineMachine: 'benchPress',
   fly: 'flyIn', cableFly: 'flyOpen', pecDeck: 'flyOpen', rearFly: 'rearFly', reversePecDeck: 'rearFly',

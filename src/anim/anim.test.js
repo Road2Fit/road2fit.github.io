@@ -43,7 +43,8 @@ describe('animations des exercices', () => {
         const pose = poseAt(s.scene.keys, i / 20);
         const pts = s.scene.view === 'front'
           ? (() => { const f = solveFront(pose); return [f.R.elbow, f.R.wrist, f.R.knee, f.R.ankle, f.L.wrist, f.headC]; })()
-          : Object.values(solvePose(pose)).filter(Array.isArray);
+          : s.scene.view === 'top' ? (() => { const f = solveTop(pose); return [f.R.elbow, f.R.wrist, f.L.elbow, f.L.wrist, f.head]; })()
+            : Object.values(solvePose(pose)).filter(Array.isArray);
         for (const p of pts) {
           expect(Number.isFinite(p[0]) && Number.isFinite(p[1]), `${s.id} u=${i / 20}`).toBe(true);
         }
@@ -69,7 +70,7 @@ describe('animations des exercices', () => {
 
   it('les pieds / mains qui doivent toucher le sol ne le traversent pas (tolérance 6 px)', () => {
     for (const s of ALL_SCENES) {
-      if (s.scene.view === 'front') continue;
+      if (s.scene.view) continue;
       for (let i = 0; i <= 10; i++) {
         const j = solvePose(poseAt(s.scene.keys, i / 10));
         for (const k of ['ankle', 'toe', 'knee', 'hip']) expect(j[k][1], `${s.id} ${k}`).toBeLessThan(206);
@@ -92,7 +93,7 @@ describe('conseils écrits', () => {
     const { animationIdFor } = await import('./resolve');
     expect(animationIdFor({ name: 'Développé Couché Barre' })).toBe('bench_press');
     expect(animationIdFor({ name: 'Squat gobelet' })).toBe('fp_goblet');
-    expect(animationIdFor({ name: 'Tractions lestées' })).toBe('pullups');
+    expect(animationIdFor({ name: 'Tractions lestées' })).toBe('x_pullup_weighted'); // 4.69 : le dessin avec le disque
     expect(animationIdFor({ name: 'Planche' })).toBe('fp_plank');
     expect(animationIdFor({ name: 'Danse du robot' })).toBeNull();
     expect(animationIdFor({ catalogId: 'fp_rdl', name: 'autre' })).toBe('fp_rdl');
@@ -167,8 +168,11 @@ describe('animations réalistes', () => {
   const FRAMES = 12;
   const framesOf = (s, solve) => Array.from({ length: FRAMES + 1 }, (_, i) => solve(poseAt(s.keys, i / FRAMES)));
   // Tirage menton : le coude passe au-dessus de la main par rotation de l'épaule, ce n'est pas un coude à l'envers
-  // Snatch balance : barre sur la nuque, coudes derrière
-  const ELBOW_OK = new Set(['fp_upright_row', 'wl_snatch_balance']);
+  // Snatch balance : barre sur la nuque, coudes derrière ; rotation à quatre pattes : main sur la nuque, le coude s'ouvre vers le plafond
+  const ELBOW_OK = new Set(['fp_upright_row', 'wl_snatch_balance', 'x_cable_upright_row', 'x_mob_quad_rotation']);
+
+  const KNEE_OK = new Set(['x_hip_thrust_fig4']); // cheville sur l'autre genou : la cuisse s'ouvre vers nous
+  const SLIDES = new Set(['x_slider_leg_curl', 'x_towel_leg_curl', 'x_body_saw']); // les pieds glissent exprès (disques, serviette)
 
   it('de profil : genoux et coudes dans le bon sens, rien sous le sol', () => {
     const errs = [];
@@ -177,7 +181,7 @@ describe('animations réalistes', () => {
         if (s.view) continue;
         const sign = s.supine ? -1 : 1;
         framesOf(s, solvePose).forEach(j => {
-          if (cross(v(j.hip, j.knee), v(j.knee, j.ankle)) * sign < -60) errs.push(e.id + ' : genou à l’envers');
+          if (!KNEE_OK.has(e.id) && cross(v(j.hip, j.knee), v(j.knee, j.ankle)) * sign < -60) errs.push(e.id + ' : genou à l’envers');
           if (!ELBOW_OK.has(e.id) && cross(v(j.shoulder, j.elbow), v(j.elbow, j.wrist)) * sign > 150) errs.push(e.id + ' : coude à l’envers');
           for (const k of ['hip', 'shoulder', 'knee', 'ankle', 'toe', 'wrist']) if (j[k][1] > 203) errs.push(e.id + ' : ' + k + ' sous le sol');
         });
@@ -240,7 +244,7 @@ describe('animations réalistes', () => {
   it('roue abdominale : les genoux ne glissent pas ; pieds au sol immobiles', () => {
     const errs = [];
     for (const e of ALL_SCENES) {
-      if (e.scene.view) continue;
+      if (e.scene.view || SLIDES.has(e.id)) continue;
       const fr = Array.from({ length: 73 }, (_, i) => solvePose(poseAt(e.scene.keys, i / 72))); // assez d'images pour voir le pied décoller
       if (fr.every(j => j.ankle[1] > 186)) { const xs = fr.map(j => j.ankle[0]); if (Math.max(...xs) - Math.min(...xs) > 7) errs.push(e.id); }
       if (fr.every(j => j.knee[1] > 186)) { const xs = fr.map(j => j.knee[0]); if (Math.max(...xs) - Math.min(...xs) > 7) errs.push(e.id + ' (genou)'); }

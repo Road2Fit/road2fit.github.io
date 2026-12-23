@@ -72,7 +72,7 @@ const BY_ID = {
   fp_hiking: 'hike', fp_trail: 'trail', fp_orienteering: 'trail', fp_nordic: 'nordic', fp_snowshoe: 'hike', fp_mountaineering: 'mountain',
   fp_stairs: 'stairs', fp_climbmill: 'stairs',
   fp_bike: 'bike', fp_recumbent: 'bike', fp_road_bike: 'bike', fp_mtb: 'bike', fp_city_bike: 'bike', fp_spinning: 'bike', fp_aquabike: 'bike', fp_ebike: 'ebike',
-  fp_assault_bike: 'assault', fp_elliptical: 'elliptical', fp_rower: 'row', fp_rowing_out: 'row', fp_skierg: 'skierg', fp_jumprope: 'rope',
+  fp_assault_bike: 'assault', fp_elliptical: 'elliptical', fp_arc_trainer: 'elliptical', fp_versaclimber: 'stairs', fp_rower: 'row', fp_rowing_out: 'row', fp_skierg: 'skierg', fp_jumprope: 'rope',
   fp_hiit: 'hiit', fp_circuit: 'hiit', fp_boxing: 'boxing', fp_cardio_boxing: 'boxing',
   volleyball: 'volley', fp_beach_volley: 'beachVolley',
   fp_football: 'football', fp_futsal: 'football', fp_beach_soccer: 'football', fp_gaelic: 'football',

@@ -13,7 +13,7 @@ import { pick } from '../edition';
 import { arenaOf } from '../data/muscles';
 import { aiStatus, callAi } from '../ai/client';
 import { aiDictationItems } from '../ai/dictation';
-import { catalogText, dictationContext } from '../ai/context';
+import { catalogText, dictationContext, libraryText } from '../ai/context';
 import { createExerciseWithAi } from '../ai/exercise';
 import { EXERCISE_CATALOG } from '../data/catalog';
 import { Art } from './Art';
@@ -111,7 +111,7 @@ export function VoiceWorkoutAssistant({ gameState, setGameState, selectedDate, t
     setAiState('loading');
     setAiMsg('');
     try {
-      const data = await callAi('dictation', { text: t, context: dictationContext(gameState, getTodayISODate()), catalog: catalogText() });
+      const data = await callAi('dictation', { text: t, context: dictationContext(gameState, getTodayISODate()) + libraryText(t), catalog: catalogText() });
       // exercice de musculation inconnu du catalogue : le coach le crée (catalogue commun de tous les utilisateurs),
       // puis la séance est relue avec lui (sa mesure : charge ou poids du corps, lest compris)
       const created = [];

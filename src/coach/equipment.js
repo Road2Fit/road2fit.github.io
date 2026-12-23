@@ -3,6 +3,7 @@
 // coach.equipment : matériel possédé chez soi (identifiants de HOME_EQUIPMENT). Le poids du corps est toujours disponible.
 // Un exercice est « faisable chez soi » si tout ce qu'il demande est dans cette liste ; les machines, poulies, Smith…
 // demandent la salle ('gym').
+import { manualOnly } from '../data/moveLibrary';
 import { EXERCISE_CATALOG } from '../data/catalog';
 import { stripAccents } from '../lib/text';
 
@@ -20,12 +21,25 @@ export const HOME_EQUIPMENT = [
   { id: 'pullbar', label: 'Barre de traction', icon: '🧗' },
   { id: 'dipbars', label: 'Barres à dips', icon: '🔱' },
   { id: 'kettlebell', label: 'Kettlebell', icon: '🏺' },
+  { id: 'bands', label: 'Élastiques', icon: '🪢' },
+  { id: 'straps', label: 'Sangles (TRX)', icon: '🪢' },
+  { id: 'ball', label: 'Gros ballon', icon: '⚪' },
 ];
 const HOME_IDS = new Set(HOME_EQUIPMENT.map(e => e.id));
 const equipLabel = id => (HOME_EQUIPMENT.find(e => e.id === id) || {}).label || '';
 
 const GYM_EQUIP = new Set(['Machine guidée', 'Hammer Strength', 'Poulie', 'Smith', 'Machine à plaques', 'Traîneau', 'Ballon lesté', 'Sac lesté']);
 const norm = s => stripAccents(String(s || '').toLowerCase());
+// bibliothèque de mouvements (4.69) : le matériel est écrit pour chaque mouvement
+const LIB_NEEDS = { 'Trap bar': 'gym', 'Médecine-ball': 'gym', Kettlebell: 'kettlebell', Haltères: 'dumbbells', Barre: 'barbell', Disque: 'barbell', Banc: 'bench', 'Barre de traction': 'pullbar', 'Barres à dips': 'dipbars', Élastique: 'bands', 'Sangles (TRX)': 'straps', 'Gros ballon': 'ball' };
+function libNeeds(c, n) {
+  const need = LIB_NEEDS[c.equip];
+  if (need === 'gym' || /pupitre|lombaire/.test(n)) return ['gym'];
+  const out = need ? [need] : [];
+  if (c.equip === 'Barre' && /squat|fente|good morning|developpe|floor press|step-up|z press|bradford|jm press/.test(n)) out.push('rack');
+  if (['Barre', 'Haltères', 'Kettlebell', 'Disque'].includes(c.equip) && /\bbanc\b|couche|incline|decline|hip thrust|pull-over|barre au front|seal|spider|tate|jm press|poitrine en appui|poitrine sur|bulgare|du cou/.test(n)) out.push('bench');
+  return [...new Set(out)];
+}
 
 /** Ce qu'un exercice demande : [] = rien (poids du corps), ['gym'] = matériel de salle, sinon identifiants de HOME_EQUIPMENT. */
 export function needsOf(item) {
@@ -34,6 +48,7 @@ export function needsOf(item) {
   const equip = c.equip || '';
   const n = norm(c.name || item.name);
   if (GYM_EQUIP.has(equip)) return ['gym'];
+  if (c.lib) return libNeeds(c, n);
   if (/poulie|presse|machine|anneaux|chaise romaine|banc 45|trap bar|t-bar|pupitre|hyrox|roue abdominale|ab wheel|smith|hack|pec deck|leg (curl|extension)/.test(n)) return ['gym'];
   const out = [];
   const pull = /traction|suspendu|suspension|toes to bar|muscle-up|front lever|dead hang|dragon flag/.test(n);
@@ -93,7 +108,8 @@ export function coachableQuests(state, iso = null) {
   // les exercices ajoutés pour une séance exceptionnelle à la maison (homeOnly) ne sont pas programmés en salle
   const base = placeOn(coach, iso) === 'home' ? qs.filter(q => q.type !== 'strength' || doableAtHome(q, coach)) : qs.filter(q => !q.homeOnly || placeOf(coach) !== 'gym');
   // sauts et lancers (pliométrie, 4.42) : ajoutés seulement en début de séance les jours de pliométrie (sessions.js)
-  return base.filter(q => !/^ply_/.test(String(q.catalogId || '')));
+  // 4.69 : la mobilité et le cou aussi ne sont jamais mis d'office
+  return base.filter(q => !manualOnly(q.catalogId));
 }
 
 /** Réglages du coach comme si la personne s'entraînait chez elle (pour préparer une séance exceptionnelle à la maison). */

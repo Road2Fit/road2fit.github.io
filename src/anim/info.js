@@ -2,6 +2,9 @@
 // Une « famille » de mouvement regroupe plusieurs exercices ; INFO_FAMILY associe chaque exercice du catalogue à sa famille.
 // Repères généraux (NSCA, ACSM) : ce sont des conseils de technique, pas un avis médical. En cas de douleur, on arrête.
 
+import { LIB_FAMILIES } from './info-lib.js';
+import { LIBRARY_FAMILY } from '../data/moveLibrary.js';
+
 const EFFORT = ['Pousse la charge', 'Descends en contrôle'];
 
 export const FAMILIES = {
@@ -1231,6 +1234,10 @@ export const INFO_FAMILY = {
   fp_ab_machine: 'abMachine', hs_oblique_crunch: 'abMachineOblique', tg_total_abdominal: 'abMachineTotal', fp_plank: 'plank', fp_side_plank: 'sidePlank', fp_hollow_hold: 'hollow',
 };
 
+// Bibliothèque de mouvements (4.69) : familles propres + rattachement de chaque mouvement
+Object.assign(FAMILIES, LIB_FAMILIES);
+Object.assign(INFO_FAMILY, LIBRARY_FAMILY);
+
 // Conseils ajoutés selon le matériel (catalogue : champ « equip »)
 export const EQUIP_TIPS = {
   'Machine guidée': ['Machine : règle d’abord le siège et le dossier à ta taille, puis choisis la charge avec la goupille sur le bloc de plaques.', 'Les réglages sont souvent indiqués sur la machine (numéros) : note les tiens.'],
@@ -1242,6 +1249,16 @@ export const EQUIP_TIPS = {
   Haltères: ['Haltères : choisis deux haltères de même poids et pose-les sans te précipiter.'],
   Kettlebell: ['Kettlebell : tiens-la fermement, garde le dos plat.'],
   'Ballon lesté': ['Ballon : choisis un poids que tu peux lancer sans perdre ta posture.'],
+  Élastique: ['Élastique : vérifie qu’il n’est ni fendu ni usé et que le point d’accroche tient bien.', 'Plus tu t’éloignes du point d’accroche (ou plus l’élastique est épais), plus c’est dur.'],
+  'Sangles (TRX)': ['Sangles : accroche-les à un point solide et tire fort dessus avant de commencer.', 'Pour régler la difficulté, avance ou recule les pieds : plus le corps est proche du sol, plus c’est dur.'],
+  Disque: ['Disque : tiens-le à deux mains par les bords et garde les pieds hors de sa chute.'],
+  'Gros ballon': ['Gros ballon : gonfle-le assez pour que les genoux soient à 90° assis dessus, et garde de la place autour.'],
+  'Disques glissants': ['Disques glissants : sur parquet ou carrelage, une serviette ou des chaussettes font pareil.'],
+  'Trap bar': ['Trap bar : place-toi bien au centre et charge les disques de façon symétrique.'],
+  'Barre de traction': ['Barre de traction : vérifie qu’elle est bien fixée, et descends sans sauter.'],
+  'Marche / support': ['Support : marche, caisse ou banc stable, qui ne glisse pas.'],
+  'Sac à dos': ['Sac à dos : remplis-le de livres ou de bouteilles bien calés, et ferme toutes les poches.'],
+  Serviette: ['Serviette : prends-en une solide ; pour une porte, coince un nœud derrière une porte fermée qui s’ouvre de l’autre côté.'],
   Banc: ['Banc : vérifie qu’il est stable et bloqué avant de t’y installer.'],
 };
 

@@ -1,4 +1,5 @@
 import { ACTIVITIES, LEGACY_GROUP } from './activities';
+import { MOVE_LIBRARY } from './moveLibrary';
 // ==========================================
 // BIBLIOTHÈQUE COMPLÈTE D'EXERCICES (AVEC ABDOMINAUX & COURSE)
 // ==========================================
@@ -233,6 +234,8 @@ const NEW_CARDIO = [
   mkCardio('fp_treadmill', 'Tapis de Course (Treadmill)', 'km', 'run', 3, 10, 30, '🏃'),
   mkCardio('fp_recumbent', 'Vélo Semi-Allongé (Recumbent)', 'min', 'bike', 20, 60, 30, '🚴'),
   mkCardio('fp_climbmill', 'Climbmill / Échelle (Jacob’s Ladder)', 'min', 'stairs', 5, 20, 10, '🪜'),
+  mkCardio('fp_arc_trainer', 'Arc Trainer', 'min', 'elliptical', 15, 40, 25, '🌀'),
+  mkCardio('fp_versaclimber', 'VersaClimber (Grimpeur Vertical)', 'min', 'stairs', 5, 20, 10, '🧗'),
   ...ACTIVITIES.map(a => ({ ...mkCardio(a.id, a.name, a.unit, a.mode, a.start, a.goal, a.dur, a.icon), group: a.group })),
   mkCardio('fp_group_class', 'Cours Collectif', 'min', 'group_class', 30, 60, 45, '🧑‍🤝‍🧑')
 ];
@@ -249,7 +252,8 @@ export const EXERCISE_CATALOG = [
     defaultGoalSets: r[7], defaultGoalReps: r[8], defaultStartAssistance: r[11] || 0,
     defaultGoalAssistance: 0, icon: r[9]
   })),
-  ...NEW_CARDIO
+  ...NEW_CARDIO,
+  ...MOVE_LIBRARY, // bibliothèque de mouvements (4.69) : toujours après les classiques (`lib: true`)
 ].filter((c, i, arr) => i < BASE_EXERCISE_CATALOG.length || !__existingNames.has(normSearch(c.name)));
 
 // Marques d'équipementiers par type de machine (sert à la recherche : « technogym », « hammer », « matrix »…).

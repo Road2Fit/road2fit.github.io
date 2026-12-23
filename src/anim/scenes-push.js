@@ -131,11 +131,11 @@ export function fly({ tool = 'db', ang = 0 }) {
     };
   }
   if (tool === 'cable') {
-    const hip = [150, 112];
-    const sh = shoulderOf(hip, -80);
-    const c = { torso: -80, foot: [150, ANKLE_Y], footBend: -1, handBend: 1 };
-    const wide = P(hip, -80, { ...c, hand: [sh[0] - 26, sh[1] - 4], armFlat: 1 }); // bras ouverts sur les côtés : raccourcis
-    const close = P(hip, -80, { ...c, hand: [sh[0] + 34, sh[1] + 30] });
+    const hip = [148, 114]; // un pied devant l'autre, buste un peu penché
+    const sh = shoulderOf(hip, -76);
+    const c = { torso: -76, foot: [170, ANKLE_Y], farFoot: [122, 190], farToe: 34, footBend: -1, farFootBend: -1, handBend: 1 };
+    const wide = P(hip, -76, { ...c, hand: [sh[0] - 26, sh[1] - 4], armFlat: 1 }); // bras ouverts sur les côtés : raccourcis
+    const close = P(hip, -76, { ...c, hand: [sh[0] + 34, sh[1] + 30] });
     return {
       keys: [wide, close], trace: 'wrist', loop: 'pingpong',
       equip: [line([70, 20], [70, G], 4), pulley([70, 20], 6), plates(36, 40, 18, 110, 3), rect(36, G - 6, 120, 6, '#334155', 2)],

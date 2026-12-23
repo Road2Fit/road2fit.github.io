@@ -75,8 +75,8 @@ export function wristCurl({ tool = 'barbell' } = {}) {
 
 // ---------------- Triceps ----------------
 export function pushdown({ rope = true }) {
-  const sh = shoulderOf(HIP, -90);
-  const keys = [P(HIP, -90, stand({ arm: [84, -40] })), P(HIP, -90, stand({ arm: [84, 86] }))];
+  const hip = [143, 112]; const T = -79; const sh = shoulderOf(hip, T); // buste un peu penché, coudes fixes
+  const keys = [P(hip, T, stand({ torso: T, arm: [84, -40] })), P(hip, T, stand({ torso: T, arm: [84, 86] }))];
   return {
     keys, trace: 'wrist', loop: 'pingpong',
     equip: [line([sh[0] + 34, -14], [sh[0] + 34, G], 4), line([sh[0] + 34, -14], [sh[0] + 34, -14], 3), pulley([sh[0] + 34, -14], 6), plates(240, 6, 18, 150, 3), rect(220, G - 6, 70, 6, '#334155', 2)],

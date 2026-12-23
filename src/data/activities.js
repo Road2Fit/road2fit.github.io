@@ -110,6 +110,6 @@ export const ACTIVITY_MET = Object.fromEntries(ACTIVITIES.filter(a => !['hike', 
 /** Groupe de chaque activité qui existait déjà avant la liste complète. */
 export const LEGACY_GROUP = {
   running_endurance: 'Course & marche', running_interval: 'Course & marche', brisk_walk: 'Course & marche', incline_walk: 'Course & marche', fp_treadmill: 'Course & marche',
-  fp_bike: C, fp_assault_bike: C, fp_elliptical: C, fp_rower: C, fp_stairs: C, fp_skierg: C, fp_jumprope: C, fp_hiit: C, fp_boxing: C, fp_group_class: C, fp_recumbent: C, fp_climbmill: C,
+  fp_bike: C, fp_assault_bike: C, fp_elliptical: C, fp_rower: C, fp_stairs: C, fp_skierg: C, fp_jumprope: C, fp_hiit: C, fp_boxing: C, fp_group_class: C, fp_recumbent: C, fp_climbmill: C, fp_arc_trainer: C, fp_versaclimber: C,
   volleyball: T,
 };
