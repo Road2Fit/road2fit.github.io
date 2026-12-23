@@ -60,6 +60,9 @@ export function solvePose(p) {
   let knee; let ankle;
   if (p.foot) ({ mid: knee, end: ankle } = ik(hip, p.foot, SEG.thigh, SEG.shin, p.footBend === undefined ? -1 : p.footBend));
   else { knee = add(hip, dir(p.leg[0], SEG.thigh)); ankle = add(knee, dir(p.leg[1], SEG.shin)); }
+  // kneeAt / elbowAt (4.69) : genou ou coude donné tel quel, pour un membre qui part vers nous ou s'éloigne (vu en raccourci de profil)
+  if (p.kneeAt) knee = p.kneeAt;
+  if (p.elbowAt) elbow = p.elbowAt;
   const flat = p.mir ? 180 : 0;
   const footDir = (t, bend, kn, an) => dir(bend !== undefined ? t || 0 : footAngle(t === undefined ? flat : t, kn, an, p.mir), SEG.foot);
   const toe = add(ankle, footDir(p.toe, p.toeBend, knee, ankle));
@@ -71,6 +74,8 @@ export function solvePose(p) {
   if (p.farHand) ({ mid: farElbow, end: farWrist } = ik(shoulder, p.farHand, SEG.uarm, SEG.farm, p.handBend === undefined ? 1 : p.handBend));
   if (!p.farHand && p.farArm) { farElbow = add(shoulder, dir(p.farArm[0], SEG.uarm)); farWrist = add(farElbow, dir(p.farArm[1], SEG.farm)); }
   if (p.farFoot) ({ mid: farKnee, end: farAnkle } = ik(hip, p.farFoot, SEG.thigh, SEG.shin, p.farFootBend === undefined ? -1 : p.farFootBend));
+  if (farAnkle && p.farKneeAt) farKnee = p.farKneeAt;
+  if (farWrist && p.farElbowAt) farElbow = p.farElbowAt;
   if (farAnkle) farToe = add(farAnkle, footDir(p.farToe, p.farToeBend, farKnee, farAnkle));
   return { hip, shoulder, headC, elbow, wrist, knee, ankle, toe, fist, bar, farElbow, farWrist, farKnee, farAnkle, farToe };
 }
@@ -88,7 +93,7 @@ function unify(a, b) {
   return [A, B];
 }
 
-const NUM_KEYS = ['torso', 'neck', 'toe', 'toeBend', 'farToeBend', 'handBend', 'footBend', 'lift', 'c', 'hipY', 'flex', 'bend', 'twist', 'elbowDy', 'elbowLat', 'round', 'look', 'farToe', 'armFlat', 'barX', 'barY', 'foreK'];
+const NUM_KEYS = ['torso', 'neck', 'toe', 'toeBend', 'farToeBend', 'handBend', 'footBend', 'lift', 'c', 'hipY', 'flex', 'bend', 'twist', 'elbowDy', 'elbowLat', 'round', 'look', 'farToe', 'armFlat', 'barX', 'barY', 'foreK', 'lean', 'tilt'];
 const lerp = (a, b, t) => a + (b - a) * t;
 const lerpPt = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
 
@@ -104,13 +109,13 @@ export function lerpPose(a0, b0, t) {
   if (raw) out.raw = true;
   for (const k of NUM_KEYS) {
     if (a[k] !== undefined || b[k] !== undefined) {
-      const zero = ['neck', 'toe', 'bend', 'lift', 'twist', 'flex', 'round', 'look', 'farToe', 'toeBend', 'farToeBend', 'armFlat', 'barX', 'barY'].includes(k); // absent de la pose = 0 (sinon un buste penché ne se redresserait jamais)
+      const zero = ['neck', 'toe', 'bend', 'lift', 'twist', 'flex', 'round', 'look', 'farToe', 'toeBend', 'farToeBend', 'armFlat', 'barX', 'barY', 'lean', 'tilt'].includes(k); // absent de la pose = 0 (sinon un buste penché ne se redresserait jamais)
       const va = a[k] === undefined ? (zero ? 0 : b[k]) : a[k];
       const vb = b[k] === undefined ? (zero ? 0 : va) : b[k];
       out[k] = lerp(va, vb, t);
     }
   }
-  for (const k of ['hand', 'handRel', 'foot', 'arm', 'leg', 'farHand', 'farFoot', 'farArm', 'knee', 'handL', 'footL', 'kneeL']) {
+  for (const k of ['hand', 'handRel', 'foot', 'arm', 'leg', 'farHand', 'farFoot', 'farArm', 'knee', 'handL', 'footL', 'kneeL', 'kneeAt', 'elbowAt', 'farKneeAt', 'farElbowAt']) {
     const va = a[k] || b[k];
     let vb = b[k] || a[k];
     if (va && !raw && (k === 'arm' || k === 'leg' || k === 'farArm')) vb = vb.map((x, i) => x + 360 * Math.round((va[i] - x) / 360)); // angles : chemin le plus court (évite le tour complet autour de ±180°)

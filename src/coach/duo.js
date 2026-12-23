@@ -5,6 +5,7 @@
 //  2. L'invité, s'il accepte, calcule le plan commun (mergeDuoPlan) avec SES données, qui ne quittent pas son téléphone.
 //  3. Chaque appli construit la séance de ce jour (duoSession) : charges tirées de son propre historique.
 // SQL : docs/supabase-seance-a-deux.sql.
+import { manualOnly } from '../data/moveLibrary';
 import { EXERCISE_CATALOG } from '../data/catalog';
 import { arenaOf, arenaTier, pushPullSide } from '../data/muscles';
 import { COACH_ARENAS, COACH_TYPES, coachIsCompound, coachKind, coachRound, coachStep, getCoachSettings } from './settings';
@@ -54,7 +55,7 @@ export function cleanDuoPlan(plan) {
 }
 
 // Exercice qui convient à une séance à deux : musculation classique (ni sauts, ni haltérophilie, ni tenue en secondes)
-const fits = c => !!c && c.type === 'strength' && !/^ply_/.test(c.id) && !repSchemeOf({ catalogId: c.id, name: c.name }) && !isTimedQuest({ ...c, catalogId: c.id });
+const fits = c => !!c && c.type === 'strength' && !manualOnly(c.id) && !repSchemeOf({ catalogId: c.id, name: c.name }) && !isTimedQuest({ ...c, catalogId: c.id });
 
 /** Mes exercices possibles pour une séance à deux (identifiants du catalogue), sans les exercices douloureux. */
 export function duoPool(state) {
@@ -74,7 +75,7 @@ export function buildDuoPart(state, today) {
   return {
     v: 1,
     ex: duoPool(state).slice(0, 80),
-    no: EXERCISE_CATALOG.filter(c => fits(c) && painFor({ catalogId: c.id, name: c.name }, coach)).map(c => c.id).slice(0, 400),
+    no: EXERCISE_CATALOG.filter(c => fits(c) && painFor({ catalogId: c.id, name: c.name }, coach)).map(c => c.id).slice(0, 700),
     profile: isProfile(prof) ? prof : 'auto',
     level: exp ? exp.level : '',
     place: placeOf(coach),

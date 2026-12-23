@@ -10,6 +10,7 @@ export const MORE = {
   // ---- muscles et corps ----
   shield: <><path d="M12 2 4 5v6.500c0 5 3.5 8.5 8 10.5 4.5-2 8-5.5 8-10.500V5Z" fill="#3b82f6" /><path d="M12 2v20c4.5-2 8-5.5 8-10.500V5Z" fill="#60a5fa" /></>,
   chocolate: <><rect x="4" y="2.5" width="16" height="19" rx="2.5" fill="#92400e" /><g fill="#b45309"><rect x="6" y="4.5" width="5.5" height="4.5" rx="1" /><rect x="12.5" y="4.5" width="5.5" height="4.5" rx="1" /><rect x="6" y="10" width="5.5" height="4.5" rx="1" /><rect x="12.5" y="10" width="5.5" height="4.5" rx="1" /><rect x="6" y="15.5" width="5.5" height="4.5" rx="1" /><rect x="12.5" y="15.5" width="5.5" height="4.5" rx="1" /></g></>,
+  stretch: man(12, 5, 'M12 9.500V15M12 10 7 7.500 5 3.500M12 10l5-2.500 2-4M12 15l-6 1.500 1 3.500h10l1-3.500-6-1.500', '#34d399'),
   leg: <><path d="M9 2h6.500l-.5 9 1 7-3.5.5L10 12Z" fill="#fbbf24" /><path d="M12.5 18h3.500l.2 2.5 4 .5v1.500h-8Z" fill="#ef4444" /></>,
   hamstring: <><path d="M15 2H8.500l-.5 8 1.5 8 3.5-.5L14 11Z" fill="#fbbf24" /><path d="M8 10c1.5 1.5 1.5 5 1.5 8l3.5-.5L12 11Z" fill="#ef4444" /><path d="M9.3 18h3.700l.5 2.5 4 .5v1.500h-8.500Z" fill="#3b82f6" /></>,
   foot: <path d="M9 3c2.5-.5 4 .5 4.5 2.500l1 6c2 1 5.5 1.5 6 4.5.3 2-1 3.5-3 3.500H8c-2 0-3-1.5-2.8-3.500Z" fill="#fbbf24" />,

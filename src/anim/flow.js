@@ -18,7 +18,7 @@ export function track(keys, t) {
   return a[1] * (2 * x3 - 3 * x2 + 1) + slope(i) * h * (x3 - 2 * x2 + x) + b[1] * (3 * x2 - 2 * x3) + slope(i + 1) * h * (x3 - x2);
 }
 
-const PAIRS = ['hip', 'foot', 'hand', 'arm', 'leg', 'farFoot', 'farHand', 'farArm'];
+const PAIRS = ['hip', 'foot', 'hand', 'arm', 'leg', 'farFoot', 'farHand', 'farArm', 'kneeAt', 'elbowAt', 'farKneeAt', 'farElbowAt'];
 /** steps = [[secondes, pose], …] : première et dernière poses identiques pour un cycle qui recommence sans saut. */
 export function flow(steps, n = 72) {
   const mixArm = steps.some(([, p]) => p.arm) && steps.some(([, p]) => p.hand);

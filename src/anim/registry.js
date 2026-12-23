@@ -11,6 +11,8 @@ import { cleanAndJerk, farmersCarry, frontLever, handstand, jerk, lSit, muscleUp
 
 
 import { handle } from './kit';
+import { LIBRARY } from './lib';
+import { walkLunge } from './lib/legs';
 const E = [];
 const add = (id, name, scene) => { if (scene.supine) scene.keys.forEach(k => { k.mir = true; }); E.push({ id, name, scene, alts: [] }); }; // mir : pieds en miroir (footAngle)
 const alt = (ids, key, label, scene) => { for (const id of [].concat(ids)) { const e = E.find(x => x.id === id); if (!e) throw new Error('alt : ' + id); e.alts.push({ key, label, scene: elbowsFromSide(e.scene, scene) }); } };
@@ -110,7 +112,7 @@ add('home_squat', 'Squat au poids du corps', squat({ tool: 'body' }));
 add('fp_hack_squat', 'Hack squat', squat({ tool: 'hack' }));
 add('fp_bulgarian', 'Squat bulgare', bulgarianSquat());
 add('fp_wall_sit', 'Chaise murale', wallSit());
-add('fp_walking_lunge', 'Fentes haltères', lunge({}));
+add('fp_walking_lunge', 'Fentes marchées haltères', walkLunge('db'));
 add('home_lunge', 'Fentes au poids du corps', lunge({ body: true }));
 add('fp_barbell_lunge', 'Fentes barre', lunge({ barbell: true }));
 add('fp_step_up', 'Step-up', stepUp());
@@ -270,7 +272,7 @@ alt('fp_overhead_ext_db', 'back', 'Vue de dos', { ...overheadExtBack({}), elbows
 alt('fp_overhead_ext_cable', 'back', 'Vue de dos', { ...overheadExtBack({ cable: true }), elbows: 4 });
 alt('fp_goblet', 'front', 'Vue de face', { ...squatFrontView({ tool: 'goblet' }), elbows: 4 });
 alt(['fp_hack_squat', 'fp_belt_squat'], 'front', 'Vue de face', { ...squatFrontView({ tool: 'free' }), hands: 'grip', follow: [handle('wrist')], elbows: 6 });
-alt(['fp_walking_lunge', 'fp_bulgarian'], 'front', 'Vue de face', { ...lungeFront({}), elbows: 3 });
+alt('fp_bulgarian', 'front', 'Vue de face', { ...lungeFront({}), elbows: 3 });
 alt('fp_barbell_lunge', 'front', 'Vue de face', { ...lungeFront({ barbell: true }), elbows: 10 });
 alt('fp_calf_standing', 'back', 'Vue de dos', { ...calfBack(), elbows: 3 });
 alt('fp_deadlift_machine', 'front', 'Vue de face', { ...deadliftFront({ tool: 'machine' }), elbows: 3 });
@@ -278,3 +280,10 @@ alt('fp_assisted_dip', 'front', 'Vue de face', { ...dipsFront(), elbows: 4 });
 alt('fp_rotary_torso', 'top', 'Vue de dessus', rotaryTop());
 alt('fp_woodchop', 'top', 'Vue de dessus', woodchopTop());
 alt('fp_pallof', 'top', 'Vue de dessus', pallofTop());
+
+// ---- bibliothèque de mouvements (4.69) : src/anim/lib/*.js, noms et réglages dans src/data/moveLibrary.js ----
+for (const [id, m] of Object.entries(LIBRARY)) {
+  add(id, id, m.scene);
+  E[E.length - 1].note = m.note || null;
+  if (m.alts) m.alts.forEach(a => alt(id, a.key, a.label, a.scene));
+}

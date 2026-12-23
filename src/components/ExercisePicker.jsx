@@ -18,6 +18,7 @@ export function sportExercises(sportId) {
 // Sélecteur d'exercice avec barre de recherche
 // `compat` + `onSelectOther` (changement d'exercice) : TOUS les exercices du muscle sont listés ; ceux qui ne se mesurent pas comme l'exercice actuel
 // (kg / répétitions / durée) sont marqués et passent par `onSelectOther`.
+const SHOWN = 300; // lignes affichées d'un coup (la bibliothèque compte ≈ 700 exercices)
 export const unitLabel = c => (isTimedCatalog(c) ? 'durée' : c.unit === 'kg' ? 'charge en kg' : 'répétitions');
 
 export function ExercisePicker({ value, onSelect, accept, allowCustom = true, compat, onSelectOther, onCreateAi = null, sportId }) {
@@ -35,8 +36,8 @@ export function ExercisePicker({ value, onSelect, accept, allowCustom = true, co
   const [filter, setFilter] = useState('all');
   const optimized = isOptimized();
   const FILTERS = optimized
-    ? [['all', 'Tous'], ...(mySport ? [['sport', `${mySport.sport.icon} ${mySport.sport.cap}`]] : []), ...FINE_GROUPS.map(g => [g.id, `${g.icon} ${g.id === 'Hanches' ? 'Adducteurs' : g.id.replace('Ischio-jambiers', 'Ischios')}`]), ['cardio', '❤ Cardio']]
-    : [['all', 'Tous'], ...(mySport ? [['sport', `${mySport.sport.icon} ${mySport.sport.cap}`]] : []), ['Dos', 'Dos'], ['Pectoraux', 'Pecs'], ['Jambes', 'Jambes'], ['Épaules & Bras', 'Épaules/Bras'], ['Abdominaux', 'Abdos'], ['cardio', '❤ Cardio']];
+    ? [['all', 'Tous'], ...(mySport ? [['sport', `${mySport.sport.icon} ${mySport.sport.cap}`]] : []), ...FINE_GROUPS.map(g => [g.id, `${g.icon} ${g.id === 'Hanches' ? 'Adducteurs' : g.id.replace('Ischio-jambiers', 'Ischios')}`]), ['mob', '🧘 Mobilité'], ['cardio', '❤ Cardio']]
+    : [['all', 'Tous'], ...(mySport ? [['sport', `${mySport.sport.icon} ${mySport.sport.cap}`]] : []), ['Dos', 'Dos'], ['Pectoraux', 'Pecs'], ['Jambes', 'Jambes'], ['Épaules & Bras', 'Épaules/Bras'], ['Abdominaux', 'Abdos'], ['mob', '🧘 Mobilité'], ['cardio', '❤ Cardio']];
   const ORDER = optimized ? [...FINE_GROUPS.map(g => g.id), 'Course & Cardio', 'Volley-ball'] : ['Dos', 'Pectoraux', 'Jambes', 'Épaules & Bras', 'Abdominaux', 'Course & Cardio', 'Volley-ball'];
   const groupOf = c => (optimized ? fineGroupOf({ ...c, catalogId: c.id }) : c.category);
   const tokens = normSearch(query).split(/\s+/).filter(Boolean);
@@ -44,12 +45,14 @@ export function ExercisePicker({ value, onSelect, accept, allowCustom = true, co
   const results = EXERCISE_CATALOG
     .filter(c => {
       if (accept && !accept(c)) return false;
-      const inFilter = filter === 'all' || (filter === 'sport' ? !!mySport && mySport.ids.includes(c.id) : filter === 'cardio' ? c.type === 'cardio' : (groupOf(c) === filter || (optimized && secondGroupOf({ ...c, catalogId: c.id }) === filter)) && c.type !== 'cardio');
+      const inFilter = filter === 'all' || (filter === 'sport' ? !!mySport && mySport.ids.includes(c.id) : filter === 'cardio' ? c.type === 'cardio' : filter === 'mob' ? !!c.mob : !c.mob && (groupOf(c) === filter || (optimized && secondGroupOf({ ...c, catalogId: c.id }) === filter)) && c.type !== 'cardio');
       if (!inFilter) return false;
-      const hay = normSearch(`${c.name} ${c.category} ${c.equip || ''} ${c.brands || ''}`);
+      const hay = normSearch(`${c.name} ${c.category} ${c.equip || ''} ${c.brands || ''} ${c.mob ? 'mobilité étirement souplesse' : ''}`);
       return tokens.every(t => hay.includes(t)) || (slangTokens.join(' ') !== tokens.join(' ') && slangTokens.every(t => hay.includes(t)));
     })
-    .sort((a, b) => (filter === 'sport' ? mySport.ids.indexOf(a.id) - mySport.ids.indexOf(b.id) : ORDER.indexOf(groupOf(a)) - ORDER.indexOf(groupOf(b))));
+    // sans recherche, la bibliothèque (4.69) passe après les classiques
+    .sort((a, b) => (filter === 'all' && !tokens.length ? (a.lib ? 1 : 0) - (b.lib ? 1 : 0) : 0) || (filter === 'sport' ? mySport.ids.indexOf(a.id) - mySport.ids.indexOf(b.id) : ORDER.indexOf(groupOf(a)) - ORDER.indexOf(groupOf(b))));
+  const [shown, setShown] = useState(SHOWN);
   const selected = EXERCISE_CATALOG.find(c => c.id === value);
   return (
     <div className="space-y-2">
@@ -59,7 +62,7 @@ export function ExercisePicker({ value, onSelect, accept, allowCustom = true, co
       <input
         type="search"
         value={query}
-        onChange={e => setQuery(e.target.value)}
+        onChange={e => { setQuery(e.target.value); setShown(SHOWN); }}
         onKeyDown={e => { if (e.key === 'Enter') e.preventDefault(); }}
         placeholder="🔍 Rechercher : pec deck, hammer, haltères, mollets, poulie…"
         className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white"
@@ -69,7 +72,7 @@ export function ExercisePicker({ value, onSelect, accept, allowCustom = true, co
           <button
             key={id}
             type="button"
-            onClick={() => setFilter(id)}
+            onClick={() => { setFilter(id); setShown(SHOWN); }}
             data-testid={`picker-filter-${id}`}
             className={`px-2.5 py-1 rounded-full text-xs font-bold border ${
               filter === id ? 'bg-pink-600 border-pink-400 text-white' : 'bg-slate-900 border-slate-700 text-slate-300'
@@ -81,7 +84,7 @@ export function ExercisePicker({ value, onSelect, accept, allowCustom = true, co
       </div>
       <div className="text-xs text-slate-500">{results.length} exercice(s)</div>
       <div className="max-h-56 overflow-y-auto space-y-1 pr-1 border border-slate-800 rounded-xl p-1.5 bg-slate-950">
-        {results.map(c => (
+        {results.slice(0, shown).map(c => (
           <button
             key={c.id}
             type="button"
@@ -91,10 +94,15 @@ export function ExercisePicker({ value, onSelect, accept, allowCustom = true, co
               c.id === value ? 'bg-pink-600/20 border-pink-500 text-white' : 'border-transparent hover:bg-slate-800 text-slate-200'
             }`}
           >
-            <span className="font-semibold truncate">{c.icon} {c.name}</span>
+            <span className="font-semibold leading-snug">{c.icon} {c.name}</span>
             <span className="shrink-0 text-xs font-bold text-slate-400 bg-slate-800 rounded-full px-2 py-0.5">{compat && !compat(c) ? `Autre unité : ${unitLabel(c)}` : c.equip || (c.type === 'cardio' ? 'Cardio' : c.unit === 'kg' ? 'Charge' : 'Poids du corps')}</span>
           </button>
         ))}
+        {results.length > shown && (
+          <button type="button" onClick={() => setShown(n => n + SHOWN)} data-testid="picker-more" className="w-full text-left px-2.5 py-2 rounded-lg text-sm text-pink-300 hover:bg-slate-800 font-bold">
+            Voir plus ({results.length - shown} autres)
+          </button>
+        )}
         {results.length === 0 && <p className="text-xs text-slate-400 p-2">Aucun résultat</p>}
         {onCreateAi && query.trim().length >= 3 && results.length < 3 && (
           <button type="button" onClick={createAi} disabled={aiBusy} data-testid="picker-ai-create" className="w-full text-left px-2.5 py-2 rounded-lg text-sm text-sky-300 hover:bg-slate-800 font-bold">

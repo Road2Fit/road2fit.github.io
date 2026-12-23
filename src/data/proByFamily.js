@@ -1,3 +1,5 @@
+import { LIB_PRO } from '../anim/info-lib.js';
+
 // Mode « Pro » : portions de muscle précises travaillées par chaque famille de mouvement (clés de FAMILIES, src/anim/info.js).
 // Ids = PRO_MUSCLES (proMuscles.js). Règle : 1 = travail principal (1 à 3 portions), 0.5 = secondaire marqué (0 à 4 au plus).
 // Pas de 0,25 ni de simple stabilisation (sauf si c'est l'objet de l'exercice). Repères : anatomie et données EMG usuelles.
@@ -188,3 +190,6 @@ export const PRO_BY_FAMILY = {
   plyoBallSlam: { grand_dorsal: 1, grand_droit: 1, delt_ant: 0.5, tri_long: 0.5 },
   plyoChestPass: { pec_bas: 1, tri_court: 1, delt_ant: 0.5 },
 };
+
+// Familles de la bibliothèque de mouvements (4.69) : déclarées à côté de leurs textes (src/anim/info-lib.js)
+Object.assign(PRO_BY_FAMILY, LIB_PRO);

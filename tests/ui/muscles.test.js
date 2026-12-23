@@ -165,7 +165,7 @@ describe('changer d’exercice : tous les exercices du muscle', () => {
   it('Lombaires : tous listés, même d’une autre unité ; un exercice d’une autre unité devient un nouvel exercice', async () => {
     const { EXERCISE_CATALOG } = await import('../../src/data/catalog');
     const { fineGroupOf } = await import('../../src/data/muscles');
-    const lombaires = EXERCISE_CATALOG.filter(c => c.type === 'strength' && fineGroupOf({ ...c, catalogId: c.id }) === 'Lombaires');
+    const lombaires = EXERCISE_CATALOG.filter(c => c.type === 'strength' && !c.mob && fineGroupOf({ ...c, catalogId: c.id }) === 'Lombaires'); // la mobilité a son propre filtre (4.69)
     expect(lombaires.length).toBeGreaterThan(1);
     const h = await launch({ storage: { ...NEUTRAL, rondoudou_save_v1: JSON.stringify({ ...DEMO_STATE, onboarded: true, muscleMode: 'optimized' }) } });
     open.push(h);

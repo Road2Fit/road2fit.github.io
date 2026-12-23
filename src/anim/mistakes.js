@@ -29,6 +29,25 @@ const SUSPENDED = new Set(['dips', 'fp_assisted_dip']); // en appui sur les barr
 // pas d'erreur de posture qui aurait du sens en vue de côté : seulement « trop vite » et « amplitude trop courte »
 const ONLY_TEMPO = new Set(['cal_dragon_flag', 'fp_bench_dips', 'fp_calf_standing', 'fp_multihip', 'fp_woodchop', 'fp_pallof', 'fp_concentration_curl', 'fp_wrist_curl', 'fp_reverse_crunch', 'fp_leg_raise_floor', 'fp_back_extension', 'fp_captain_knee', 'fp_standing_leg_curl', 'fp_incline_curl', 'fp_preacher_bar', 'fp_preacher_machine']);
 
+// bibliothèque de mouvements (4.69) : la posture vient du nom de l'exercice ; dans le doute, pas d'erreur de posture
+const LIB_NONE = /mob_|neck_|carry|getup|man_maker|devil|jefferson|calf|tib_|wrist|pronation|pinch|dead_bug|burpee|heel_toe|high_knees|squat_thrust|sissy|leg_press|support_hold|back_ext|reverse_hyper|squat_row|pullup|hang|sprinter|ply_x/;
+const LIB_POSTURES = [
+  ['hinge', /rdl|good_morning|deadlift|hinge|stiff_leg|rack_pull|pull_through|kb_swing|row_(underhand|yates|smith|db_bent|backpack|kb|landmine|bench_stand|kb_single)$|rear_row$/],
+  ['legs', /squat|lunge|bulgarian|step_|thruster|pistol/],
+  ['bridge', /hip_thrust|bridge_|frog_pump/],
+  ['plank', /^x_(push_(?!knee)|trx_(push|atomic|plank|body_saw|knee_tuck|mountain)|hand_plank|rkc_plank|body_saw)/],
+  ['lying', /^x_(bench_|fly_|skull_db$|jm_press|smith_close)/],
+  ['seatedFree', /pulldown|row_(seated|cable_seated|machine_under)/],
+  ['standing', /^x_(curl_(kb|goblet|zottman|drag|rope|band|bayesian|reverse|close|wide|cross|backpack)|cable_(oh_bar|front_raise|upright_row)|pushdown|band_(ohp|face_pull)|barbell_front_raise|kb_front_raise|plate_front_raise|behind_neck|bradford|db_ohp|kb_press_two|landmine_press|shrug|row_(cable_stand|cable_supinate|cable_single|band)|lateral_to_front)/],
+];
+function libPosture(id, j, t) {
+  if (LIB_NONE.test(id)) return 'none';
+  const hit = LIB_POSTURES.find(([, re]) => re.test(id));
+  if (!hit) return 'none';
+  if (hit[0] === 'standing' && !(t > -125 && t < -60 && j.hip[1] < 132)) return 'none';
+  return hit[0];
+}
+
 /** Posture de l'exercice (vue de profil). */
 export function postureOf(scene, id = '') {
   if (!scene || scene.view || !scene.keys || !scene.keys.length) return 'none';
@@ -36,6 +55,7 @@ export function postureOf(scene, id = '') {
   const j = solvePose(p);
   const t = ((((p.torso || 0) % 360) + 540) % 360) - 180; // −180 … 180
   if (ONLY_TEMPO.has(id)) return 'none';
+  if (/^x_|^ply_x_/.test(id)) return libPosture(id, j, t);
   if (SUSPENDED.has(id)) return 'hanging';
   if (SEATED_IDS.has(id)) return 'seated';
   if (FLOOR_NECK.has(id)) return 'floor';

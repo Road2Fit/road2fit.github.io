@@ -70,11 +70,11 @@ export function parseProgramLine(line, quests = [], opts = {}) {
   };
   const pool = [
     ...quests.filter(q => q.type === 'strength').map(q => ({ name: q.name, quest: q, unit: q.unit })),
-    ...EXERCISE_CATALOG.filter(c => c.type === 'strength').map(c => ({ name: c.name, catalog: c, unit: c.unit })),
+    ...EXERCISE_CATALOG.filter(c => c.type === 'strength' && !/^x_pullup_(weighted|band)$/.test(c.id)).map(c => ({ name: c.name, catalog: c, unit: c.unit })),
   ];
   const forced = opts.pick ? pool.find(x => (x.quest && x.quest.catalogId === opts.pick) || (x.catalog && x.catalog.id === opts.pick)) : null;
   const named = forced ? { ...forced, sc: [99, 0, 99] } : lineW.size === 0 ? null : pool
-    .map(x => ({ ...x, sc: score(x.name, x.unit) }))
+    .map(x => { const sc = score(x.name, x.unit); return { ...x, sc: sc && x.catalog && x.catalog.lib ? [sc[0] - 0.6, sc[1], sc[2]] : sc }; }) // bibliothèque : seulement si elle colle nettement mieux qu'un classique
     .filter(x => x.sc && x.sc[2] >= Math.min(2, lineW.size))
     .sort((x, y) => y.sc[0] - x.sc[0] || y.sc[1] - x.sc[1] || (x.quest ? -1 : 0) - (y.quest ? -1 : 0))[0] || null;
   // exercice imposé ou trouvé par son nom sans que la dictée le reconnaisse : la ligne est lue quand même
@@ -94,7 +94,8 @@ export function parseProgramLine(line, quests = [], opts = {}) {
   const chosenTimed = quest ? isTimedQuest(quest) : !!(catalog && (catalog.timed || /secondes|gainage|planche|isom/i.test(normSearch(catalog.name))));
   if (!forced && secs && !chosenTimed) return { ok: false, raw: written, name: programLineName(written) };
   const covered = words(chosen.name).filter(x => lineW.has(x)).length;
-  const uncertain = !forced && lineW.size >= 2 && covered / lineW.size < 0.5;
+  const uncertain = !forced && lineW.size >= 2 && covered / lineW.size < 0.5
+    || (!forced && !!catalog && !!catalog.lib && words(catalog.name).some(x => !lineW.has(x))); // bibliothèque : mots du nom absents de la ligne = à vérifier
   const plain = text.toLowerCase().replace(/rir\s*\d+(?:-\d+)?|rpe\s*\d+/g, ' ').replace(/(?:elastique|aide|assiste|delestage)\s*(?:de|a)?\s*\d+(?:\.\d+)?\s*(?:kg|kilos?)?/g, ' ');
   const kg = /(\d+(?:\.\d+)?)\s*(?:kg|kilo)/.exec(plain);
   // séries × répétitions lues directement dans la ligne (plus sûr que la dictée) : « 4x8 », « 4 x 8 », « 12 10 8 », « 3x45s »

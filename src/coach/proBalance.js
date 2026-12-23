@@ -1,6 +1,7 @@
 // 4.66 : mode « Pro » : séries par semaine de chaque portion musculaire (4 dernières semaines), comme coachBalance pour les muscles.
 // Principal = 1 série, secondaire = 0,5. Pas de repère chiffré par portion (les études donnent des repères par muscle) :
 // on compare les portions d'un même muscle entre elles (« peu travaillée » = moins d'un tiers de la mieux servie).
+import { noVolume } from '../data/moveLibrary';
 import { PRO_MUSCLES, proMusclesOf, catalogForPro, proInfo } from '../data/proMuscles';
 import { getAllEntries } from '../lib/quests';
 import { addDaysISO } from '../lib/dates';
@@ -13,7 +14,7 @@ const r1 = x => Math.round(x * 10) / 10;
 export function proBalance(state, today) {
   const from = addDaysISO(today, -27);
   const sets = Object.fromEntries(PRO_MUSCLES.map(m => [m.id, 0]));
-  getAllEntries(state).filter(e => e.quest.type === 'strength' && e.date >= from && e.date <= today).forEach(e => {
+  getAllEntries(state).filter(e => e.quest.type === 'strength' && !noVolume(e.quest.catalogId) && e.date >= from && e.date <= today).forEach(e => {
     const n = Array.isArray(e.setDetails) ? e.setDetails.length : Number(e.sets) || 0;
     proMusclesOf(e.quest).forEach(m => { sets[m.id] += n * m.w; });
   });
@@ -32,7 +33,7 @@ export function proSuggest(state, id, n = 2) {
   const ids = catalogForPro(id);
   const coach = (state && state.coach) || {};
   const mine = (state.quests || []).filter(q => q.type === 'strength' && !q.paused && proMusclesOf(q).some(m => m.id === id && m.w === 1));
-  const fresh = EXERCISE_CATALOG.filter(c => ids.includes(c.id) && !String(c.id).startsWith('ply_') && !(state.quests || []).some(q => q.catalogId === c.id) && doable(c, coach));
+  const fresh = EXERCISE_CATALOG.filter(c => ids.includes(c.id) && !c.lib && !String(c.id).startsWith('ply_') && !(state.quests || []).some(q => q.catalogId === c.id) && doable(c, coach));
   return { mine: mine.slice(0, n), add: fresh.slice(0, n) };
 }
 

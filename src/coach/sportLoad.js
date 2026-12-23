@@ -1,6 +1,7 @@
 // 4.67 : travail musculaire des séances de sport et de cardio (4 dernières semaines), en « séries équivalentes » :
 // heures × poids du muscle (data/sportMuscles.js) × SETS_PER_HOUR × effort (ressenti). Compté dans l'équilibre des muscles
 // (coachBalance) et utilisé par le coach : un muscle déjà bien servi par la musculation + le sport a une série de moins.
+import { noVolume } from '../data/moveLibrary';
 import { SETS_PER_HOUR, sportMusclesOf } from '../data/sportMuscles';
 import { getAllEntries } from '../lib/quests';
 import { addDaysISO } from '../lib/dates';
@@ -86,7 +87,7 @@ export function sportCovered(state, iso) {
     Object.entries(per).forEach(([a, v]) => { sport[a] = (sport[a] || 0) + v; });
   });
   if (!Object.keys(sport).length) return out;
-  entries.filter(e => e.quest.type === 'strength').forEach(e => {
+  entries.filter(e => e.quest.type === 'strength' && !noVolume(e.quest.catalogId)).forEach(e => {
     const n = Array.isArray(e.setDetails) ? e.setDetails.length : Number(e.sets) || 0;
     arenasOf(e.quest).forEach((a, i) => { str[a] = (str[a] || 0) + (i === 0 ? n : n / 2); });
   });

@@ -9,7 +9,7 @@ import { makeQuestFromCatalog } from '../../lib/questFactory';
 import { getTodayISODate } from '../../lib/dates';
 import { aiStatus, callAi } from '../../ai/client';
 import { useSpeech } from '../../ai/useSpeech';
-import { catalogText, exercisesText } from '../../ai/context';
+import { catalogText, exercisesText, libraryText } from '../../ai/context';
 
 const field = 'w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white';
 const btn = 'px-3 py-2 rounded-xl text-sm font-bold';
@@ -145,7 +145,7 @@ function ProgramEditor({ gameState, setGameState, onClose }) {
     setAiNote('');
     setErr('');
     try {
-      const data = await callAi('program', { text: paste, context: `Exercices de l'utilisateur (identifiant | nom | muscle | mesure) :\n${exercisesText(gameState, { history: 0 })}`, catalog: catalogText() });
+      const data = await callAi('program', { text: paste, context: `Exercices de l'utilisateur (identifiant | nom | muscle | mesure) :\n${exercisesText(gameState, { history: 0 })}${libraryText(paste)}`, catalog: catalogText() });
       const ws = (Array.isArray(data && data.weeks) ? data.weeks : []).slice(0, 12)
         .map(w => ({ sessions: (Array.isArray(w.sessions) ? w.sessions : []).slice(0, 7).map((s, i) => ({ ...newSession(i, Number(s.dow) >= 1 && Number(s.dow) <= 7 ? Number(s.dow) : null), name: String(s.name || '').slice(0, 40) || `Séance ${String.fromCharCode(65 + i)}`, text: (Array.isArray(s.lines) ? s.lines : []).map(l => String(l).trim()).filter(Boolean).join('\n') })).filter(s => s.text) }))
         .filter(w => w.sessions.length);

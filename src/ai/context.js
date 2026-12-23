@@ -1,5 +1,6 @@
 // Ce que le coach intelligent reçoit : un résumé texte compact des données utiles (jamais de photo, d'e-mail, de note de pesée ni de prénom).
 import { proContextLine } from '../coach/proBalance';
+import { MOVE_LIBRARY, searchLibrary } from '../data/moveLibrary';
 import { sportLoadLine } from '../coach/sportLoad';
 import { coachBalance, coachOverview } from '../coach/advice';
 import { dayTypeOf, themeLabel } from '../coach/dayTheme';
@@ -35,10 +36,18 @@ let catalogCacheN = 0;
 export function catalogText() {
   if (!catalogCache || catalogCacheN !== EXERCISE_CATALOG.length) { // le catalogue commun peut grandir pendant la séance
     catalogCacheN = EXERCISE_CATALOG.length;
-    catalogCache = EXERCISE_CATALOG.map(c => `${c.id} | ${c.name} | ${c.type === 'cardio' ? 'cardio' : 'muscu'} | ${c.unit}${isTimedCatalog(c) ? ' (durée)' : ''}`).join('\n')
+    catalogCache = EXERCISE_CATALOG.filter(c => !c.lib).map(c => `${c.id} | ${c.name} | ${c.type === 'cardio' ? 'cardio' : 'muscu'} | ${c.unit}${isTimedCatalog(c) ? ' (durée)' : ''}`).join('\n')
+      + `\n\nEn plus de cette liste, l’application a une bibliothèque de ${MOVE_LIBRARY.length} autres mouvements animés (élastiques, sangles TRX, kettlebells, variantes, mobilité, étirements…). Ceux qui correspondent aux mots de la personne sont donnés dans le contexte (« Bibliothèque ») : leurs identifiants s’utilisent exactement comme un catalogId. Avant de dire qu’un exercice n’existe pas ou d’en créer un, regarde cette liste.`
       + `\n\nArgot de salle (à comprendre dans tout ce que dit ou écrit la personne : terme = sens) :\n${slangText()}`;
   }
   return catalogCache;
+}
+
+const catLine = c => `${c.id} | ${c.name} | ${c.equip} | ${c.unit}${isTimedCatalog(c) ? ' (durée)' : ''}`;
+/** Mouvements de la bibliothèque (4.69) proches de ce que dit la personne : ajoutés au contexte, jamais les 470 d'un coup. */
+export function libraryText(text) {
+  const list = searchLibrary(text);
+  return list.length ? `\n\nBibliothèque : mouvements en plus du catalogue, proches de ce que dit la personne (identifiant | nom | matériel | unité) :\n${list.map(catLine).join('\n')}` : '';
 }
 
 const n1 = v => Math.round((Number(v) || 0) * 10) / 10;

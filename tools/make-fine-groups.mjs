@@ -7,7 +7,7 @@ import { FAMILIES, INFO_FAMILY } from '../src/anim/info.js';
 import { fineFromText } from '../src/data/fineRules.js';
 
 // Exceptions : le premier muscle cité n'est pas celui qu'on veut suivre
-export const OVERRIDES = { chinUp: 'Dos', deadHang: 'Dos', deadlift: 'Fessiers' };
+import { OVERRIDES } from './fine-overrides.mjs';
 
 // 2e muscle : uniquement les mouvements qui sollicitent vraiment DEUX muscles de façon marquée (ex. hip thrust : fessiers ET ischio-jambiers).
 // Les muscles seulement « d'appoint » (triceps au développé couché…) ne comptent pas. Compté comme une série pour chacun des deux.
@@ -19,6 +19,10 @@ export const SECOND = {
   pullUp: 'Biceps', chinUp: 'Biceps', pulldown: 'Biceps', pulldownMachine: 'Biceps', assistedPullUp: 'Biceps', barbellRow: 'Biceps', seatedRow: 'Biceps', rowMachine: 'Biceps', tBarRow: 'Biceps', dbRow: 'Biceps', invertedRow: 'Biceps',
   dips: 'Pectoraux', dipMachine: 'Pectoraux', assistedDip: 'Pectoraux', benchClose: 'Pectoraux', pushUpDiamond: 'Pectoraux',
   curl: 'Avant-bras', curlHammer: 'Avant-bras', curlIncline: 'Avant-bras', deadHang: 'Avant-bras',
+  // bibliothèque de mouvements (4.69)
+  lateralLunge: 'Fessiers', cossack: 'Hanches', stepDown: 'Fessiers', pendulumSquat: 'Fessiers', reverseHack: 'Quadriceps', squatCalf: 'Mollets', squatRow: 'Dos', thruster: 'Épaules', cleanPress: 'Fessiers', dbSnatch: 'Épaules',
+  balanceReach: 'Quadriceps', hipPull: 'Ischio-jambiers', slRdl: 'Fessiers', kbSwing: 'Ischio-jambiers', reverseHyper: 'Ischio-jambiers', bridgeCurl: 'Fessiers', strapHipPress: 'Ischio-jambiers', manMaker: 'Épaules', devilPress: 'Épaules',
+  gorillaRow: 'Biceps', renegadeRow: 'Abdominaux', strapRow: 'Biceps', carry: 'Dos', suitcase: 'Avant-bras', copenhagen: 'Obliques', strapCurl: 'Avant-bras', windmill: 'Épaules', getUp: 'Épaules', highPull: 'Épaules',
   woodchop: 'Abdominaux', pallof: 'Abdominaux', abMachineOblique: 'Abdominaux',
 };
 

@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { musclesOf } from './muscles';
 import { currentLook, lookFor } from './avatar';
 import { REST, drawFront, drawSide, drawTop } from './figureDraw';
-import { fixed, follow, hbar, hexbar, isBehind } from './gearDraw';
+import { fixed, follow, hbar, hexbar, isBehind, loopFront } from './gearDraw';
 import { esc } from './svg';
 import { ik, poseAt, SEG, solveFront, solvePose, solveTop, tracePath, traceFront, traceTop } from './skeleton';
 
@@ -34,7 +34,7 @@ function equipPoints(scene) {
   (scene.equip || []).forEach(e => {
     if (e.a) out.push(e.a, e.b);
     if (e.k === 'rect' || e.k === 'stack' || e.k === 'wood' || e.k === 'mat') out.push([e.x, e.y], [e.x + e.w, e.y + e.h]);
-    if ((e.k === 'circle' || e.k === 'pulley') && e.c) { const r = e.r || 6; out.push([e.c[0] - r, e.c[1] - r], [e.c[0] + r, e.c[1] + r]); }
+    if ((e.k === 'circle' || e.k === 'pulley' || e.k === 'swiss') && e.c) { const r = e.r || 6; out.push([e.c[0] - r, e.c[1] - r], [e.c[0] + r, e.c[1] + r]); }
   });
   (scene.follow || []).forEach(e => {
     if (e.from) out.push(e.from);
@@ -110,7 +110,7 @@ function actsOf(muscles, effort) {
   return a;
 }
 
-const HOLDING = ['plate', 'db', 'ball', 'handle', 'cable', 'lever', 'hbar', 'hexbar', 'sack', 'grip', 'gripV', 'strap', 'wheel'];
+const HOLDING = ['plate', 'db', 'ball', 'handle', 'cable', 'lever', 'hbar', 'hexbar', 'sack', 'grip', 'gripV', 'strap', 'wheel', 'kb', 'band', 'trx', 'towel', 'lm', 'pack', 'stick'];
 /** Main fermée sur une charge, posée au sol, ou détendue. */
 function handOf(scene, wrist) {
   if (scene.hands) return scene.hands;
@@ -155,30 +155,40 @@ function sideHtml({ scene, pose, tr, muscles, ghost, L, effort, br }) {
   return s + (ghost ? '' : (scene.equip || []).filter(e => e.front).map(fixed).join(''));
 }
 
+/** Point fixe du décor (poulie, ancrage) exprimé dans le repère du personnage penché : il ne bouge pas à l'écran. */
+function unlean(p, f, pose, scene) {
+  const spin = (q, c, deg) => { const o = (deg * Math.PI) / 180; const [x, y] = [q[0] - c[0], q[1] - c[1]]; return [c[0] + x * Math.cos(o) - y * Math.sin(o), c[1] + x * Math.sin(o) + y * Math.cos(o)]; };
+  if (scene.turn) { const [a, x, y] = scene.turn; return spin([p[0], p[1] - y], [x, 197], -a); }
+  return pose.lean ? spin(p, [f.c, f.hy], -pose.lean) : p;
+}
+
 function frontHtml({ scene, pose, traces, muscles, ghost, L, effort, br }) {
   const f = solveFront(pose); const back = !!scene.back; const sides = [f.L, f.R]; const fol = ghost ? [] : (scene.follow || []).map(e => (e.k === 'handle' ? { ...e, k: 'grip' } : e));
   const hand = handOf(scene, scene.noLegs ? null : f.R.wrist);
   const d = drawFront({ L, f, pose, back, act: actsOf(muscles, effort), br, hand, noLegs: scene.noLegs, shorts: scene.shorts, noHead: scene.noHead, hang: scene.heel ? 'heel' : !!scene.hang, foreOver: scene.foreOver === undefined ? !back : scene.foreOver, gripFront: hand !== 'open' });
-  const bars = fol.filter(e => e.k === 'hbar' || e.k === 'hexbar'); const barBehind = scene.barBack || (back && !scene.barOver && bars.length && f.R[bars[0].at || 'wrist'][1] > f.R.shoulder[1] + 12); // barBack : barre sur le dos, vue de face
-  const barS = bars.map(e => (e.k === 'hexbar' ? hexbar : hbar)(e, f.L, f.R)).join('');
+  const bars = fol.filter(e => e.k === 'hbar' || e.k === 'hexbar' || e.k === 'loop'); const barBehind = scene.barBack || (back && !scene.barOver && bars.length && f.R[bars[0].at || 'wrist'][1] > f.R.shoulder[1] + 12); // barBack : barre sur le dos, vue de face
+  const barS = bars.map(e => (e.k === 'hexbar' ? hexbar : e.k === 'loop' ? loopFront : hbar)(e, f.L, f.R)).join('');
   const each = (e, fn) => sides.map((sd, k) => {
-    if (e.side === 'R' && k === 0) return '';
+    if ((e.side === 'R' && k === 0) || (e.side === 'L' && k === 1)) return '';
     const m = x => (k === 0 ? 2 * f.c - x : x); // la gauche est le miroir de la droite
-    return fn(e.k === 'cable' ? { ...e, from: [m(e.from[0]), e.from[1]] } : e.k === 'lever' ? { ...e, pivot: [m(e.pivot[0]), e.pivot[1]] } : e, sd);
+    return fn(e.from ? { ...e, from: unlean([e.fix ? e.from[0] : m(e.from[0]), e.from[1]], f, pose, scene) } : e.pivot ? { ...e, pivot: [m(e.pivot[0]), e.pivot[1]] } : e, sd);
   }).join('');
   const others = fol.filter(e => !bars.includes(e)); const behind = others.filter(isBehind).map(e => each(e, follow)).join(''); const front = others.filter(e => !isBehind(e));
+  if (pose.tilt) d.head = `<g transform="rotate(${rNum(pose.tilt)} ${rNum(f.headC[0])} ${rNum(f.headC[1] + 14)})">${d.head}</g>`; // tête inclinée sur le côté (4.69)
   const covers = e => ['plate', 'db', 'ball'].includes(e.k) && e.h === undefined;
   let s = '';
-  if (scene.turn) { // personnage de face couché sur le côté (planche latérale)
-    const body = d.legs + d.body + d.head + d.arms + d.hands; const [a, x, y] = scene.turn;
-    return (ghost ? '' : (scene.equip || []).map(fixed).join('') + groundShadow(x + 78, 78)) + `<g transform="translate(0 ${y}) rotate(${a} ${x} 197)">${body}</g>`;
+  if (scene.turn) { // personnage de face couché sur le côté ou penché d'un bloc : ses charges tournent avec lui
+    const body = d.legs + d.body + d.head + barS + behind + d.arms + front.filter(e => !covers(e)).map(e => each(e, follow)).join('') + d.hands + front.filter(covers).map(e => each(e, follow)).join(''); const [a, x, y] = scene.turn;
+    return (ghost ? '' : (scene.equip || []).filter(e => !e.front).map(fixed).join('') + (Math.abs(a) > 45 ? groundShadow(x + 78, 78) : groundShadow(x, 42))) + traces.map(traceSvg).join('').replace(/^(.+)$/, `<g transform="translate(0 ${y}) rotate(${a} ${x} 197)">$1</g>`) + `<g transform="translate(0 ${y}) rotate(${a} ${x} 197)">${body}</g>` + (ghost ? '' : (scene.equip || []).filter(e => e.front).map(fixed).join(''));
   }
   if (!ghost && !scene.noFloor) s += groundShadow(f.c, 42);
   if (!ghost) s += (scene.equip || []).filter(e => !e.front).map(fixed).join('');
-  s += traces.map(traceSvg).join('') + (ghost ? '' : aura(L, [f.c + f.shift, (f.sy + f.hy) / 2], 68)) + (barBehind ? barS : '') + d.legs;
+  // lean (4.69) : buste incliné sur le côté, autour du bassin (flexion latérale, windmill) ; les jambes ne bougent pas
+  const lean = pose.lean || 0; const g0 = lean ? `<g transform="rotate(${rNum(lean)} ${rNum(f.c)} ${rNum(f.hy)})">` : ''; const g1 = lean ? '</g>' : '';
+  s += (lean || scene.leans ? '' : traces.map(traceSvg).join('')) + (ghost ? '' : aura(L, [f.c + f.shift, (f.sy + f.hy) / 2], 68)) + (barBehind ? g0 + barS + g1 : '') + d.legs + g0;
   if (back) s += d.head + d.body; else s += d.body + d.head;
   s += (barBehind ? '' : barS) + behind + d.arms + front.filter(e => !covers(e)).map(e => each(e, follow)).join('') + d.hands + front.filter(covers).map(e => each(e, follow)).join('');
-  return s + (ghost ? '' : (scene.equip || []).filter(e => e.front).map(fixed).join(''));
+  return s + g1 + (ghost ? '' : (scene.equip || []).filter(e => e.front).map(fixed).join(''));
 }
 
 function topHtml({ scene, pose, traces, muscles, ghost, L, effort, br }) {

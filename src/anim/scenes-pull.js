@@ -84,8 +84,7 @@ export function barbellRow({ tbar = false }) {
   const c = { torso, foot: [146, ANKLE_Y], footBend: -1, handBend: 1 };
   const hang = P(hip, torso, { ...c, hand: pt(sh, 3, 53) });
   const pull = P(hip, torso, { ...c, hand: pt(sh, -4, 30) });
-  const eq = tbar ? [line([150, G - 12], [212, G - 12], 3), rect(196, G - 14, 18, 14, '#475569', 2)] : [];
-  return { keys: [hang, pull], trace: 'wrist', loop: 'pingpong', equip: eq, follow: [plate('wrist', tbar ? 10 : 13)] };
+  return { keys: [hang, pull], trace: 'wrist', loop: 'pingpong', equip: [], follow: tbar ? [{ k: 'lm', at: 'wrist', pivot: [58, 195], ext: 22, r: 11 }] : [plate('wrist', 13)] }; // T-bar : barre coincée au sol derrière soi, disques devant les mains
 }
 
 export function dbRow() {

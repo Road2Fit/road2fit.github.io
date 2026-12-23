@@ -1,3 +1,4 @@
+import { noVolume } from '../data/moveLibrary';
 import { coachFmt } from './labels';
 import { assistText } from '../lib/assist';
 import { programNext, programSession } from './program';
@@ -228,7 +229,7 @@ export function coachBalance(state, today, opts = {}) {
   let push = 0, pull = 0;
   const all = getAllEntries(state).filter(e => e.quest.type === 'strength');
   all.forEach(e => {
-    if (e.date < from || e.date > today) return;
+    if (e.date < from || e.date > today || noVolume(e.quest.catalogId)) return;
     const a = arenaOf(e.quest);
     const n = Array.isArray(e.setDetails) ? e.setDetails.length : Number(e.sets) || 0;
     if (sets[a] === undefined) return;

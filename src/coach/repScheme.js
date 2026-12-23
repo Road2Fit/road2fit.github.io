@@ -12,20 +12,28 @@ export const REP_SCHEMES = [
     why: 'Pliométrie : peu de répétitions, chacune au maximum avec une réception propre ; on arrête dès que la qualité baisse. Pas de fourchette de musculation.',
   },
   {
-    id: 'olympic', test: id => /^wl_/.test(id),
+    id: 'olympic', test: id => /^wl_/.test(id) || /^x_(clean_press_|db_snatch|db_push_press|kb_push_press|snatch_high_pull|speed_rdl)/.test(id),
     why: 'Haltérophilie : mouvements très techniques, faits en séries courtes (1 à 5 répétitions) pour garder une technique propre ; jamais 8 à 20 répétitions.',
   },
   {
-    id: 'distance', test: has(['hx_sled_push', 'hx_sled_pull', 'hx_farmers_carry', 'hx_sandbag_lunges']),
-    why: 'Épreuve sur une distance : une « répétition » = un trajet (25 ou 50 m). La progression se fait sur la charge, pas sur le nombre de trajets.',
+    id: 'distance', test: id => ['hx_sled_push', 'hx_sled_pull', 'hx_farmers_carry', 'hx_sandbag_lunges'].includes(id) || /^x_carry_/.test(id),
+    why: 'Épreuve sur une distance : une « répétition » = un trajet (25 à 50 m). La progression se fait sur la charge, pas sur le nombre de trajets.',
   },
   {
-    id: 'skill', test: has(['cal_muscle_up', 'cal_ring_muscle_up', 'cal_hspu', 'cal_pistol', 'cal_archer_pullup', 'cal_archer_pushup', 'cal_pseudo_planche', 'cal_dragon_flag']),
-    why: 'Figure de calisthénie : on progresse sur la qualité de quelques répétitions difficiles, pas sur de longues séries.',
+    id: 'skill', test: has(['cal_muscle_up', 'cal_ring_muscle_up', 'cal_hspu', 'cal_pistol', 'cal_archer_pullup', 'cal_archer_pushup', 'cal_pseudo_planche', 'cal_dragon_flag', 'x_trx_inverted_press', 'x_pullup_lsit', 'x_trx_pistol', 'x_pistol_pole', 'x_teaser', 'x_getup_kb', 'x_getup_db', 'x_windmill_db', 'x_windmill_kb', 'x_man_maker', 'x_devil_press']),
+    why: 'Mouvement technique : on progresse sur la qualité de quelques répétitions difficiles, pas sur de longues séries.',
   },
   {
-    id: 'conditioning', test: has(['fp_burpees', 'fp_mountain', 'fp_wall_ball', 'hx_burpee_broad_jump']),
+    id: 'conditioning', test: has(['fp_burpees', 'fp_mountain', 'fp_wall_ball', 'hx_burpee_broad_jump', 'x_high_knees', 'x_jumping_jack', 'x_squat_thrust', 'x_trx_burpee', 'x_trx_mountain', 'x_bear_crawl', 'x_kb_swing', 'x_heel_toe_walk', 'x_bicycle_crunch', 'x_russian_twist']),
     why: 'Exercice de condition physique : le nombre de répétitions est un format d’effort (HYROX, circuit), pas une fourchette de musculation.',
+  },
+  {
+    id: 'mobility', test: id => /^x_(mob|jefferson)_/.test(id),
+    why: 'Mobilité et souplesse : peu de répétitions, lentes, sans forcer. Pas de fourchette de musculation.',
+  },
+  {
+    id: 'control', test: id => /^x_(nordic|neck_|copenhagen|bird_dog|dead_bug|sl_balance|balance_reach|pullup_scap|wrist_roller)/.test(id),
+    why: 'Exercice de contrôle : la forme (peu ou beaucoup de répétitions, charge légère) fait partie de l’exercice, elle ne suit pas ton profil de travail.',
   },
 ];
 

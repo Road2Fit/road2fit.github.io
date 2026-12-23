@@ -60,12 +60,12 @@ export function lateralRaise({ tool = 'db' }) {
     eq.push(pulley([c + 78, 190], 6), plates(262, 60, 18, 110, 3), pulley([c - 78, 190], 6), plates(40, 60, 18, 110, 3));
     fol.push({ k: 'cable', from: [c - 78, 190], at: 'wrist' }, handle('wrist')); // câbles croisés : chaque main tient la poulie d'en face
   } else if (tool === 'machine') {
-    // assis, coussins contre l'extérieur des avant-bras
+    // assis, coudes pliés, coussins contre l'extérieur des coudes (avant-bras vers l'avant : vus en raccourci)
     const h = 150;
     return {
-      view: 'front', trace: 'wrist', loop: 'pingpong', keys: [{ c, hipY: h, arm: [76, 86], knee: [c + 22, h] }, { c, hipY: h, arm: [2, 9], knee: [c + 22, h] }],
+      view: 'front', trace: 'wrist', loop: 'pingpong', keys: [{ c, hipY: h, arm: [74, 96], foreK: 0.5, knee: [c + 22, h] }, { c, hipY: h, arm: [2, 78], foreK: 0.5, knee: [c + 22, h] }],
       equip: [pad([c - 26, h + 10], [c + 26, h + 10], 10), line([c, h + 14], [c, G - 4], 4, '#334155'), rect(c - 40, G - 6, 80, 6, '#334155', 2), pad([c, h - 58], [c, h - 6], 26), plates(40, 60, 18, 100, 3)],
-      follow: [{ k: 'padAt', at: 'elbow', dx: 0, dy: -7, w: 9, h: 14 }, handle('wrist')],
+      follow: [{ k: 'padAt', at: 'elbow', dx: 2, dy: -4, w: 13, h: 15 }, handle('wrist')],
     };
   } else fol.push(db('wrist', 8));
   return { view: 'front', keys: [down, up], trace: 'wrist', loop: 'pingpong', equip: eq, follow: fol };

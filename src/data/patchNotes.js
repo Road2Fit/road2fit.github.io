@@ -2,6 +2,18 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.69',
+    date: '2026-12-23',
+    title: '470 nouveaux mouvements',
+    items: [
+      '470 mouvements en plus, chacun avec son animation et ses conseils : élastiques, sangles TRX, kettlebells, barre, haltères, machines, poids du corps.',
+      'Nouveau filtre « Mobilité » quand tu ajoutes un exercice : 45 étirements et mouvements d’échauffement.',
+      'Sept animations corrigées : fentes marchées, squat bulgare, rowing T-bar, écartés à la poulie, pieds à la barre, élévations latérales à la machine, triceps à la poulie.',
+      'Le coach IA connaît ces mouvements : demande-lui par exemple « un exercice avec élastique pour les fessiers ». Le coach ne les ajoute pas tout seul.',
+      'À la maison, tu peux dire que tu as des élastiques, des sangles ou un gros ballon. Côté cardio : Arc Trainer et VersaClimber.',
+    ],
+  },
+  {
     version: '4.68.1',
     date: '2026-12-22',
     title: 'Animations plus lisibles',
