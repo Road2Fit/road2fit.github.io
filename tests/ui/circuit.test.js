@@ -1,7 +1,7 @@
 // 4.70 (Gabin) : un circuit dicté s'affiche comme un circuit, puis dans le Journal.
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEMO_STATE } from './demo';
-import { advance, clickText, launch, pageText, setInput } from './harness';
+import { advance, clickText, launch, openDayDetail, pageText, setInput } from './harness';
 
 const open = [];
 afterEach(() => { while (open.length) open.pop().close(); });
@@ -24,6 +24,7 @@ describe('circuit dicté', () => {
     expect(new Set(made.map(e => e.circuit.id)).size).toBe(1);
     expect(made.every(e => e.setDetails.length === 5)).toBe(true);
     await clickText(h, 'Journal');
+    await openDayDetail(h);
     await advance(h, 400);
     expect(pageText(h)).toMatch(/Circuit 5 tours : 10 Pompes.* \+ 5 Tractions.* \+ 5 Dips/);
     expect(h.errors).toEqual([]);

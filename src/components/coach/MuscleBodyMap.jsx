@@ -8,7 +8,7 @@ const HEART_D = 'M12 20.8S3.2 15.6 3.2 9.2c0-2.8 2.1-4.9 4.7-4.9 1.8 0 3.2 1 4.1
 const Heart = props => <path d={HEART_D} transform="translate(56.5 40) scale(0.55)" {...props} />;
 
 // [cx, cy, rx, ry] par muscle ; deux vues
-const FRONT = {
+export const FRONT = {
   'Épaules': [[33, 38, 9, 7], [77, 38, 9, 7]],
   Pectoraux: [[46, 46, 9, 8], [64, 46, 9, 8]],
   Biceps: [[27, 58, 5, 10], [83, 58, 5, 10]],
@@ -19,7 +19,7 @@ const FRONT = {
   Quadriceps: [[44, 120, 9, 20], [66, 120, 9, 20]],
   Mollets: [[43, 162, 6, 16], [67, 162, 6, 16]],
 };
-const BACK = {
+export const BACK = {
   'Épaules': [[143, 38, 9, 7], [187, 38, 9, 7]],
   Dos: [[165, 54, 17, 17]],
   Triceps: [[137, 58, 5, 10], [193, 58, 5, 10]],

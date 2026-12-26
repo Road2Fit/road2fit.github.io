@@ -110,6 +110,8 @@ export function compareWithPreviousSession(quest, currentEntry, prevEntry) {
 
   const badges = [];
   let improved = false;
+  let short = ''; // le premier progrès en quelques lettres (affiche de la journée)
+  const gain = t => { if (!short) short = t.replace('.', ','); };
 
   if (quest.type === 'cardio') {
     const currVal = Number(currentEntry.value) || 0;
@@ -118,16 +120,19 @@ export function compareWithPreviousSession(quest, currentEntry, prevEntry) {
     if (diffVal > 0) {
       improved = true;
       badges.push(`🏃 +${diffVal} ${quest.unit} parcourus`);
+      gain(`+${diffVal} ${quest.unit}`);
     }
     const currDur = Number(currentEntry.durationMin) || 0;
     const prevDur = Number(prevEntry.durationMin) || 0;
     if (currVal >= prevVal && currDur > 0 && prevDur > 0 && currDur < prevDur) {
       improved = true;
       badges.push(`⚡ -${prevDur - currDur} min (plus rapide)`);
+      gain(`−${prevDur - currDur} min`);
     }
     return {
       isFirst: false,
       improved,
+      short,
       goalBeaten: Boolean(currentEntry.goalBeaten || currVal >= (Number(quest.goalValue) || 999)),
       badges,
       prevSummary: `${prevVal} ${quest.unit} (${prevDur || 25} min)`,
@@ -153,12 +158,14 @@ export function compareWithPreviousSession(quest, currentEntry, prevEntry) {
     if (diffKg > 0) {
       improved = true;
       badges.push(`🏋️ +${diffKg} kg sur la barre`);
+      gain(`+${diffKg} kg`);
     }
   } else if (quest.unit === 'reps') {
     const currAssist = Number(currentEntry.assistanceKg) || 0;
     const prevAssist = Number(prevEntry.assistanceKg) || 0;
     if (currAssist < prevAssist) {
       improved = true;
+      gain(currAssist < 0 ? `+${+(prevAssist <= 0 ? prevAssist - currAssist : -currAssist).toFixed(1)} kg` : `−${+(prevAssist - currAssist).toFixed(1)} kg d’aide`);
       badges.push(currAssist < 0 ? `🪢 +${+(prevAssist <= 0 ? prevAssist - currAssist : -currAssist).toFixed(1)} kg de lest` : `🪢 -${+(prevAssist - currAssist).toFixed(1)} kg d'aide élastique`);
     }
   }
@@ -166,11 +173,13 @@ export function compareWithPreviousSession(quest, currentEntry, prevEntry) {
   if (currValidSets > prevValidSets) {
     improved = true;
     badges.push(`🔴 +${currValidSets - prevValidSets} série(s) cible(s) validée(s)`);
+    if (currTotalReps <= prevTotalReps) gain(`+${currValidSets - prevValidSets} validée${currValidSets - prevValidSets > 1 ? 's' : ''}`);
   }
 
   if (currTotalReps > prevTotalReps) {
     improved = true;
     badges.push(`🔁 +${currTotalReps - prevTotalReps} ${repUnit(quest)} au volume total`);
+    gain(`+${currTotalReps - prevTotalReps} ${currTotalReps - prevTotalReps === 1 ? repUnit(quest).replace(/^reps$/, 'rep') : repUnit(quest)}`);
   }
 
   const prevSummary = quest.unit === 'kg'
@@ -184,6 +193,7 @@ export function compareWithPreviousSession(quest, currentEntry, prevEntry) {
   return {
     isFirst: false,
     improved,
+    short,
     goalBeaten: Boolean(currentEntry.goalBeaten),
     badges,
     prevSummary,

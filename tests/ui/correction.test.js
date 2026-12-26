@@ -1,6 +1,6 @@
 // Corriger une séance dans le journal, et aller à l'encontre de la proposition du coach.
 import { afterEach, describe, expect, it } from 'vitest';
-import { clickText, expandCoachDetails, findByText, launch, pageText, setInput, clickEl } from './harness';
+import { clickText, expandCoachDetails, findByText, launch, openDayDetail, pageText, setInput, clickEl } from './harness';
 
 const open = [];
 afterEach(() => { while (open.length) open.pop().close(); });
@@ -29,6 +29,7 @@ describe('corriger une séance du journal', () => {
   it('corrige un 9 en 10 : séance, calories, note et exercice sont mis à jour', async () => {
     const h = await start();
     await clickText(h, 'Journal');
+    await openDayDetail(h);
     await clickText(h, 'Corriger');
     expect(pageText(h)).toContain('Corriger cette séance');
     const form = h.doc.querySelector('form');
@@ -48,6 +49,7 @@ describe('corriger une séance du journal', () => {
   it('Annuler ne change rien', async () => {
     const h = await start();
     await clickText(h, 'Journal');
+    await openDayDetail(h);
     await clickText(h, 'Corriger');
     await clickText(h, 'Annuler');
     expect(saved(h).quests[0].history.find(x => x.id === 'h2').setDetails).toEqual([10, 10, 9]);

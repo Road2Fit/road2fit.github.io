@@ -2,6 +2,18 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.71',
+    date: '2026-12-26',
+    title: 'Ta séance sur un seul écran, à partager',
+    items: [
+      'Journal : touche un jour, toute ta séance tient sur un seul écran : muscles travaillés, chiffres du jour, chaque exercice et tes progrès.',
+      '« Partager » envoie cette image à qui tu veux (message, réseaux…). Une capture d’écran marche aussi.',
+      'Petite ou énorme séance, circuit, cardio : l’affichage s’adapte pour que tout reste visible.',
+      'Ton poids et tes notes n’apparaissent jamais sur l’image.',
+      'La comparaison complète, Corriger et Supprimer sont dans « Détail et corrections ».',
+    ],
+  },
+  {
     version: '4.70',
     date: '2026-12-26',
     title: 'Raconte tes circuits',

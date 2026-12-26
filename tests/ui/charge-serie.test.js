@@ -1,6 +1,6 @@
 // Séance guidée : la charge change entre deux séries, l'historique et le journal la gardent.
 import { afterEach, describe, expect, it } from 'vitest';
-import { advance, clickText, findByText, launch, pageText, clickEl, guidedStep, runGuided } from './harness';
+import { advance, clickText, findByText, launch, openDayDetail, pageText, clickEl, guidedStep, runGuided } from './harness';
 
 const open = [];
 afterEach(() => { while (open.length) open.pop().close(); });
@@ -53,6 +53,7 @@ describe('charge modifiable entre deux séries', () => {
 
     // le journal affiche les charges
     await clickText(h, 'Journal');
+    await openDayDetail(h);
     expect(pageText(h)).toContain('Charges :');
   }, TIMEOUT);
 });

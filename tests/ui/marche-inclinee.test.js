@@ -1,7 +1,7 @@
 // 4.69.1 (Gabin) : marche inclinée dictée = distance et pente comptées ; puis corrigée dans le Journal.
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEMO_STATE } from './demo';
-import { advance, clickEl, clickText, launch, pageText, setInput } from './harness';
+import { advance, clickEl, clickText, launch, openDayDetail, pageText, setInput } from './harness';
 
 const open = [];
 afterEach(() => { while (open.length) open.pop().close(); });
@@ -23,6 +23,7 @@ describe('marche inclinée', () => {
     await advance(h, 500);
     expect(marche(h).history.at(-1)).toMatchObject({ value: 60, distanceKm: 4, elevationM: 400, calories: 462 });
     await clickText(h, 'Journal');
+    await openDayDetail(h);
     await advance(h, 400);
     const edit = [...h.doc.querySelectorAll('button')].filter(b => /corriger/i.test(`${b.title} ${b.textContent} ${b.getAttribute('aria-label') || ''}`));
     await clickEl(h, edit[0]);

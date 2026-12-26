@@ -88,6 +88,7 @@ export async function launch({ storage: storage0 = {}, fetchImpl, empty = false,
   w.Element.prototype.scrollIntoView = () => {};
   const ctx2d = new Proxy(function () {}, { get: (t, k) => (k === 'measureText' ? () => ({ width: 10 }) : k === 'createLinearGradient' ? () => ({ addColorStop() {} }) : () => {}), set: () => true, apply: () => undefined });
   w.HTMLCanvasElement.prototype.getContext = () => ctx2d;
+  w.Path2D = w.Path2D || function Path2D() {};
   w.HTMLCanvasElement.prototype.toBlob = function (cb) { cb(new w.Blob(['x'], { type: 'image/png' })); };
   w.HTMLCanvasElement.prototype.toDataURL = () => 'data:image/png;base64,AAAA';
   w.confirm = () => true; w.alert = () => {}; w.prompt = () => null;
@@ -501,6 +502,12 @@ export async function openQuestSheet(h, name) {
   if (!t) throw new Error('Exercice introuvable : ' + name);
   await clickEl(h, t);
   return h.doc.querySelector('[data-testid="quest-sheet"]');
+}
+
+/** Journal : le jour s'ouvre sur son affiche ; montre le détail (comparaison, Corriger, Supprimer). */
+export async function openDayDetail(h) {
+  const b = h.doc.querySelector('[data-testid="day-detail-toggle-lg"][aria-expanded="false"]');
+  if (b) await clickEl(h, b);
 }
 
 /** Déplie le détail de l'avis du coach (notes de la séance, exercices à ajouter pour la compléter). */

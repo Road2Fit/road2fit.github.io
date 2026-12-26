@@ -18,7 +18,21 @@ describe('journal : fenêtre du jour', () => {
     await advance(h, 200);
     const sheet = q(h, '[data-testid="journal-day-sheet"]');
     expect(sheet).toBeTruthy();
-    expect(sheet.textContent).toContain('Séance du');
+    // l'affiche : tout sur un écran, avec Partager ; le détail est à un toucher, et on en revient
+    expect(sheet.querySelector('[data-testid="day-card"]')).toBeTruthy();
+    expect(sheet.textContent).toContain('Tractions Pronation');
+    expect(sheet.textContent).toMatch(/kcal.*séries/);
+    expect(sheet.textContent).not.toContain('Corriger cette');
+    const shared = [];
+    h.w.navigator.canShare = () => true;
+    h.w.navigator.share = async d => { shared.push(d.files[0]); };
+    await clickEl(h, sheet.querySelector('[data-testid="day-card-share"]'));
+    await advance(h, 400);
+    expect(shared.map(f => [f.name, f.type])).toEqual([[`road2fit-${day.dataset.testid.slice(12)}.png`, 'image/png']]);
+    await clickEl(h, q(h, '[data-testid="day-detail-open"]'));
+    expect(q(h, '[data-testid="journal-day-detail"]').textContent).toContain('Séance du');
+    expect(q(h, '[data-testid="journal-day-detail"]').textContent).toContain('Corriger');
+    await clickEl(h, q(h, '[data-testid="day-detail-back"]'));
     await clickEl(h, q(h, '[data-testid="journal-day-close"]'));
     await advance(h, 200);
     expect(q(h, '[data-testid="journal-day-sheet"]')).toBe(null);

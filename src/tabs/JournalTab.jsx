@@ -1,10 +1,11 @@
 import { Art } from '../components/Art';
 import { CircuitTag } from '../components/CircuitTag';
+import { DayCard } from '../components/DayCard';
 import { circuitGroups } from '../lib/circuit';
 import { cleanText } from '../edition';
 import { formatDayFr } from '../lib/dates';
 import { cardioHasElevation } from '../lib/calories';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { EntryEditor } from '../components/EntryEditor';
 
 import { Calendar, Trash2 } from '../icons';
@@ -12,9 +13,21 @@ import { isTimedQuest, repUnit } from '../lib/quests';
 import { fmtLoads, isMixed } from '../lib/setLoads';
 import { arenaLabel } from '../data/muscles';
 
+const WIDE = '(min-width: 1024px)';
+
 export function JournalTab({ activeJournalDayObj, dailyJournalList, handleDeleteSessionEntry, handleEditSessionEntry, setSelectedJournalDay }) {
   const [editingId, setEditingId] = useState(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [showDetail, setShowDetail] = useState(false); // l'affiche d'abord ; le détail (comparaison, Corriger, Supprimer) à la demande
+  const [wide, setWide] = useState(() => (window.matchMedia ? window.matchMedia(WIDE).matches : null)); // null = inconnu : les deux
+  useEffect(() => {
+    if (!window.matchMedia) return undefined;
+    const m = window.matchMedia(WIDE);
+    const f = () => setWide(m.matches);
+    f();
+    try { m.addEventListener('change', f); return () => m.removeEventListener('change', f); } catch (e) { return undefined; }
+  }, []);
+  const small = 'px-3 py-2.5 rounded-xl bg-slate-800 text-slate-200 border border-slate-700 font-bold text-sm';
   const detail = activeJournalDayObj ? (
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
@@ -198,7 +211,7 @@ export function JournalTab({ activeJournalDayObj, dailyJournalList, handleDelete
                 <button
                   key={dayObj.date}
                   type="button"
-                  onClick={() => { setSelectedJournalDay(dayObj.date); setSheetOpen(true); }}
+                  onClick={() => { setSelectedJournalDay(dayObj.date); setShowDetail(false); setSheetOpen(true); }}
                   data-testid={`journal-day-${dayObj.date}`}
                   className={`w-full text-left p-3.5 rounded-2xl border transition flex flex-col gap-2 ${
                     isSelected
@@ -238,13 +251,33 @@ export function JournalTab({ activeJournalDayObj, dailyJournalList, handleDelete
       </div>
 
       {/* ordinateur : le détail à droite de la liste */}
-      <div className="hidden lg:block lg:col-span-8">{detail}</div>
-      {/* téléphone et tablette : toucher un jour ouvre son résumé dans une fenêtre (plus besoin de descendre) */}
-      {sheetOpen && activeJournalDayObj && (
-        <div className="lg:hidden fixed inset-0 z-[65] bg-slate-950/85 backdrop-blur-sm overflow-y-auto" onClick={() => setSheetOpen(false)} data-testid="journal-day-sheet">
+      <div className="hidden lg:block lg:col-span-8 space-y-4">
+        {wide !== false && activeJournalDayObj && (
+          <DayCard day={activeJournalDayObj} actions={(
+            <button type="button" onClick={() => setShowDetail(!showDetail)} aria-expanded={showDetail} data-testid="day-detail-toggle-lg" className={small}>{showDetail ? 'Masquer le détail' : 'Détail et corrections'}</button>
+          )} />
+        )}
+        {wide !== false && showDetail && detail}
+      </div>
+      {/* téléphone et tablette : toucher un jour ouvre son affiche en plein écran (tout tient sur un écran : on peut l'envoyer) */}
+      {wide !== true && sheetOpen && activeJournalDayObj && !showDetail && (
+        <div className="lg:hidden fixed inset-0 z-[65] bg-slate-950 overflow-hidden" data-testid="journal-day-sheet">
+          <div className="mx-auto max-w-xl" style={{ height: '100dvh', paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }} role="dialog" aria-label={`Séance du ${formatDayFr(activeJournalDayObj.date)}`}>
+            <DayCard fill day={activeJournalDayObj} actions={(
+              <>
+                <button type="button" onClick={() => setSheetOpen(false)} aria-label="Fermer" data-testid="journal-day-close" className={small}>✕</button>
+                <button type="button" onClick={() => setShowDetail(true)} data-testid="day-detail-open" className={small}>Détail et corrections</button>
+              </>
+            )} />
+          </div>
+        </div>
+      )}
+      {wide !== true && sheetOpen && activeJournalDayObj && showDetail && (
+        <div className="lg:hidden fixed inset-0 z-[65] bg-slate-950/85 backdrop-blur-sm overflow-y-auto" onClick={() => setSheetOpen(false)} data-testid="journal-day-detail">
           <div className="min-h-full flex items-end sm:items-center justify-center px-2 pt-10 pb-2">
             <div className="relative w-full max-w-2xl" onClick={e => e.stopPropagation()} role="dialog" aria-label={`Séance du ${formatDayFr(activeJournalDayObj.date)}`}>
-              <button type="button" onClick={() => setSheetOpen(false)} aria-label="Fermer" data-testid="journal-day-close" className="absolute top-3 right-3 z-10 w-9 h-9 rounded-lg bg-slate-800 text-slate-300 font-black">✕</button>
+              <button type="button" onClick={() => setSheetOpen(false)} aria-label="Fermer" data-testid="journal-detail-close" className="absolute top-0 right-0 z-10 w-9 h-9 rounded-lg bg-slate-800 text-slate-300 font-black">✕</button>
+              <button type="button" onClick={() => setShowDetail(false)} data-testid="day-detail-back" className={`${small} mb-2`}>← Résumé de la journée</button>
               {detail}
             </div>
           </div>
