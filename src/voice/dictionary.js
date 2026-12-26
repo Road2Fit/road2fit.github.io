@@ -436,7 +436,7 @@ const VOICE_ALIASES_EXTRA = {
   fp_side_plank: ['gainage lateral', 'planche laterale', 'side plank'],
   fp_hollow_hold: ['hollow', 'hollow body', 'hollow hold'],
   fp_wall_sit: ['chaise murale', 'wall sit', 'chaise au mur'],
-  fp_dead_hang: ['suspension barre', 'dead hang', 'suspension a la barre'],
+  fp_dead_hang: ['suspension barre', 'dead hang', 'suspension a la barre', 'deadhang'],
   fp_superman_hold: ['superman', 'superman hold'],
   fp_mountain: ['mountain climbers', 'mountain climber', 'grimpeurs'],
   fp_reverse_crunch: ['crunch inverse', 'reverse crunch', 'crunchs inverses'],

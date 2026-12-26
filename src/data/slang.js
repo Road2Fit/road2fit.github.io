@@ -96,7 +96,7 @@ export const SLANG = [
   E('Exercices', ['wall ball', 'wallball'], 'Wall ball (lancer de ballon contre un mur)', 'wall ball'),
   E('Exercices', ['woodchop', 'bûcheron'], 'Bûcheron à la poulie (rotation)', 'bûcheron poulie'),
   E('Exercices', ['pallof', 'pallof press'], 'Pallof press (anti-rotation)', 'pallof press'),
-  E('Exercices', ['dead hang', 'suspension'], 'Suspension à la barre (en secondes)', 'suspension à la barre'),
+  E('Exercices', ['dead hang', 'deadhang', 'dead grip', 'dead hold', 'dead gang', 'dead ang', 'deadang', 'ded hang', 'passive hang', 'active hang', 'suspension barre', 'suspension'], 'Suspension à la barre (en secondes)', 'suspension barre'),
   E('Exercices', ['clean', 'épaulé', 'power clean'], 'Épaulé (haltérophilie)'),
   E('Exercices', ['snatch', 'arraché'], 'Arraché (haltérophilie)'),
   E('Exercices', ['jerk', 'jeté', 'clean and jerk', 'épaulé jeté'], 'Épaulé-jeté (haltérophilie)'),
@@ -229,6 +229,8 @@ const MAP = new Map(RULES);
 // abdos » = relevé de jambes (et pas des crunchs : « qui travaille les abdos » décrit le muscle, ce n'est pas l'exercice).
 const W = '(?:\\s+\\w+){0,6}?'; // quelques mots quelconques entre deux repères
 export const DESCRIBED = [
+  // 4.70 (Gabin) : « rester accroché à la barre de traction sans faire de traction » = suspension à la barre (dead hang), pas des tractions
+  [/(?:l exercice ou\s+)?(?:(?:on|je|tu|il faut)\s+)?(?:(?:reste|rester|reste|tient|tenir|tiens|tenu|tenue|maintien|suspension|etre)\s+)?(?:juste\s+|simplement\s+)?(?:accroche\w*|suspendu\w*|pendu\w*|agrippe\w*|tenir|tenu|suspension)\s+(?:a|sur)\s+(?:la|une)\s+barre(?:\s+(?:de|a|fixe|des)?\s*tractions?|\s+fixe)?(?:\s+sans\s+(?:(?:faire|bouger|tirer|monter)\s*)?(?:(?:de|des|les|la)\s+)?(?:tractions?|bouger|monter|bras)?)?/g, 'dead hang'],
   // tractions : la barre, puis le menton qui passe au-dessus (ou l'inverse), « se hisser »
   [new RegExp(`(?:(?:l |un |cet )?exercices?\\s+(?:ou|quand|dans lequel)\\s+(?:on|je|tu|il)\\s+)?(?:(?:on |je |tu )?(?:tire|tirer|tirant|tirais|tires|monte|monter|hisse|hisser)\\s+(?:sur|a|avec|vers)?\\s*(?:la|une)\\s+barre${W}\\s+)?(?:le |mon |son )?menton\\s+(?:au dessus|par dessus|plus haut que|passe|qui passe)(?:\\s+(?:de\\s+)?(?:la\\s+)?barre)?`, 'g'), 'tractions'],
   [/(?:se |me |te )?hisser\s+(?:a|sur|jusqu a)\s+(?:la|une)\s+barre/g, 'tractions'],

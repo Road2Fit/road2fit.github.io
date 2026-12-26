@@ -61,11 +61,14 @@ export const rpeFactor = rpe => clamp(1 + ((Number(rpe) || 6) - 6) * 0.07, 0.6, 
 
 export function calculateStrengthCalories({
   unit, weightKg = 0, assistanceKg = 0, setDetails = [6, 6, 6], rpe = 7, userWeightKg = 82,
-  timed = false,
+  timed = false, circuit = null,
 }) {
   const numSets = Math.max(1, setDetails.length);
   const totalReps = setDetails.reduce((acc, r) => acc + (Number(r) || 0), 0) / (timed ? 3 : 1);
   const durationHours = (numSets * 2.2 + totalReps * 0.05) / 60;
+  // 4.70 : en circuit, on enchaîne (≈ 25 s pour passer à l'exercice suivant) ou la durée totale a été dite (setMin = min par série).
+  // 7,5 MET : « circuit training, minimal rest, vigorous » (Compendium 2024, code 02040)
+  if (circuit) return Math.max(5, Math.round((7.5 + (Number(rpe) - 7) * 0.35 - 1) * userWeightKg * ((Number(circuit.setMin) > 0 ? circuit.setMin * numSets : numSets * 0.4 + totalReps * 0.05) / 60)));
   const effectiveLoad = unit === 'reps'
     ? Math.max(15, userWeightKg * 0.78 - (Number(assistanceKg) || 0))
     : Math.max(5, Number(weightKg) || 0);

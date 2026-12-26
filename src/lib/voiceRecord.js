@@ -55,7 +55,8 @@ export function recordSpokenSession(prev, items, entryDate, { source = 'Dictée'
   let xp = 0;
   let kcal = 0;
   const created = [];
-  (items || []).forEach(item => {
+  const stamp = Date.now().toString(36);
+  (items || []).forEach((item, pos) => {
     kcal += Number(item.calories) || 0;
     xp += 80 + Math.round((Number(item.calories) || 0) * 0.15);
     const id = item.entryId || `h_voice_${Date.now()}_${Math.random()}`;
@@ -76,10 +77,13 @@ export function recordSpokenSession(prev, items, entryDate, { source = 'Dictée'
         rpe: item.rpe || 7, rpeSet: !!item.rpe, calories: item.calories, goalBeaten: false,
         note: `${source} : ${item.summary}${item.aiNote ? ` • ${item.aiNote}` : ''}`,
       };
+    // exercices faits ensemble : même identifiant de circuit (Journal), propre à cette séance
+    if (item.circuit) entry.circuit = { ...item.circuit, id: `${item.circuit.id}_${stamp}`, pos };
     const k = quests.findIndex(q => sameItem(q, item));
     if (k !== -1) {
       const q = quests[k];
-      quests[k] = {
+      // en circuit, on travaille plus léger et loin du maximum : la charge et les séries habituelles ne changent pas
+      quests[k] = item.circuit && item.type === 'strength' ? { ...q, history: [...(q.history || []), entry] } : {
         ...q,
         currentValue: item.type === 'cardio' ? Math.max(Number(q.currentValue) || 0, item.unit === 'min' ? item.durationMin : item.distanceKm) : item.weightKg,
         currentAssistanceKg: item.unit === 'reps' ? item.assistanceKg : 0,

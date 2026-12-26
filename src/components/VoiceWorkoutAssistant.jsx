@@ -13,6 +13,8 @@ import { pick } from '../edition';
 import { arenaOf } from '../data/muscles';
 import { aiStatus, callAi } from '../ai/client';
 import { aiDictationItems } from '../ai/dictation';
+import { circuitGroups } from '../lib/circuit';
+import { CircuitTag } from './CircuitTag';
 import { catalogText, dictationContext, libraryText } from '../ai/context';
 import { createExerciseWithAi } from '../ai/exercise';
 import { EXERCISE_CATALOG } from '../data/catalog';
@@ -87,6 +89,7 @@ export function VoiceWorkoutAssistant({ gameState, setGameState, selectedDate, t
   const kmOf = item => (item.distEstimated ? 0 : Number(item.distanceKm) || 0); // distance reprise seulement si elle est dite (ou déduite de la vitesse)
   const cardioText = item => `${Math.round(Number(item.durationMin) || 30)} min${kmOf(item) ? ` · ${String(kmOf(item)).replace('.', ',')} km` : ''}${item.slopePct ? ` · pente ${String(item.slopePct).replace('.', ',')} %` : ''}`;
   const dateSaid = !!(nextOverride || nextSpoken);
+  const circuits = Object.entries(circuitGroups(editableItems, it => ({ circuit: it.circuit, name: it.name, sets: it.setDetails, timed: it.timed, km: it.type === 'cardio' ? it.distanceKm : 0 })));
   // cardio sans jour dit : à la place de la prochaine séance de cardio prévue par le coach (sinon le jour de la séance)
   const cardioDate = (() => {
     if (!isOpen || !isNext || !cardioItems.length || dateSaid) return nextDate;
@@ -125,7 +128,7 @@ export function VoiceWorkoutAssistant({ gameState, setGameState, selectedDate, t
           return { ...it, catalogId: r.entry.id, customName: '' };
         } catch { return it; }
       }));
-      const items = aiDictationItems({ ...data, items: fixed }, gameState);
+      const items = aiDictationItems({ ...data, items: fixed }, gameState, parseSpokenWorkout(t, gameState.quests, gameState.userWeightKg));
       if (!items.length) throw Object.assign(new Error('Je n’ai reconnu aucun exercice dans cette phrase.'), { soft: true });
       aiTextRef.current = t;
       setEditableItems(items);
@@ -420,6 +423,7 @@ export function VoiceWorkoutAssistant({ gameState, setGameState, selectedDate, t
                 {spoken && !dateOverride && entryDate !== today && <span className="text-xs text-emerald-300">(« {spoken.phrase} »)</span>}
                 <input type="date" value={entryDate} max={today} onChange={e => setDateOverride(e.target.value && e.target.value <= today ? e.target.value : '')} data-testid="voice-date-input" aria-label="Date de la séance" className="ml-auto rounded-lg bg-slate-900 border border-slate-700 px-2 py-1 text-xs text-white" />
               </label>
+              {circuits.map(([id, g]) => <CircuitTag key={id} group={g} />)}
               <div className="space-y-2">
                 {editableItems.map(item => (
                   <div

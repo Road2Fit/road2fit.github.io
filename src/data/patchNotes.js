@@ -2,6 +2,18 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.70',
+    date: '2026-12-26',
+    title: 'Raconte tes circuits',
+    items: [
+      'Dictée et coach IA : les circuits, tours et supersets sont compris. « Un circuit que j’ai fait 5 fois : 10 pompes, 5 tractions, 5 dips, 15 secondes de dead hang, 10 relevés de jambes » = 5 séries de chaque.',
+      'Dis-le comme tu veux : « 5 tours de… », « le tout 5 fois », « 4 supersets de… », « en 25 minutes ». Un circuit au milieu d’une séance normale marche aussi.',
+      'Le circuit est affiché en entier avant de valider, puis dans ton Journal. Ses calories tiennent compte des repos courts.',
+      'Un circuit ne change pas tes charges habituelles ni les objectifs de ta prochaine séance.',
+      'Dead hang (suspension à la barre) : reconnu par son nom, ou si tu dis « accroché à la barre sans faire de traction ».',
+    ],
+  },
+  {
     version: '4.69.1',
     date: '2026-12-26',
     title: 'Marche inclinée : les bonnes calories',

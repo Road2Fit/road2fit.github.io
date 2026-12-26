@@ -1,4 +1,6 @@
 import { Art } from '../components/Art';
+import { CircuitTag } from '../components/CircuitTag';
+import { circuitGroups } from '../lib/circuit';
 import { cleanText } from '../edition';
 import { formatDayFr } from '../lib/dates';
 import { cardioHasElevation } from '../lib/calories';
@@ -34,6 +36,8 @@ export function JournalTab({ activeJournalDayObj, dailyJournalList, handleDelete
             </span>
           </div>
         </div>
+
+        {Object.entries(circuitGroups(activeJournalDayObj.items, x => ({ circuit: x.entry.circuit, name: x.quest.name, sets: x.entry.setDetails, timed: isTimedQuest(x.quest), km: x.quest.type === 'cardio' ? x.entry.distanceKm : 0 }))).map(([id, g]) => <CircuitTag key={id} group={g} />)}
 
         <div className="space-y-4">
           {activeJournalDayObj.items.map(({ entry, quest, setsArr, comparison }, idx) => (

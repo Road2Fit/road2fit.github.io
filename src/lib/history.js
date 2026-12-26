@@ -64,6 +64,7 @@ export function rebuildEntry(q, entry, patch, userWeightKg) {
       setDetails,
       rpe,
       userWeightKg,
+      circuit: e.circuit || null,
     });
     rebuilt = {
       ...e,
