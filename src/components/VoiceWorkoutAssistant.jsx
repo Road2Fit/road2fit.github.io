@@ -84,8 +84,8 @@ export function VoiceWorkoutAssistant({ gameState, setGameState, selectedDate, t
   const nextDate = nextOverride || (nextSpoken && nextSpoken.date) || coachNextIso;
   const strengthItems = editableItems.filter(it => it.type === 'strength');
   const cardioItems = editableItems.filter(it => it.type === 'cardio');
-  const kmSaid = /\d\s*(km|kilom)/.test(normTxt(combinedText)); // distance reprise seulement si elle est dite
-  const cardioText = item => `${Math.round(Number(item.durationMin) || 30)} min${kmSaid && Number(item.distanceKm) ? ` · ${String(item.distanceKm).replace('.', ',')} km` : ''}`;
+  const kmOf = item => (item.distEstimated ? 0 : Number(item.distanceKm) || 0); // distance reprise seulement si elle est dite (ou déduite de la vitesse)
+  const cardioText = item => `${Math.round(Number(item.durationMin) || 30)} min${kmOf(item) ? ` · ${String(kmOf(item)).replace('.', ',')} km` : ''}${item.slopePct ? ` · pente ${String(item.slopePct).replace('.', ',')} %` : ''}`;
   const dateSaid = !!(nextOverride || nextSpoken);
   // cardio sans jour dit : à la place de la prochaine séance de cardio prévue par le coach (sinon le jour de la séance)
   const cardioDate = (() => {
@@ -266,7 +266,7 @@ export function VoiceWorkoutAssistant({ gameState, setGameState, selectedDate, t
         id: `cc_${Date.now()}_${k}`, iso: cardioDate, name: item.name, icon: item.icon,
         catalogId: (item.catalogRef && item.catalogRef.id) || (quests.find(q => q.id === item.questId) || {}).catalogId || 'running_endurance',
         cardioMode: (item.catalogRef && item.catalogRef.cardioMode) || (quests.find(q => q.id === item.questId) || {}).cardioMode || 'run',
-        minutes: Number(item.durationMin) || 30, distanceKm: kmSaid ? Number(item.distanceKm) || 0 : 0,
+        minutes: Number(item.durationMin) || 30, distanceKm: kmOf(item), ...(item.slopePct ? { slopePct: item.slopePct } : {}),
       }));
       const keep = (coach.cardioCustom || []).filter(x => x.iso >= today && !(customs.length && x.iso === cardioDate));
       return {

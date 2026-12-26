@@ -22,6 +22,13 @@ export function EntryEditor({ entry, onCancel, onSave, quest }) {
   const [assists, setAssists] = useState(entry.setAssists ? entry.setAssists.map(String) : null);
   const [duration, setDuration] = useState(String(entry.durationMin || 25));
   const [elevation, setElevation] = useState(String(entry.elevationM || 0));
+  // tapis (exercice en minutes) : la distance sert aux calories et à la pente en %
+  const [dist, setDist] = useState(entry.distanceKm ? String(entry.distanceKm) : '');
+  const kmNow = isMinutes ? Number(dist) || 0 : Number(value) || 0;
+  const [slope, setSlopeRaw] = useState(kmNow && Number(entry.elevationM) ? String(Math.round(entry.elevationM / kmNow) / 10) : '');
+  const climb = (pct, km) => setElevation(String(Math.round((Number(pct) || 0) * km * 10)));
+  const setSlope = v => { setSlopeRaw(v); climb(v, kmNow); };
+  const setKm = v => { (isMinutes ? setDist : setValue)(v); if (showElevation && slope !== '') climb(slope, Number(v) || 0); };
 
   const setRep = (i, v) => setSets(s => s.map((x, j) => (j === i ? v : x)));
   const unit = repUnit(quest);
@@ -30,7 +37,7 @@ export function EntryEditor({ entry, onCancel, onSave, quest }) {
     e.preventDefault();
     onSave(
       cardio
-        ? { date, value, durationMin: isMinutes ? value : duration, elevationM: showElevation ? elevation : 0, rpe, note }
+        ? { date, value, durationMin: isMinutes ? value : duration, elevationM: showElevation ? elevation : 0, rpe, note, ...(isMinutes && showElevation && Number(dist) > 0 ? { distanceKm: Number(dist), estimated: undefined } : {}) }
         : { date, setDetails: sets, value, assistanceKg: assist, rpe, note, ...(loads ? { setLoads: loads } : {}), ...(assists ? { setAssists: assists } : {}) }
     );
   };
@@ -40,11 +47,17 @@ export function EntryEditor({ entry, onCancel, onSave, quest }) {
       <p className="text-xs font-black text-pink-300"><Art name="pencil" />Corriger cette séance</p>
 
       {cardio ? (
-        <div className={`grid gap-2 ${isMinutes && !showElevation ? 'grid-cols-1' : isMinutes || !showElevation ? 'grid-cols-2' : 'grid-cols-3'}`}>
+        <div className={`grid gap-2 ${isMinutes && !showElevation ? 'grid-cols-1' : 'grid-cols-2'}`}>
           <div>
             <label className={label}>{isMinutes ? 'Durée (min)' : 'Distance (km)'}</label>
-            <input type="number" step="0.1" min="0" value={value} onChange={e => setValue(e.target.value)} className={field} />
+            <input type="number" step="any" min="0" value={value} onChange={e => (isMinutes ? setValue : setKm)(e.target.value)} className={field} />
           </div>
+          {isMinutes && showElevation && (
+            <div>
+              <label className={label}>Distance (km)</label>
+              <input type="number" step="any" min="0" value={dist} onChange={e => setKm(e.target.value)} data-testid="edit-distance" className={field} />
+            </div>
+          )}
           {!isMinutes && (
             <div>
               <label className={label}>Durée (min)</label>
@@ -53,8 +66,14 @@ export function EntryEditor({ entry, onCancel, onSave, quest }) {
           )}
           {showElevation && (
             <div>
+              <label className={label}>Pente (%)</label>
+              <input type="number" step="any" min="0" max="40" value={slope} disabled={!kmNow} placeholder={kmNow ? '' : 'distance d’abord'} onChange={e => setSlope(e.target.value)} data-testid="edit-slope" className={field} />
+            </div>
+          )}
+          {showElevation && (
+            <div>
               <label className={label}>Dénivelé (m)</label>
-              <input type="number" min="0" value={elevation} onChange={e => setElevation(e.target.value)} className={field} />
+              <input type="number" min="0" value={elevation} onChange={e => { setElevation(e.target.value); setSlopeRaw(kmNow ? String(Math.round((Number(e.target.value) || 0) / kmNow) / 10) : ''); }} className={field} />
             </div>
           )}
         </div>

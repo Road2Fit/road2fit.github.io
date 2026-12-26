@@ -129,7 +129,8 @@ export function JournalTab({ activeJournalDayObj, dailyJournalList, handleDelete
                 <div className="flex flex-wrap items-center gap-3 text-xs text-emerald-300 font-bold">
                   <span>Distance/Durée : {entry.value} {quest.unit}</span>
                   {entry.durationMin && <span>Temps : {entry.durationMin} min</span>}
-                  {entry.elevationM !== undefined && cardioHasElevation(quest.cardioMode) && <span>D+ : {entry.elevationM} m</span>}
+                  {quest.unit === 'min' && Number(entry.distanceKm) > 0 && <span>Distance : {entry.distanceKm} km</span>}
+                  {entry.elevationM !== undefined && cardioHasElevation(quest.cardioMode) && <span>D+ : {entry.elevationM} m{Number(entry.distanceKm) > 0 && Number(entry.elevationM) > 0 ? ` (pente ${Math.round(entry.elevationM / entry.distanceKm) / 10} %)` : ''}</span>}
                 </div>
               )}
 

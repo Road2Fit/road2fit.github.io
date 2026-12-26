@@ -37,13 +37,13 @@ export function rebuildEntry(q, entry, patch, userWeightKg) {
     const elevationM = cardioHasElevation(q.cardioMode) ? Math.max(0, Number(e.elevationM) || 0) : 0;
     const calories = calculateCardioCalories({
       cardioMode: q.cardioMode || 'run',
-      distanceKm: q.unit === 'km' ? value : (value / 60) * 5.2,
+      distanceKm: q.unit === 'km' ? value : Number(e.distanceKm) || 0, // distance inconnue : allure habituelle (calories.js)
       durationMin: q.unit === 'min' ? value : durationMin,
       elevationM,
       rpe,
       userWeightKg,
     });
-    rebuilt = { ...e, value, durationMin, elevationM, rpe, calories };
+    rebuilt = { ...e, value, durationMin: q.unit === 'min' ? value : durationMin, elevationM, rpe, calories, ...(q.unit === 'km' && e.distanceKm !== undefined ? { distanceKm: value } : {}) };
   } else {
     const setDetails = (e.setDetails || []).map(r => Math.max(0, Number(r) || 0));
     if (!setDetails.length) setDetails.push(0);

@@ -1,4 +1,5 @@
-import { calculateCardioCalories, calculateStrengthCalories } from '../lib/calories';
+import { calculateStrengthCalories } from '../lib/calories';
+import { completeCardio, readSpeedAndSlope } from '../lib/cardioComplete';
 import { normalizeSlang } from '../data/slang';
 import { assistText } from '../lib/assist';
 import { isTimedCatalog, isTimedQuest } from '../lib/quests';
@@ -62,6 +63,7 @@ const VOICE_COMMON_WORDS = new Set([
   'fait', 'faire', 'fais', 'passe', 'passes', 'sport', 'sports', 'salle', 'machine', 'machines',
   'elastique', 'elastiques', 'series', 'serie', 'repetitions', 'repetition', 'kilos', 'kilo',
   'fois', 'minutes', 'minute', 'heure', 'heures', 'kilometres', 'kilometre', 'aide', 'seance',
+  'pente', 'pentes', 'inclinaison', 'vitesse', 'allure', 'denivele', 'metres', 'plat', // « pente » n'est pas « pompes » (4.69.1)
   'matin', 'soir', 'fini', 'fin', 'derniere', 'premier'
 ]);
 
@@ -197,6 +199,12 @@ export function parseSpokenWorkout(rawText, existingQuests = [], userWeightKg = 
   const leadOf = idx => {
     if (idx === 0) return null;
     const a = cleanedAnchors[idx];
+    // « … et 4 km de marche inclinée à 10 % » : la distance ou la durée dite juste avant un cardio est à lui
+    if ((a.quest || a.catalog).type === 'cardio') {
+      const start = cleanedAnchors[idx - 1].startChar;
+      const own = normText.slice(start, a.startChar).match(/\d+(?:\.\d+)?\s*(?:km|kilometres?|bornes?|min|minutes?|h|heures?)(?:\s*\d{1,2})?\s*(?:de |d')\s*$/);
+      if (own) return start + own.index;
+    }
     const end = idx + 1 < cleanedAnchors.length ? (leads[idx + 1] != null ? leads[idx + 1] : cleanedAnchors[idx + 1].startChar) : normText.length;
     if (/\d/.test(normText.slice(a.startChar, end))) return null;
     const from = cleanedAnchors[idx - 1].startChar;
@@ -230,29 +238,25 @@ export function parseSpokenWorkout(rawText, existingQuests = [], userWeightKg = 
 
     if (isCardio) {
       const isTimeOnly = ref.unit === 'min';
-      const kmMatch = seg.match(/(\d+(?:\.\d+)?)\s*(?:km|kilom[eè]tre|kilom[eè]tres|borne|bornes)/i);
-      const minMatch = seg.match(/(\d+(?:\.\d+)?)\s*(?:min|minute|minutes)/i);
-      const hourMatch = seg.match(/(\d+(?:\.\d+)?)\s*(?:heure|heures|h\b)/i);
+      const { rest, ...climb } = readSpeedAndSlope(seg);
+      const kmMatch = rest.match(/(\d+(?:\.\d+)?)\s*(?:km|kilom[eè]tre|kilom[eè]tres|borne|bornes)/i);
+      const minMatch = rest.match(/(\d+(?:\.\d+)?)\s*(?:min|minute|minutes)/i);
+      const hourMatch = rest.match(/(\d+(?:\.\d+)?)\s*(?:heure|heures|h\b)/i);
       
       let parsedMin = 0;
       // « 1h30 », « 1 heure 30 », « 1 h et quart », « 2 heures et demie »
-      const hm = seg.match(/(\d+)\s*(?:h|heures?)\s*(?:et\s*)?(\d{1,2})\b(?!\s*(?:km|kilom|min|sec))/i);
-      const half = seg.match(/(\d+)\s*(?:h|heures?)\s*et\s*(demie?|quart)/i);
+      const hm = rest.match(/(\d+)\s*(?:h|heures?)\s*(?:et\s*)?(\d{1,2})\b(?!\s*(?:km|kilom|min|sec))/i);
+      const half = rest.match(/(\d+)\s*(?:h|heures?)\s*et\s*(demie?|quart)/i);
       if (half) parsedMin += Number(half[1]) * 60 + (/quart/i.test(half[2]) ? 15 : 30);
       else if (hm && !minMatch) parsedMin += Number(hm[1]) * 60 + Number(hm[2]);
       else if (hourMatch) parsedMin += Number(hourMatch[1]) * 60;
       if (minMatch && !half) parsedMin += Number(minMatch[1]);
       
-      const dist = kmMatch ? Number(kmMatch[1]) : (isTimeOnly ? 0 : (Number(anchor.quest?.currentValue) || 5));
-      const dur = parsedMin > 0 ? parsedMin : (isTimeOnly ? (Number(anchor.quest?.currentValue) || 60) : Math.round(dist * 6));
-      
-      const kcal = calculateCardioCalories({
-        cardioMode: ref.cardioMode || 'run',
-        distanceKm: dist,
-        durationMin: dur,
-        elevationM: 0,
-        rpe: 7,
-        userWeightKg
+      const known = Number(anchor.quest?.currentValue) || 0;
+      const { summary, calories, ...figures } = completeCardio({
+        mode: ref.cardioMode || 'run', unit: ref.unit || 'km', userWeightKg,
+        said: { ...climb, distanceKm: kmMatch ? Number(kmMatch[1]) : 0, durationMin: parsedMin },
+        fallback: isTimeOnly ? { min: known || 60 } : { km: known || 5 },
       });
       return {
         id: `vp_${idx}_${Date.now()}`,
@@ -263,10 +267,9 @@ export function parseSpokenWorkout(rawText, existingQuests = [], userWeightKg = 
         type: 'cardio',
         unit: ref.unit || 'km',
         icon: ref.icon || '🏃',
-        distanceKm: dist,
-        durationMin: dur,
-        calories: kcal,
-        summary: isTimeOnly ? `${dur} min` : `${dist} km en ${dur} min`
+        ...figures,
+        calories,
+        summary
       };
     }
 

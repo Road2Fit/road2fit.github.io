@@ -36,6 +36,7 @@ export function useLogSession({
   const [logDurationMin, setLogDurationMin] = useState(25);
 
   const [logElevationM, setLogElevationM] = useState(30);
+  const [logDistanceKm, setLogDistanceKm] = useState(''); // tapis noté en minutes : distance facultative
 
   // saisie « vitesse + durée » et/ou pente en % (cardio)
   const [logCardioInput, setLogCardioInputRaw] = useState(DEFAULT_CARDIO_INPUT);
@@ -45,7 +46,7 @@ export function useLogSession({
     const ci = logCardioInput;
     const isKm = quest.unit === 'km';
     const dur = isKm ? Number(logDurationMin) || 25 : Number(logValue) || 20;
-    let dist = isKm ? Number(logValue) || 0 : (dur / 60) * 5.2;
+    let dist = isKm ? Number(logValue) || 0 : Number(logDistanceKm) || Math.round(dur / 60 * 520) / 100;
     if (ci.inputMode === 'speed') dist = Math.round(Math.max(0, Number(ci.speedKmh) || 0) * dur / 60 * 100) / 100;
     const elev = !cardioHasElevation(quest.cardioMode) ? 0 : ci.slopeMode === 'percent' ? Math.round(Math.max(0, Number(ci.slopePct) || 0) / 100 * dist * 1000) : Math.max(0, Number(logElevationM) || 0);
     return { distanceKm: dist, durationMin: dur, elevationM: elev };
@@ -113,6 +114,7 @@ export function useLogSession({
     logSetOverrides,
     logDurationMin,
     logElevationM,
+    logDistanceKm,
     logCardioInput,
     logRpe,
     gameState.userWeightKg
@@ -137,6 +139,7 @@ export function useLogSession({
       setLogValue(Number(quest.currentValue) || Number(quest.startValue) || 5);
       setLogDurationMin(Number(quest.durationMin) || 28);
       setLogElevationM(Number(quest.elevationM) || 30);
+      setLogDistanceKm('');
     } else {
       const targetSets = Math.max(1, Number(quest.goalSets) || 3);
       const targetReps = Math.max(1, Number(quest.goalReps) || Number(quest.goalValue) || 6);
@@ -270,7 +273,7 @@ export function useLogSession({
           date: logDate,
           value: val,
           durationMin: dur,
-          ...(cardioHasElevation(q.cardioMode) ? { elevationM: elev } : {}),
+          ...(cardioHasElevation(q.cardioMode) ? { elevationM: elev, ...(q.unit === 'min' ? { distanceKm: fig.distanceKm, ...(logCardioInput.inputMode !== 'speed' && !Number(logDistanceKm) ? { estimated: true } : {}) } : {}) } : {}),
           rpe: logRpe,
           calories,
           goalBeaten: isBoss,
@@ -355,5 +358,5 @@ export function useLogSession({
     }
   };
 
-  return { logPerf, setLogPerf, logRpe, logRpeSet, chooseLogRpe, logModalQuest, setLogModalQuest, logDate, setLogDate, logValue, setLogValue, logUseAssistance, setLogUseAssistance, logAssistanceKg, setLogAssistanceKg, logEntryMode, setLogEntryMode, logUniformSets, logUniformReps, logSetDetails, logDurationMin, setLogDurationMin, logElevationM, setLogElevationM, logCardioInput, setLogCardioInput, cardioFigures, logNote, setLogNote, liveModalCalories, openLogModal, handleUpdateSingleSetRep, handleAddSetSlot, handleRemoveSetSlot, handleApplyUniformToSets, handleSaveSession, applyCoachTarget, logPerSetLoad, logSetOverrides, togglePerSetLoad, handleSetOverride };
+  return { logDistanceKm, setLogDistanceKm, logPerf, setLogPerf, logRpe, logRpeSet, chooseLogRpe, logModalQuest, setLogModalQuest, logDate, setLogDate, logValue, setLogValue, logUseAssistance, setLogUseAssistance, logAssistanceKg, setLogAssistanceKg, logEntryMode, setLogEntryMode, logUniformSets, logUniformReps, logSetDetails, logDurationMin, setLogDurationMin, logElevationM, setLogElevationM, logCardioInput, setLogCardioInput, cardioFigures, logNote, setLogNote, liveModalCalories, openLogModal, handleUpdateSingleSetRep, handleAddSetSlot, handleRemoveSetSlot, handleApplyUniformToSets, handleSaveSession, applyCoachTarget, logPerSetLoad, logSetOverrides, togglePerSetLoad, handleSetOverride };
 }

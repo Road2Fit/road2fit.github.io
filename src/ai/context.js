@@ -56,7 +56,7 @@ function entryText(q, e) {
   const timed = isTimedQuest(q);
   const reps = coachSetsOf(e, Number(q.goalSets) || 3, Number(q.goalReps) || 8);
   const unit = timed ? ' s' : '';
-  if (q.type === 'cardio') return `${e.date} : ${n1(e.distanceKm || (q.unit === 'km' ? e.value : 0)) ? `${n1(e.distanceKm || e.value)} km, ` : ''}${n1(e.durationMin || (q.unit === 'min' ? e.value : 0))} min`;
+  if (q.type === 'cardio') return `${e.date} : ${n1(e.distanceKm || (q.unit === 'km' ? e.value : 0)) ? `${n1(e.distanceKm || e.value)} km, ` : ''}${n1(e.durationMin || (q.unit === 'min' ? e.value : 0))} min${Number(e.elevationM) > 0 && Number(e.distanceKm) > 0 ? `, pente ${n1(e.elevationM / (e.distanceKm * 10))} %` : ''}`;
   const load = q.unit === 'kg' ? (Array.isArray(e.setLoads) ? `${e.setLoads.join('/')} kg ` : `${n1(e.value)} kg `) : Number(e.assistanceKg) ? `${assistText(e.assistanceKg)} ` : '';
   return `${e.date} : ${load}${reps.join('-')}${unit}${e.rpe ? ` (ressenti ${e.rpe}/10)` : ''}`;
 }

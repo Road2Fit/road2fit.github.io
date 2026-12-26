@@ -1,6 +1,7 @@
 // Dictée lue par le coach intelligent : sa réponse (séries par exercice) est convertie dans le même format que l'analyse locale
 // (voice/parser.js), pour réutiliser l'aperçu et l'enregistrement de VoiceWorkoutAssistant.
-import { calculateCardioCalories, calculateStrengthCalories } from '../lib/calories';
+import { calculateStrengthCalories } from '../lib/calories';
+import { completeCardio } from '../lib/cardioComplete';
 import { assistText } from '../lib/assist';
 import { EXERCISE_CATALOG } from '../data/catalog';
 import { isTimedCatalog, isTimedQuest } from '../lib/quests';
@@ -27,14 +28,11 @@ export function aiDictationItems(data, state) {
 
     if (cardio) {
       const unit = (ref && ref.unit) || (n(it.distanceKm) > 0 ? 'km' : 'min');
-      const dist = r1(Math.max(0, n(it.distanceKm)));
-      const dur = Math.round(Math.max(0, n(it.durationMin)) || (dist ? dist * 6 : 30));
-      if (unit === 'km' && !dist && !n(it.durationMin)) return;
+      if (unit === 'km' && !n(it.distanceKm) && !n(it.durationMin)) return;
+      const { summary, calories, ...figures } = completeCardio({ mode: (ref && ref.cardioMode) || 'run', unit, rpe, userWeightKg, said: it });
       out.push({
         ...base, category: (ref && ref.category) || 'Course & Cardio', type: 'cardio', unit,
-        distanceKm: dist, durationMin: dur,
-        calories: calculateCardioCalories({ cardioMode: (ref && ref.cardioMode) || 'run', distanceKm: dist, durationMin: dur, elevationM: 0, rpe: rpe || 7, userWeightKg }),
-        summary: unit === 'min' || !dist ? `${dur} min` : `${dist} km en ${dur} min`,
+        ...figures, calories, summary,
       });
       return;
     }

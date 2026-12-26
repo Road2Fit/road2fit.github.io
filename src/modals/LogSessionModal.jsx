@@ -11,7 +11,7 @@ import { fmtCm, perfOf, perfTarget } from '../data/perfMeasure';
 export function LogSessionModal({
   applyCoachTarget, handleAddSetSlot, handleApplyUniformToSets, handleRemoveSetSlot, handleSaveSession, handleSetOverride, logPerSetLoad, logSetOverrides, togglePerSetLoad,
   handleUpdateSingleSetRep, liveModalCalories, logAssistanceKg, logDate, logDurationMin,
-  logElevationM, logEntryMode, logModalQuest, logNote, logSetDetails, logUniformReps,
+  logDistanceKm, setLogDistanceKm, logElevationM, logEntryMode, logModalQuest, logNote, logSetDetails, logUniformReps,
   logUniformSets, logUseAssistance, logValue, setLogAssistanceKg, setLogDate, setLogDurationMin,
   setLogElevationM, logCardioInput, setLogCardioInput, cardioFigures, setLogEntryMode, setLogModalQuest, setLogNote, setLogUseAssistance, setLogValue,
   logRpe, logRpeSet, chooseLogRpe, logPerf = '', setLogPerf = () => {},
@@ -447,6 +447,13 @@ export function LogSessionModal({
                       onChange={e => setLogDurationMin(e.target.value)}
                       className="w-full bg-slate-900 border border-slate-700 rounded-xl py-2 text-center font-black text-white"
                     />
+                  </div>
+                )}
+                {logModalQuest.unit === 'min' && cardioHasElevation(logModalQuest.cardioMode) && logCardioInput.inputMode !== 'speed' && (
+                  <div>
+                    <label className="block text-xs font-bold text-slate-400 mb-1">Distance (km)</label>
+                    <input type="number" step="any" min="0" value={logDistanceKm} placeholder={`≈ ${cardioFigures(logModalQuest).distanceKm}`} onChange={e => setLogDistanceKm(e.target.value)} data-testid="log-distance"
+                      className="w-full bg-slate-900 border border-slate-700 rounded-xl py-2 text-center font-black text-white" />
                   </div>
                 )}
                 {cardioHasElevation(logModalQuest.cardioMode) && logCardioInput.slopeMode !== 'percent' && (

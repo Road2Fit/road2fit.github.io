@@ -12,6 +12,8 @@ import { ACTIVITY_MET } from '../data/activities';
 // ---------------------------------------------------------------------------------------------------------------------
 
 const RUN_WALK_MODES = ['run', 'interval', 'walk', 'incline_walk', 'hike', 'trail', 'nordic'];
+/** Allure habituelle (km/h) quand la distance n'est pas connue : repère de l'appli, pour ne jamais compter une marche ou une course « sur place ». */
+export const TYPICAL_SPEED = { run: 8.5, interval: 9, walk: 5.2, incline_walk: 5.2, hike: 4, trail: 7, nordic: 6 };
 /** Activités extérieures avec une vraie montée : le dénivelé compte (vélo, roller, ski de fond, raquettes, trottinette). */
 export const OUTDOOR_CLIMB_MODES = ['fp_road_bike', 'fp_mtb', 'fp_city_bike', 'fp_ebike', 'fp_roller', 'fp_ski_xc', 'fp_snowshoe', 'fp_scooter'];
 /** Modes pour lesquels le dénivelé a un sens : course et marche (extérieur ou tapis), randonnée, trail, vélo et glisse en extérieur. */
@@ -88,7 +90,7 @@ export function calculateCardioCalories({
   cardioMode = 'run', distanceKm = 5, durationMin = 30, elevationM = 0, rpe = 7, userWeightKg = 82,
 }) {
   const durMin = Math.max(1, Number(durationMin) || 20);
-  const distKm = Math.max(0.1, Number(distanceKm) || 0);
+  const distKm = Math.max(0.1, Number(distanceKm) || (TYPICAL_SPEED[cardioMode] || 0) * durMin / 60);
   const elevM = cardioHasElevation(cardioMode) ? Math.max(0, Number(elevationM) || 0) : 0;
   const w = Math.max(30, Number(userWeightKg) || 82);
   const hours = durMin / 60;

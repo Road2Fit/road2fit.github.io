@@ -22,7 +22,7 @@ export function newQuestFromItem(item, prev, history, id) {
     goalMode: 'sets_reps',
     cardioMode: item.type === 'cardio' ? (item.catalogRef?.cardioMode || 'run') : undefined,
     durationMin: item.type === 'cardio' ? item.durationMin : undefined,
-    elevationM: item.type === 'cardio' ? 0 : undefined,
+    elevationM: item.type === 'cardio' ? item.elevationM || 0 : undefined,
     level: 1,
     icon: item.icon,
     ...(item.catalogRef && item.catalogRef.muscle ? { muscle: item.catalogRef.muscle, ...(item.catalogRef.muscle2 ? { muscle2: item.catalogRef.muscle2 } : {}) } : {}),
@@ -61,7 +61,8 @@ export function recordSpokenSession(prev, items, entryDate, { source = 'Dictée'
     const id = item.entryId || `h_voice_${Date.now()}_${Math.random()}`;
     const entry = item.type === 'cardio'
       ? {
-        id, date: entryDate, value: item.unit === 'min' ? item.durationMin : item.distanceKm, durationMin: item.durationMin, elevationM: 0,
+        id, date: entryDate, value: item.unit === 'min' ? item.durationMin : item.distanceKm, durationMin: item.durationMin, elevationM: item.elevationM || 0,
+        ...(Number(item.distanceKm) > 0 ? { distanceKm: item.distanceKm } : {}), ...(item.estimated ? { estimated: true } : {}),
         rpe: item.rpe || 7, rpeSet: !!item.rpe, calories: item.calories, goalBeaten: false,
         note: `${source} : ${item.summary}${item.aiNote ? ` • ${item.aiNote}` : ''}`,
       }

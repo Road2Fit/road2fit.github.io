@@ -343,11 +343,13 @@ export function kindFromMode(mode) {
 export function customCardioSession(x) {
   const km = Number(x.distanceKm) || 0;
   const min = Math.max(1, Math.round(Number(x.minutes) || 30));
+  const slopePct = Number(x.slopePct) || 0;
+  const slope = slopePct ? `, pente ${String(slopePct).replace('.', ',')} %` : '';
   const fmt = v => String(Math.round(v * 10) / 10).replace('.', ',');
   return {
     iso: x.iso, type: 'custom', kind: kindFromMode(x.cardioMode), catalogId: x.catalogId, icon: x.icon || '🏃',
-    title: x.name || 'Cardio', minutes: min, distanceKm: km, distanceText: km ? `${fmt(km)} km` : '', custom: true, customId: x.id,
-    steps: [{ label: x.name || 'Cardio', min, zone: 'easy', km, target: { text: km ? `${fmt(km)} km en ${min} min` : `${min} min`, cue: 'comme tu l’as prévu' } }],
+    title: x.name || 'Cardio', minutes: min, distanceKm: km, distanceText: km ? `${fmt(km)} km` : '', custom: true, customId: x.id, slopePct,
+    steps: [{ label: x.name || 'Cardio', min, zone: 'easy', km, target: { text: (km ? `${fmt(km)} km en ${min} min` : `${min} min`) + slope, cue: 'comme tu l’as prévu' } }],
     why: 'Ta séance, dictée par toi : le coach la reprend telle quelle.', zones: [],
   };
 }
@@ -417,11 +419,12 @@ export function applyCardioSession(state, session, { durationMin, distanceKm, rp
     dist = Math.round(session.steps.reduce((s, x) => s + speedOf(x) * x.min / 60, 0) * (dur / planned) * 100) / 100;
     estimated = true;
   }
-  const calories = calc({ cardioMode: cat.cardioMode, distanceKm: dist, durationMin: dur, elevationM: 0, rpe, userWeightKg: state.userWeightKg });
+  const elevationM = Math.round((Number(session.slopePct) || 0) * dist * 10);
+  const calories = calc({ cardioMode: cat.cardioMode, distanceKm: dist, durationMin: dur, elevationM, rpe, userWeightKg: state.userWeightKg });
   const value = cat.unit === 'min' ? dur : dist;
   const entry = {
     id: `h_cardio_${Date.now()}`,
-    date, value, durationMin: dur, ...(cat.unit === 'km' ? { distanceKm: dist } : {}), ...(estimated ? { estimated: true } : {}), rpe, calories, goalBeaten: false,
+    date, value, durationMin: dur, ...(cat.unit === 'km' || elevationM ? { distanceKm: dist } : {}), ...(elevationM ? { elevationM } : {}), ...(estimated ? { estimated: true } : {}), rpe, calories, goalBeaten: false,
     cardioPlan: { type: session.type, stage: session.stage || 0, kind: session.kind },
     note: `${session.title} (coach)${cat.unit === 'km' ? ` : ${dist} km${estimated ? ' estimés' : ''} en ${dur} min` : ` : ${dur} min`}`,
   };

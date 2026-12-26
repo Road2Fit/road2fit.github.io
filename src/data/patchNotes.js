@@ -2,6 +2,16 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.69.1',
+    date: '2026-12-26',
+    title: 'Marche inclinée : les bonnes calories',
+    items: [
+      'Dictée et coach IA : la pente, la vitesse et la distance que tu dis comptent enfin dans les calories. 4 km à 10 % en 60 minutes à 82 kg : environ 460 kcal au lieu de 165.',
+      'Deux informations suffisent (distance et durée, ou vitesse et durée) : l’appli calcule la troisième. Ce qu’elle a compté est écrit sous l’exercice avant de valider.',
+      'Une sortie déjà enregistrée à corriger ? Journal → touche le jour → Corriger : tu peux ajouter la distance et la pente en %.',
+    ],
+  },
+  {
     version: '4.69',
     date: '2026-12-23',
     title: '470 nouveaux mouvements',
