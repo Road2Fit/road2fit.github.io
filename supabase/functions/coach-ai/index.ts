@@ -335,9 +335,10 @@ const urlKey = (u: string) => String(u || "").trim().replace(/^https?:\/\/(www\.
 const SEARCH_MS = 90_000;
 const FORMAT_MS = 45_000;
 /** 4.74 : cherche les meilleurs exercices pour un geste. Seuls l'activité, le geste et les précisions partent dans la recherche. */
-async function researchGesture(client: any, body: any): Promise<{ text: string; pages: Map<string, string> }> {
+async function researchGesture(client: any, body: any): Promise<{ text: string; pages: Map<string, string>; used: unknown[] }> {
   const pages = new Map<string, string>();
   const until = Date.now() + SEARCH_MS;
+  const used: unknown[] = []; // consommation, rendue seulement en mode test
   const messages: any[] = [{ role: "user", content: `Activité : « ${clip(body.activity, 80)} ». Geste ou qualité à améliorer : « ${clip(body.gesture, 160)} ». ${clip(body.details, 300)}
 Cherche sur le web les exercices de musculation qui améliorent le plus ce geste chez un adulte qui s'entraîne en salle ou chez lui. Cherche en anglais, d'abord des essais et des revues (PubMed, PMC), puis l'analyse du geste (muscles, phases), puis des préparateurs physiques reconnus.
 Réponds en français, en 45 lignes au plus : 1) les muscles et les phases du geste ; 2) 8 à 10 exercices, les plus utiles d'abord, avec le matériel, le mouvement exact et pourquoi ; 3) ce que les études ont vraiment mesuré (population, durée, résultat), avec l'adresse complète de chaque page citée ; 4) les limites et les précautions. Uniquement des faits trouvés ; si aucune étude ne porte sur ce geste, écris-le.` }];
@@ -353,12 +354,13 @@ Réponds en français, en 45 lignes au plus : 1) les muscles et les phases du ge
       messages,
     } as any, { timeout: left, maxRetries: 0 }).catch((e: any) => { if (text) return null; throw e; });
     if (!r) break;
+    used.push(r.usage);
     pagesIn(r.content, pages);
     text += (r.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("");
     if (r.stop_reason === "pause_turn") { messages.push({ role: "assistant", content: r.content }); continue; }
     break;
   }
-  return { text: text.trim().slice(0, 14_000), pages };
+  return { text: text.trim().slice(0, 14_000), pages, used };
 }
 
 // ---------- Catalogue commun (exercices créés par le coach) ----------
@@ -560,10 +562,12 @@ Deno.serve(async (req) => {
       if (research) messages[0].content += `\n\nRecherche web sur cet exercice (sources consultées à l'instant) :\n${research}`;
     }
     let pages = new Map<string, string>();
+    let used: unknown[] = [];
     if (task === "research") {
       const found = await researchGesture(client, body);
       if (!found.text) return json(502, { error: "research_empty" });
       pages = found.pages;
+      used = found.used;
       messages[0].content += `\n\nCompte rendu de la recherche web :\n"""\n${found.text}\n"""\n\nPages trouvées :\n${[...pages.values()].slice(0, 40).join("\n")}`;
     }
     const res: any = await (model === SMART ? client.beta.messages : client.messages).create({
@@ -585,7 +589,7 @@ Deno.serve(async (req) => {
     try { data = JSON.parse(text); } catch { return json(502, { error: "bad_output" }); }
     if (task === "research") data = await finishResearch(data, pages, uid);
     if (task === "exercise" && !isEval) data = await saveSharedExercise(data, supaUrl, uid);
-    if (isEval) data = { ...data, usage: { input: res.usage?.input_tokens || 0, output: res.usage?.output_tokens || 0, cacheRead: res.usage?.cache_read_input_tokens || 0, cacheWrite: res.usage?.cache_creation_input_tokens || 0 } };
+    if (isEval) data = { ...data, ...(used.length ? { searchUsage: used, pageCount: pages.size } : {}), usage: { input: res.usage?.input_tokens || 0, output: res.usage?.output_tokens || 0, cacheRead: res.usage?.cache_read_input_tokens || 0, cacheWrite: res.usage?.cache_creation_input_tokens || 0 } };
     // analyse de série : la consommation est renvoyée pour être affichée (comparaison algorithme / coach IA)
     if (task === "form") data.usage = { input: res.usage?.input_tokens || 0, output: res.usage?.output_tokens || 0 };
     return json(200, { ok: true, data, model: res.model });
