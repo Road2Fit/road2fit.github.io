@@ -19,7 +19,9 @@ export const muscleGoalArenas = coach => [...new Set(allGoals(coach).filter(g =>
 /** Objectif de poids (le principal s'il en est un). */
 export const weightGoal = coach => allGoals(coach).find(g => g.kind === 'weight' && Number(g.target) > 0) || null;
 /** Même cible (même type et même exercice ou groupe) : un objectif en plus la remplace au lieu de s'ajouter. */
-export const sameGoal = (a, b) => !!(a && b && a.kind === b.kind && (a.questId || '') === (b.questId || '') && (a.arena || '') === (b.arena || ''));
+export const sameGoal = (a, b) => !!(a && b && a.kind === b.kind && (a.questId || '') === (b.questId || '') && (a.arena || '') === (b.arena || '') && gestureKey(a) === gestureKey(b));
+/** 4.74 : objectif sur un geste précis trouvé par le coach ({ kind: 'sport', sport, gesture: { label, ids, sources } }). */
+const gestureKey = g => String((g.gesture && g.gesture.label) || '').toLowerCase();
 /** 4.65 : objectif « progresser dans mon sport » ({ kind: 'sport', sport, questIds }) : exercices du sport ajoutés à la liste. */
 export const sportGoal = coach => allGoals(coach).find(g => g.kind === 'sport') || null;
 /** Exercices du programme d'un objectif (sport, souplesse, santé : goalSetup.js) : le coach en met jusqu'à 2 par séance, où ils ont leur place. */

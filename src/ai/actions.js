@@ -9,7 +9,7 @@ import { nextSessionOf } from '../coach/sessionDiff';
 import { EXERCISE_CATALOG } from '../data/catalog';
 import { SPORTS, sportInfo } from '../data/sports';
 import { GOAL_GUIDES } from '../data/methodSources';
-import { setupGoal } from '../coach/goalSetup';
+import { setupGoal, startGesture } from '../coach/goalSetup';
 import { makeQuestFromCatalog } from '../lib/questFactory';
 import { METHODS, methodFits } from '../coach/methods';
 import { MAX_REPEATS, REPEAT_STYLES } from '../coach/sessions';
@@ -160,6 +160,12 @@ export function normalizeAction(a, state, today) {
       // exercice absent du catalogue : créé (et partagé) au moment d'« Appliquer » (CoachChat → ai/exercise.js)
       const name = String(x.name || '').replace(/\s+/g, ' ').trim().slice(0, 60);
       if (name.length >= 2) args = { name, details: String(x.details || '').replace(/\s+/g, ' ').trim().slice(0, 200) };
+      break;
+    }
+    case 'research': {
+      // 4.74 : recherche web des meilleurs exercices pour un geste : lancée tout de suite par la discussion (CoachChat → ai/research.js)
+      const t = (v, n) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, n);
+      if (t(x.gesture, 160).length >= 2) args = { activity: t(x.activity, 80), gesture: t(x.gesture, 160), details: t(x.details, 300), sport: SPORTS.some(o => o.id === x.sport) ? x.sport : 'autre' };
       break;
     }
     case 'skip': {
@@ -318,6 +324,7 @@ function defaultLabel(type, args, state) {
   if (type === 'sport_dates') return [args.remove.length ? `Pas de sport le ${args.remove.join(', ')}` : '', args.add.length ? `Sport en plus le ${args.add.join(', ')}` : ''].filter(Boolean).join(' ; ');
   if (type === 'duo') return `Inviter ${args.friend} à une séance à deux le ${args.date}`;
   if (type === 'add_exercise') return `Ajouter ${(EXERCISE_CATALOG.find(c => c.id === args.catalogId) || {}).name}`;
+  if (type === 'research') return `Chercher les meilleurs exercices : ${args.gesture}`;
   if (type === 'remember') return `Retenir : ${args.text}`;
   if (type === 'adjust') return `Changer l’objectif de ${(strengthQuest(state, args.questId) || {}).name}${args.reps ? ` : ${args.reps.join(', ')}` : args.sets ? ` : ${args.sets} séries` : ''}`;
   if (type === 'main_goal') return args.clear ? (args.extra ? 'Retirer un objectif en plus' : 'Retirer l’objectif principal') : `${args.extra ? 'Objectif en plus' : 'Objectif principal'} : ${args.text}`;
@@ -508,6 +515,8 @@ export function applyAction(state, a, today) {
       return { ...state, quests: state.quests.map(q => (q.id === x.questId ? { ...q, coachMethod: x.method === 'auto' ? undefined : x.method } : q)) };
     case 'method_style':
       return withCoach({ methodStyle: x.style });
+    case 'gesture_program':
+      return startGesture(state, x.program, today);
     case 'main_goal': {
       const extras = extraGoals(coach);
       if (x.clear && x.extra) return withCoach({ goals: extras.filter(g => !((!x.kind || g.kind === x.kind) && (!x.questId || g.questId === x.questId) && (!x.arena || g.arena === x.arena))) });
@@ -533,6 +542,7 @@ export function applyAction(state, a, today) {
 
 // Réglages du coach touchés par chaque type d'action (pour pouvoir annuler)
 const COACH_KEYS = {
+  gesture_program: ['mainGoal', 'goals'],
   schedule: ['sessionsPerWeek', 'sessionMinutes', 'gymSlots', 'splitMode'], sport: ['sport', 'volleyDays'], matches: ['matchDates'], sport_dates: ['volleySkips', 'volleyExtra'], settings: ['place', 'equipment', 'pains', 'homeDays', 'deloadWeeks', 'cycleWeeks', 'cycleStart', 'cycleProfiles', 'gymSlots', 'experience', 'maxTest1rm', 'evenReps'], goal: ['workProfile'],
   body: ['profile'], feeling: ['readiness'], session: ['plan', 'exStyles'], skip: ['gymSkips'], extra_session: ['gymExtra', 'gymSkips'], day_theme: ['dayTypes', 'gymExtra', 'gymSkips'], day_style: ['dayStyles', 'exStyles', 'plan', 'gymExtra', 'gymSkips'], plyo: ['plyo'], method_style: ['methodStyle'], main_goal: ['mainGoal', 'goals', 'sport', 'plyo'], cardio: ['cardio'], remember: ['memory'], forget: ['memory'],
 };

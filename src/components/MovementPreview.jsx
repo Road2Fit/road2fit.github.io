@@ -1,3 +1,5 @@
+import { needsAnimation } from '../data/sharedExercises';
+import { EXERCISE_CATALOG } from '../data/catalog';
 import { ProMuscleList } from './ProMuscleList';
 import { useEffect, useRef, useState } from 'react';
 import { Figure } from '../anim/Figure';
@@ -59,6 +61,8 @@ export function MovementPreview({ initial = null }) {
   }, []);
 
   const mv = id ? movementFor(id) : null;
+  const askedEntry = target && target.catalogId ? EXERCISE_CATALOG.find(c => c.id === target.catalogId) : null;
+  const asked = needsAnimation(askedEntry) && (!id || id === askedEntry.like) ? askedEntry : null;
 
   useEffect(() => {
     if (!target || !playing || !mv) return undefined;
@@ -121,6 +125,8 @@ export function MovementPreview({ initial = null }) {
           <button type="button" onClick={close} aria-label="Fermer" className="shrink-0 w-9 h-9 rounded-lg bg-slate-800 text-slate-300 font-black">✕</button>
         </div>
 
+        {/* 4.74 : exercice créé par le coach : son animation est demandée, on montre un mouvement proche */}
+        {asked && <p className="text-xs font-bold text-sky-200 bg-sky-950/40 border border-sky-500/40 rounded-lg p-2" data-testid="anim-asked">Animation demandée pour « {asked.name} ».{mv ? ` En attendant, voici un mouvement proche : ${mv.name}.` : ''}{asked.how ? ` ${asked.how}` : ''}</p>}
         {mv ? (
           <>
             <div className={`grid gap-2 ${views.length > 1 ? 'sm:grid-cols-2' : ''}`} data-testid="movement-views">

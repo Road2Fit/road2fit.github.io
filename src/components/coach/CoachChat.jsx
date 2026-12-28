@@ -3,6 +3,8 @@ import { Art } from '../Art';
 import { aiStatus, callAi } from '../../ai/client';
 import { applyActions, applyUndo, normalizeActions, undoSnapshot } from '../../ai/actions';
 import { createExerciseWithAi } from '../../ai/exercise';
+import { researchGesture, saveProgram } from '../../ai/research';
+import { gestureGoal, goalPushedOut } from '../../coach/goalSetup';
 import { catalogText, coachContext, libraryText, upcomingSessions } from '../../ai/context';
 import { formatDayFr } from '../../lib/dates';
 import { useSpeech } from '../../ai/useSpeech';
@@ -21,7 +23,7 @@ const writeLog = a => { try { localStorage.setItem(LOG_KEY, JSON.stringify(a.sli
 // réglages touchés par un changement (pour savoir si un changement plus récent l'a remplacé)
 const undoKeys = u => (u ? [...Object.keys(u.coach || {}).map(k => `c:${k}`), ...Object.keys(u.top || {}).map(k => `t:${k}`), ...Object.keys(u.overrides || {}).map(k => `o:${k}`), ...Object.keys(u.methods || {}).map(k => `m:${k}`)] : []);
 // actions qui changent la prochaine séance (aperçu avant / après)
-const SESSION_TYPES = new Set(['adjust', 'session', 'day_style', 'day_theme', 'method', 'exercise', 'skip', 'extra_session', 'schedule', 'settings', 'main_goal', 'plyo', 'method_style', 'goal', 'feeling', 'add_exercise']);
+const SESSION_TYPES = new Set(['adjust', 'session', 'day_style', 'day_theme', 'method', 'exercise', 'skip', 'extra_session', 'schedule', 'settings', 'main_goal', 'plyo', 'method_style', 'goal', 'feeling', 'add_exercise', 'gesture_program']);
 
 /** Aperçu : ce que les propositions changeraient dans la prochaine séance (texte par ligne). null si rien à montrer. */
 function previewOf(state, actions, today) {
@@ -34,6 +36,7 @@ function previewOf(state, actions, today) {
 }
 
 const CHIPS = [
+  ['Travailler un geste', 'Trouve-moi les meilleurs exercices pour améliorer un geste de mon sport : '],
   ['Règle l’appli pour moi', 'Pose-moi les questions utiles (jours, durée, objectif, sport, matériel, blessures) pour régler l’application à ma place, une question à la fois.'],
   ['Je suis fatigué aujourd’hui', 'Je suis fatigué aujourd’hui, adapte ma séance.'],
   ['Mon plan à long terme', 'Regarde ma progression des dernières semaines et propose-moi un plan pour les 8 prochaines semaines pour atteindre mes objectifs (semaines allégées, profils, exercices qui stagnent).'],
@@ -54,6 +57,7 @@ function CoachChatBody({ gameState, setGameState, overview, duo = null, ask = ''
   const [msgs, setMsgs] = useState(readChat);
   const [text, setText] = useState(ask || ''); // 4.61 : question déjà écrite (« Demander un plan au coach »)
   const [loading, setLoading] = useState(false);
+  const [searching, setSearching] = useState(''); // 4.74 : recherche web en cours (le geste)
   const [showMem, setShowMem] = useState(false);
   const [log, setLog] = useState(readLog);
   const [showLog, setShowLog] = useState(false);
@@ -107,12 +111,23 @@ function CoachChatBody({ gameState, setGameState, overview, duo = null, ask = ''
     setLoading(true);
     try {
       const data = await callAi('coach', { messages: historyForAi(next), context: coachContext(gameState, today, { overview }) + libraryText(next.filter(m => !m.error).slice(-4).map(m => m.content).join(' ')), catalog: catalogText() });
-      const actions = normalizeActions(data && data.actions, gameState, today);
+      const all = normalizeActions(data && data.actions, gameState, today);
+      const actions = all.filter(a => a.type !== 'research');
+      const search = all.find(a => a.type === 'research');
       setMsgs(m => [...m, { role: 'assistant', content: String((data && data.reply) || '').trim() || 'D’accord.', actions, status: actions.length ? 'pending' : undefined }]);
+      // 4.74 : le coach cherche tout de suite sur internet, puis propose le programme (rien ne change sans « Appliquer »)
+      if (search) {
+        setSearching(search.args.gesture);
+        const { program, reply } = await researchGesture(gameState, search.args);
+        const out = program ? goalPushedOut(gameState, gestureGoal(program, today)) : null;
+        const label = program ? `Ajouter ces ${program.items.length} exercices et leur donner la priorité dans tes séances (objectif « ${program.title} »)${out ? `. Remplace ton objectif en plus « ${out.text} »` : ''}` : '';
+        setMsgs(m => [...m, { role: 'assistant', content: reply, sources: program ? program.sources : [], ...(program ? { actions: [{ type: 'gesture_program', label, args: { program } }], status: 'pending' } : {}) }]);
+      }
     } catch (e) {
       setMsgs(m => [...m, { role: 'assistant', content: e.message || 'Le coach intelligent ne répond pas, réessaie.', error: true }]);
     } finally {
       setLoading(false);
+      setSearching('');
     }
   };
   const decide = async (i, ok) => {
@@ -131,6 +146,18 @@ function CoachChatBody({ gameState, setGameState, overview, duo = null, ask = ''
           notes.push(r.created ? `« ${r.entry.name} » ajouté au catalogue de tous les utilisateurs.` : `« ${r.entry.name} » existait déjà dans le catalogue.`);
           if (!(gameState.quests || []).some(q => q.catalogId === r.entry.id)) out.push({ type: 'add_exercise', label: `Ajouter « ${r.entry.name} »`, args: { catalogId: r.entry.id } });
         } catch (e) { notes.push(`« ${a.args.name} » : ${e.message || 'pas pu être créé.'}`); }
+      }
+      actions = out;
+    }
+    // 4.74 : programme trouvé par la recherche : les exercices nouveaux rejoignent le catalogue maintenant, leur animation est demandée
+    if (ok && actions.some(a => a.type === 'gesture_program')) {
+      setMsgs(list => list.map((x, j) => (j === i ? { ...x, status: 'working' } : x)));
+      const out = [];
+      for (const a of actions) {
+        if (a.type !== 'gesture_program') { out.push(a); continue; }
+        const r = await saveProgram(a.args.program);
+        notes.push(...r.notes);
+        out.push({ ...a, args: { program: r.program } });
       }
       actions = out;
     }
@@ -193,6 +220,15 @@ function CoachChatBody({ gameState, setGameState, overview, duo = null, ask = ''
               <div key={i} className={m.role === 'user' ? 'flex justify-end' : 'flex justify-start'}>
                 <div className={`max-w-[88%] rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap ${m.role === 'user' ? 'bg-pink-600 text-white' : m.error ? 'bg-slate-900 border border-amber-500/40 text-amber-200' : 'bg-slate-900 border border-slate-700 text-slate-100'}`} data-testid={m.role === 'assistant' ? 'coach-chat-reply' : undefined}>
                   {cleanText(m.content)}
+                  {(m.sources || []).length > 0 && (
+                    <details className="mt-2 text-xs" data-testid="coach-chat-sources">
+                      <summary className="font-bold text-sky-300 cursor-pointer">Pages consultées ({m.sources.length})</summary>
+                      <ul className="mt-1 space-y-1.5">
+                        {m.sources.map((s, j) => <li key={j}><a href={s.url} target="_blank" rel="noreferrer" className="text-sky-300 underline">{s.title}</a> : {s.finding}</li>)}
+                      </ul>
+                      <p className="mt-1 text-slate-500">Résumées par le coach IA : ouvre la page pour vérifier.</p>
+                    </details>
+                  )}
                   {m.actions && m.actions.length > 0 && (
                     <div className="mt-2 pt-2 border-t border-slate-700 space-y-1.5" data-testid="coach-chat-actions">
                       <p className="text-xs font-black text-slate-300 uppercase tracking-wide">Je te propose :</p>
@@ -216,7 +252,7 @@ function CoachChatBody({ gameState, setGameState, overview, duo = null, ask = ''
                         </div>
                       ) : (
                         <div className="space-y-1.5">
-                          <p className={`text-xs font-bold ${m.status === 'applied' ? 'text-emerald-300' : 'text-slate-500'}`}>{m.status === 'working' ? 'Je crée l’exercice…' : m.status === 'applied' ? 'C’est réglé.' : m.status === 'undone' ? 'Annulé : tout est revenu comme avant.' : 'Rien n’a été changé.'}</p>
+                          <p className={`text-xs font-bold ${m.status === 'applied' ? 'text-emerald-300' : 'text-slate-500'}`}>{m.status === 'working' ? 'Je mets tout en place…' : m.status === 'applied' ? 'C’est réglé.' : m.status === 'undone' ? 'Annulé : tout est revenu comme avant.' : 'Rien n’a été changé.'}</p>
                           {(m.notes || []).map((t, k) => <p key={k} className="text-xs text-sky-200" data-testid="coach-chat-note">{t}</p>)}
                           {m.status === 'applied' && (m.check || []).length > 0 && (
                             <div className="space-y-0.5" data-testid="coach-chat-check">
@@ -238,18 +274,18 @@ function CoachChatBody({ gameState, setGameState, overview, duo = null, ask = ''
               </div>
             );
           })}
-          {loading && <p className="text-xs text-sky-300 font-bold animate-pulse"><Art name="sparkle" size={16} />Ton coach réfléchit…</p>}
+          {loading && <p className="text-xs text-sky-300 font-bold animate-pulse"><Art name="sparkle" size={16} />{searching ? 'Ton coach cherche les meilleurs exercices sur internet (1 à 2 min)…' : 'Ton coach réfléchit…'}</p>}
           <div ref={endRef} />
         </div>
       )}
       {!loading && (
         <div className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-1 px-1">
           {CHIPS.map(([label, prompt]) => (
-            <button key={label} type="button" onClick={() => send(prompt)} className="shrink-0 px-3 py-1.5 rounded-full bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200 whitespace-nowrap">{label}</button>
+            <button key={label} type="button" onClick={() => (prompt.endsWith(': ') ? setText(prompt) : send(prompt))} className="shrink-0 px-3 py-1.5 rounded-full bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200 whitespace-nowrap">{label}</button>
           ))}
         </div>
       )}
-      {loading && !shown.length && <p className="text-xs text-sky-300 font-bold animate-pulse"><Art name="sparkle" size={16} />Ton coach réfléchit…</p>}
+      {loading && !shown.length && <p className="text-xs text-sky-300 font-bold animate-pulse"><Art name="sparkle" size={16} />{searching ? 'Ton coach cherche les meilleurs exercices sur internet (1 à 2 min)…' : 'Ton coach réfléchit…'}</p>}
       <textarea
         value={text}
         onChange={e => setText(e.target.value)}

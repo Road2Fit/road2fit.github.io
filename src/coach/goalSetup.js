@@ -9,7 +9,7 @@ import { sportArmIds, sportPerf } from '../data/sportPerf';
 import { fineGroupOf } from '../data/muscles';
 import { makeQuestFromCatalog } from '../lib/questFactory';
 import { doable } from './equipment';
-import { allGoals, sameGoal } from './goals';
+import { MAX_EXTRA_GOALS, allGoals, extraGoals, sameGoal } from './goals';
 
 const cat = id => EXERCISE_CATALOG.find(c => c.id === id);
 const isPly = id => String(id).startsWith('ply_');
@@ -90,7 +90,7 @@ export function missingArm(state, sport) {
 }
 /** Le coach donne-t-il déjà la priorité au geste de ce sport ? (objectif « progresser dans mon sport » + au moins un exercice suivi) */
 export const armOn = (state, sport) => sportArmIds(sport).length > 0 && !missingArm(state, sport).length
-  && allGoals((state && state.coach) || {}).some(g => g.kind === 'sport' && (g.sport || (state.coach || {}).sport) === sport);
+  && allGoals((state && state.coach) || {}).some(g => g.kind === 'sport' && !g.gesture && (g.sport || (state.coach || {}).sport) === sport);
 
 /**
  * 4.73 (Gabin : « me les proposer en priorité si je veux m'améliorer au volley ») : ajoute les exercices du geste et l'objectif
@@ -100,11 +100,38 @@ export function startArm(state, sport, today) {
   let quests = [...(state.quests || [])];
   missingArm(state, sport).forEach(c => { quests = [...quests, makeQuestFromCatalog(c, { ...state, quests }, today, 'ajouté pour ton objectif').quest]; });
   const coach = { ...(state.coach || {}), sport, armAsked: sport };
-  if (!allGoals(coach).some(g => g.kind === 'sport' && (g.sport || sport) === sport)) {
+  if (!allGoals(coach).some(g => g.kind === 'sport' && !g.gesture && (g.sport || sport) === sport)) {
     const goal = { kind: 'sport', sport, text: `Progresser ${sportInfo(sport).de}`, createdAt: today };
     if (!coach.mainGoal) coach.mainGoal = goal;
-    else if (coach.mainGoal.kind === 'sport') coach.mainGoal = goal; // un autre sport : remplacé
+    else if (coach.mainGoal.kind === 'sport' && !coach.mainGoal.gesture) coach.mainGoal = goal; // un autre sport : remplacé
     else coach.goals = [...(coach.goals || []).filter(g => !sameGoal(g, goal)), goal];
   }
+  return { ...state, quests, coach };
+}
+
+/** Objectif en plus qui serait remplacé par un nouveau (déjà MAX_EXTRA_GOALS) : dit à la personne AVANT d'appliquer. */
+export function goalPushedOut(state, goal) {
+  const c = (state && state.coach) || {};
+  const ex = extraGoals(c).filter(g => !sameGoal(g, goal));
+  return c.mainGoal && !sameGoal(c.mainGoal, goal) && ex.length >= MAX_EXTRA_GOALS ? ex[0] : null;
+}
+export const gestureGoal = (program, today) => ({
+  kind: 'sport', sport: program.sport || 'autre', text: program.title, createdAt: today,
+  gesture: { label: program.title, ids: program.items.filter(i => i.catalogId).map(i => i.catalogId), sources: program.sources || [] },
+});
+
+/**
+ * 4.74 (Gabin : le coach cherche les exercices d'un geste et les intègre à la routine) : ajoute les exercices du programme et
+ * un objectif « geste » ; les séances leur donnent la priorité (sessions.js, armQuests). Sport habituel et sauts inchangés.
+ */
+export function startGesture(state, program, today) {
+  const goal = gestureGoal(program || { items: [] }, today);
+  if (!goal.gesture.ids.length) return state;
+  let quests = [...(state.quests || [])];
+  goal.gesture.ids.filter(id => !quests.some(q => q.catalogId === id)).map(cat).filter(Boolean)
+    .forEach(c => { quests = [...quests, makeQuestFromCatalog(c, { ...state, quests }, today, 'ajouté pour ton objectif').quest]; });
+  const coach = { ...(state.coach || {}) };
+  if (!coach.mainGoal || sameGoal(coach.mainGoal, goal)) coach.mainGoal = goal;
+  else coach.goals = [...extraGoals(coach).filter(g => !sameGoal(g, goal)), goal].slice(-MAX_EXTRA_GOALS);
   return { ...state, quests, coach };
 }

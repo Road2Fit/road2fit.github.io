@@ -25,7 +25,7 @@ export function CoachGoal({ gameState, setGameState }) {
   const extras = extraGoals(coach);
   const [editIdx, setEditIdx] = useState(-1); // objectif en plus en cours de modification (4.60.1), -1 = nouveau
   // formulaire prérempli avec un objectif existant (« Modifier » / « Changer »)
-  const formOf = g => ({ kind: g ? g.kind : 'strength', questId: (g && g.questId) || '', arena: (g && g.arena) || '', target: g && g.target ? String(g.target) : '', load: g && g.load ? fmtKg(g.load) : '', sport: (g && g.sport) || sportInfo(coach.sport).id, deadline: (g && g.deadline) || '' });
+  const formOf = g => ({ kind: g ? g.kind : 'strength', questId: (g && g.questId) || '', arena: (g && g.arena) || '', target: g && g.target ? String(g.target) : '', load: g && g.load ? fmtKg(g.load) : '', sport: (g && g.sport) || sportInfo(coach.sport).id, gesture: (g && g.gesture) || null, gestureSport: g && g.gesture ? g.sport : '', deadline: (g && g.deadline) || '' });
   const [form, setForm] = useState(() => formOf(null));
   const strength = (gameState.quests || []).filter(q => q.type === 'strength' && q.goalMode !== 'free_mode');
   const prog = useMemo(() => (goal ? goalProgress(gameState, goal, today) : null), [gameState.quests, gameState.weightHistory, gameState.coach, today]);
@@ -50,11 +50,13 @@ export function CoachGoal({ gameState, setGameState }) {
     if (kind === 'weight' && !target) return;
     const cur = (gameState.weightHistory || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).pop();
     const g0 = { kind, text, questId: q && EXERCISE_KINDS.includes(kind) ? q.id : undefined, arena: kind === 'muscle' ? form.arena : undefined, target: target || undefined, load: load || undefined, sport: kind === 'sport' ? sp.id : undefined, deadline: form.deadline || undefined, startWeight: kind === 'weight' ? (cur ? Number(cur.weightKg) : Number(gameState.userWeightKg) || undefined) : undefined, createdAt: today };
+    // 4.74 : objectif sur un geste trouvé par le coach : gardé tant qu'on ne change ni le type ni le sport
+    const kept = kind === 'sport' && form.gesture && form.sport === form.gestureSport ? { ...g0, text: form.gesture.label, gesture: form.gesture } : null;
     const idx = editing === 'extra' ? editIdx : -1;
     const mode = editing;
     setGameState(prev => {
       // 4.65 : sport, explosivité, souplesse, santé : le programme se met en place (exercices ajoutés, sauts réglés)
-      const { state: st, goal: g } = setupGoal(prev, g0, today);
+      const { state: st, goal: g } = kept ? { state: prev, goal: kept } : setupGoal(prev, g0, today);
       const c = getCoachSettings(st);
       const ex = extraGoals(c);
       let patch;
@@ -125,7 +127,7 @@ export function CoachGoal({ gameState, setGameState }) {
 
   const guide = GOAL_GUIDES[goal.kind] || GOAL_GUIDES.general;
   const sugg = PROFILE_FOR[methodKind(goal)];
-  const packNames = (goal.questIds || []).map(id => (gameState.quests || []).find(q => q.id === id)).filter(Boolean).map(q => q.name);
+  const packNames = (goal.gesture ? (goal.gesture.ids || []).map(id => (gameState.quests || []).find(q => q.catalogId === id)) : (goal.questIds || []).map(id => (gameState.quests || []).find(q => q.id === id))).filter(Boolean).map(q => q.name);
   return (
     <section className="rounded-2xl border border-emerald-500/40 bg-slate-900 p-4 space-y-3" data-testid="coach-goal">
       <div className="flex items-start justify-between gap-2">
@@ -169,6 +171,7 @@ export function CoachGoal({ gameState, setGameState }) {
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-bold text-white">{x.text}</p>
                 {p && p.label && <p className="text-xs text-slate-400">{p.label}</p>}
+                {x.gesture && <p className="text-xs text-slate-400" data-testid="goal-gesture">{(x.gesture.ids || []).map(id => (gameState.quests || []).find(q => q.catalogId === id)).filter(Boolean).map(q => q.name).join(', ')}</p>}
               </div>
               <button type="button" onClick={() => { setForm(formOf(x)); setEditIdx(i); setEditing('extra'); }} aria-label={`Modifier l’objectif ${x.text}`} data-testid="goal-extra-edit" className="shrink-0 px-2 py-1 rounded-lg bg-slate-800 text-slate-200 text-xs font-bold">Modifier</button>
               <button type="button" onClick={() => setCoach({ goals: extras.filter(y => y !== x) })} aria-label={`Retirer l’objectif ${x.text}`} data-testid="goal-extra-remove" className="shrink-0 text-xs text-slate-500 hover:text-rose-300">✕</button>

@@ -10,7 +10,7 @@ export function normalizeLiveActions(list, state, today, g) {
   (Array.isArray(list) ? list : []).forEach(a => {
     if (out.length >= 10 || !a) return;
     const n = LIVE_TYPES.includes(a.type) ? normalizeLive(a, g, state) : normalizeActions([a], state, today)[0];
-    if (n) out.push(n);
+    if (n && n.type !== 'research') out.push(n); // recherche : seulement dans « Parle à ton coach »
   });
   return out;
 }

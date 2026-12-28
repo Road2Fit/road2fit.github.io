@@ -6,7 +6,7 @@ import { COACH_ARENAS, COACH_TYPES, coachDaysBetween, coachIsCompound, coachReal
 import { coachSuggestExercises } from './suggest';
 import { coachOn, coachableQuests, doableAtHome, isHomeDay, placeOf } from './equipment';
 import { allGoals, focusQuestIds, muscleGoalArenas, packQuestIds } from './goals';
-import { sportArmIds } from '../data/sportPerf';
+import { sportArmIds, sportPerf } from '../data/sportPerf';
 import { sportCovered } from './sportLoad';
 import { composeTemplates, computeExerciseTarget } from './targets';
 
@@ -160,15 +160,18 @@ function applyExMax(state, exercises, iso, exStyles, notes) {
  * d'attaque passent en priorité : 1 lancer (frais, en premier) + 2 exercices, les moins récents d'abord, jamais retirés pour la durée.
  */
 const ARM_PER_SESSION = 2;
-function armQuests(state, coach, iso) {
-  const g = allGoals(coach).find(x => x.kind === 'sport' && sportArmIds(x.sport || coach.sport).length);
-  if (!g) return { throws: [], strength: [] };
-  const ids = sportArmIds(g.sport || coach.sport);
+const ARM_MAX = 3; // plusieurs gestes travaillés en même temps : 3 exercices au plus en tout
+/** Gestes travaillés : celui du sport (volley : l'attaque) et ceux trouvés par le coach (4.74, goal.gesture). */
+function armPrograms(state, coach, iso) {
   const last = q => coachRealEntries(q).map(h => h.date).sort().pop() || '';
   const home = isHomeDay(coach, iso) || placeOf(coach) === 'home';
-  const list = (state.quests || []).filter(q => q.type === 'strength' && ids.includes(q.catalogId) && !q.paused && q.goalMode !== 'free_mode' && (!home || doableAtHome(q, coach)))
-    .sort((a, b) => last(a).localeCompare(last(b)) || ids.indexOf(a.catalogId) - ids.indexOf(b.catalogId));
-  return { throws: list.filter(q => /^ply_/.test(q.catalogId)), strength: list.filter(q => !/^ply_/.test(q.catalogId)) };
+  return allGoals(coach).filter(g => g.kind === 'sport').map(g => {
+    const sport = g.sport || coach.sport;
+    const ids = g.gesture ? g.gesture.ids || [] : sportArmIds(sport);
+    const list = (state.quests || []).filter(q => q.type === 'strength' && ids.includes(q.catalogId) && !q.paused && q.goalMode !== 'free_mode' && (!home || doableAtHome(q, coach)))
+      .sort((a, b) => last(a).localeCompare(last(b)) || ids.indexOf(a.catalogId) - ids.indexOf(b.catalogId));
+    return { label: g.gesture ? g.gesture.label : (sportPerf(sport).arm || {}).label, custom: !!g.gesture, throws: list.filter(q => /^ply_/.test(q.catalogId)), strength: list.filter(q => !/^ply_/.test(q.catalogId)) };
+  }).filter(p => p.throws.length || p.strength.length);
 }
 
 function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
@@ -183,13 +186,16 @@ function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
       && (!allowedArenas || allowedArenas.includes(arenaOf(q))) && (di.legsOk !== false || !isLegArena(arenaOf(q))));
   const focusAdd = focusQ.filter(q => !quests.some(x => x.id === q.id));
   if (focusAdd.length) quests = [...quests, ...focusAdd];
-  // 4.73 : geste du sport (attaque au volley), sauf les jours de jambes
+  // 4.73 : geste du sport (attaque au volley), sauf les jours de jambes ; 4.74 : geste trouvé par le coach, là où ses muscles ont leur place
   const upperDay = !allowedArenas || allowedArenas.some(a => !isLegArena(a) && !isAbsArena(a));
-  const arm = upperDay ? armQuests(state, coach, di.iso) : { throws: [], strength: [] };
-  const armOk = q => coachable.has(q.id) && (!allowedArenas || allowedArenas.includes(arenaOf(q))) && sideOk(opts.side, q);
+  const armHere = q => (!allowedArenas || allowedArenas.includes(arenaOf(q))) && (di.legsOk !== false || !isLegArena(arenaOf(q)));
+  const armOk = q => coachable.has(q.id) && armHere(q) && sideOk(opts.side, q);
+  const programs = armPrograms(state, coach, di.iso).filter(p => p.custom || upperDay);
   // élastique ou poulie : le même geste une seule fois par séance
   const sameMove = q => String(q.catalogId).replace(/_(band|cable)_/, '_');
-  const armIn = arm.strength.filter(armOk).filter((q, i, l) => l.findIndex(x => sameMove(x) === sameMove(q)) === i).slice(0, ARM_PER_SESSION);
+  const armIn = [];
+  programs.forEach((p, k) => p.strength.filter(armOk).filter((q, i, l) => l.findIndex(x => sameMove(x) === sameMove(q)) === i && !armIn.some(x => x.id === q.id))
+    .slice(0, Math.min(k ? 1 : ARM_PER_SESSION, ARM_MAX - armIn.length)).forEach(q => armIn.push(q)));
   const armSet = new Set(armIn.map(q => q.id));
   const armAdd = armIn.filter(q => !quests.some(x => x.id === q.id));
   if (armAdd.length) {
@@ -200,7 +206,8 @@ function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
     });
   }
   // un lancer, pas la veille d'un match (la personne peut toujours l'ajouter)
-  const throwQ = (coach.matchDates || []).some(d => coachDaysBetween(di.iso, d) === 1) ? null : arm.throws[0] || null;
+  const throwQ = (coach.matchDates || []).some(d => coachDaysBetween(di.iso, d) === 1) ? null
+    : programs.flatMap(p => p.throws.filter(q => (p.custom ? armHere(q) : true)))[0] || null;
   // 4.65 : programme d'un objectif (sport, souplesse, santé) : 2 de ses exercices par séance au plus, les moins récents d'abord,
   // là où ils ont leur place ; ils peuvent être retirés pour tenir la durée (pas comme l'exercice d'un objectif chiffré)
   const lastDone = q => (q.history || []).map(h => h.date).sort().pop() || '';
@@ -215,7 +222,7 @@ function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
   }
   quests = restMuscles(state, quests, di.iso, notes);
   const armNames = [...(throwQ ? [throwQ] : []), ...quests.filter(q => armSet.has(q.id))].map(q => q.name);
-  if (armNames.length) notes.push(`Priorité à ton sport, pour ton geste d’attaque : ${armNames.join(', ')}.`);
+  if (armNames.length) notes.push(`Priorité à ton objectif (${programs.map(p => p.label).join(', ')}) : ${armNames.join(', ')}.`);
   const focus = new Set(focusQ.filter(q => quests.some(x => x.id === q.id)).map(q => q.id));
   if (focus.size) {
     quests = [...quests.filter(q => focus.has(q.id)), ...quests.filter(q => !focus.has(q.id))];
@@ -251,7 +258,7 @@ function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
   if (opts.plyo) {
     // pliométrie : en début de séance, frais, après l'échauffement ; nombre de contacts au sol limité
     const last = q => (q.history || []).map(h => h.date).sort().pop() || '';
-    const pq = plyoQuests(state, di.legsOk).filter(q => !throwQ || !arm.throws.includes(q)).sort((a, b) => (last(a) < last(b) ? -1 : last(a) > last(b) ? 1 : 0));
+    const pq = plyoQuests(state, di.legsOk).filter(q => !throwQ || q.id !== throwQ.id && !programs.some(p => !p.custom && p.throws.includes(q))).sort((a, b) => (last(a) < last(b) ? -1 : last(a) > last(b) ? 1 : 0));
     if (pq.length) {
       const exp = getExperience(state);
       const contacts = plyoContacts(exp && exp.level);

@@ -25,6 +25,7 @@ const MESSAGES = {
   not_configured: 'Le coach intelligent n’est pas encore branché (la clé de l’API manque sur le serveur).',
   quota: 'Tu as beaucoup sollicité le coach intelligent aujourd’hui : réessaie demain.',
   exercise_limit: 'Tu as déjà ajouté 10 exercices au catalogue aujourd’hui : réessaie demain.',
+  research_empty: 'La recherche n’a rien donné cette fois : réessaie, ou précise le geste.',
   budget: 'Le coach intelligent a atteint son budget du mois pendant la phase de test : il revient le 1er du mois. Tout le reste de l’appli fonctionne.',
   auth: 'Session expirée : reconnecte-toi à ton compte.',
   refused: 'Le coach intelligent n’a pas pu traiter cette demande.',

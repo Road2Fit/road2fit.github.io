@@ -43,6 +43,9 @@ export function sharedToCatalog(id, d) {
   };
 }
 
+/** 4.74 : fiche sans dessin à elle = demande d'animation (l'animation montrée est celle du mouvement proche, `like`). */
+export const needsAnimation = c => !!(c && c.shared);
+
 /** Ajoute des fiches partagées au catalogue (sans doublon) ; renvoie les entrées du catalogue correspondantes. */
 export function addSharedExercises(rows, { save = true } = {}) {
   const out = [];
