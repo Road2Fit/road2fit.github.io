@@ -37,7 +37,7 @@ import { CoachLongTerm } from './CoachLongTerm';
 import { CoachObjectives } from './CoachObjectives';
 import { CoachSettings } from './CoachSettings';
 import { CoachSources } from './CoachSources';
-import { CoachVolley } from './CoachVolley';
+import { ArmInvite, CoachVolley } from './CoachVolley';
 import { CoachWeek } from './CoachWeek';
 import { CoachWeightHealth } from './CoachWeightHealth';
 import { CoachBody } from './CoachBody';
@@ -503,6 +503,7 @@ export function CoachPanel({
           <button type="button" onClick={() => setSheet('goal')} data-testid="goal-open" className="shrink-0 px-3 py-1.5 rounded-xl bg-pink-600 text-white text-xs font-black">Choisir</button>
         </section>
       )}
+      <ArmInvite gameState={gameState} setGameState={setGameState} />
       {!coach.program && !coach.noCoach && (
         <section data-testid="notif-program" className="rounded-2xl border border-slate-700 bg-slate-900/80 px-3 py-1.5 flex items-center gap-2">
           <Art name="clipboard" size={22} bare />

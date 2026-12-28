@@ -2,6 +2,18 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.73',
+    date: '2026-12-28',
+    title: 'Volley : le geste d’attaque',
+    items: [
+      '5 nouveaux exercices avec leur animation : lancer d’attaque à un bras, lancer inversé vers l’arrière, rotation externe bras levé (à l’élastique ou à la poulie), rotation interne bras levé à l’élastique.',
+      'Nouvel exercice → Volley : les 13 exercices du geste d’attaque sont en tête de liste.',
+      'Si tu réponds Oui à « Volley : priorité au geste d’attaque ? », chaque séance haut du corps ou corps entier commence par un lancer et contient 2 de ces exercices. Pas de lancer la veille d’un match.',
+      'Le coach IA connaît cette liste et te la propose en premier pour progresser au volley.',
+      'Dans « Nouvel exercice », le petit logo à droite de chaque nom lance l’animation sans choisir l’exercice.',
+    ],
+  },
+  {
     version: '4.72',
     date: '2026-12-28',
     title: 'Planche : centre, bras droit, bras gauche',

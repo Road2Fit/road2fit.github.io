@@ -6,6 +6,7 @@ import { coachBalance, coachOverview } from '../coach/advice';
 import { dayTypeOf, themeLabel } from '../coach/dayTheme';
 import { dayStylesOf, exStylesOf, isPlyo, plyoPerWeek, stylesLabel } from '../coach/contraction';
 import { sportPerf } from '../data/sportPerf';
+import { armOn } from '../coach/goalSetup';
 import { slangText } from '../data/slang';
 import { assistText } from '../lib/assist';
 import { experienceLine } from '../coach/experience';
@@ -119,6 +120,10 @@ export function coachContext(state, today, { overview } = {}) {
   lines.push(maxTestLine(state, today));
   lines.push(settingsLine(state));
   { const pq = (state.quests || []).filter(q => q.type === 'strength' && isPlyo(q)).map(q => q.name); lines.push(`Pliométrie : ${plyoPerWeek(c)} séance(s) avec des sauts par semaine${pq.length ? `, exercices de sauts suivis : ${pq.join(', ')}` : ', aucun exercice de sauts suivi'}.`); const pf = sportPerf(c.sport); lines.push(`Programme de performance du sport de la personne (action plyo) : vise ${pf.focus} ; ${pf.perWeek} séance(s) de sauts conseillée(s) par semaine${pf.style ? ` ; séances « ${pf.style} » de temps en temps` : ''} ; études : ${pf.sources.map(x => x.ref.split(' (')[0]).join(', ')}.`); }
+  { const arm = sportPerf(c.sport).arm; if (arm) {
+    const have = id => (state.quests || []).find(q => q.catalogId === id);
+    lines.push(`Exercices PRIORITAIRES du ${arm.label} (${c.sport} : ${arm.what}), les plus utiles d’abord : ${arm.ids.map(id => { const q = have(id); const m = EXERCISE_CATALOG.find(x => x.id === id); return m ? `${m.name} (${q ? `suivi, questId ${q.id}` : `pas encore suivi, catalogId ${id}`})` : ''; }).filter(Boolean).join(' ; ')}. ${armOn(state, c.sport) ? 'Priorité DÉJÀ en place : l’appli met 1 lancer et 2 de ces exercices dans chaque séance haut du corps ou corps entier.' : 'Priorité pas encore en place : main_goal {"kind":"sport"} l’installe.'}`);
+  } }
   lines.push(equipmentLine(state));
   if (painsLine(state)) lines.push(painsLine(state));
   lines.push(cardioLine(state, today));

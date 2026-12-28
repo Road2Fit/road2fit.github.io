@@ -194,6 +194,8 @@ x_trx_atomic|Pompes Atomiques aux Sangles|P|SG|pushUp|r4-12x8
 ply_x_push_depth|Pompes en Contrebas (pliométrie)|P|BW|depthPushUp|r3-6x5
 ply_x_push_kb|Pompes Sautées sur Kettlebell|P|KB|sidePushUp|r4-8x6
 ply_x_ball_overhead|Lancer de Ballon au-dessus de la Tête|D|MB|ballOverhead|r4-10x6
+ply_x_spike_throw|Lancer d’Attaque à Un Bras (ballon 1 kg)|D|MB|spikeThrow|r5-10x8|u
+ply_x_reverse_throw|Lancer Inversé vers l’Arrière (ballon 1 kg)|E|MB|reverseThrow|r6-12x10|u
 x_cable_press_stand|Développé Debout Poulies|P|PO|cablePress|k7-25x12
 x_cable_press_single|Développé Debout Un Bras Poulie|P|PO|cablePress|k7-25x12|u
 x_cable_press_seated|Développé Assis Poulies|P|PO|cablePress|k8-30x12
@@ -232,6 +234,9 @@ x_antigravity_press|Développé Antigravité (poitrine sur banc incliné)|E|DB|a
 x_band_d2|Diagonale d’Épaule à l’Élastique|E|EL|bandD2|r8-15x12|u
 x_band_ext_rotation|Rotation Externe Épaules à l’Élastique|E|EL|extRotation|r12-20x15
 x_band_int_rotation|Rotation Interne Épaule à l’Élastique|E|EL|intRotation|r12-20x15|u
+x_band_ext_rotation_90|Rotation Externe Bras Levé à l’Élastique (90/90)|E|EL|extRotation90|r8-15x12|u
+x_cable_ext_rotation_90|Rotation Externe Bras Levé à la Poulie (90/90)|E|PO|extRotation90|k2-10x12|u
+x_band_int_rotation_90|Rotation Interne Bras Levé à l’Élastique (90/90)|E|EL|intRotation90|r8-15x12|u
 x_band_face_pull|Face Pull à l’Élastique|E|EL|facePull|r12-20x15
 x_band_lateral_raise|Élévations Latérales à l’Élastique|E|EL|lateralRaise|r10-20x15
 x_band_ohp|Développé Épaules à l’Élastique|E|EL|overheadBarbell|r8-20x12

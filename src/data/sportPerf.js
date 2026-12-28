@@ -8,7 +8,15 @@ export const SPORT_PERF = {
   volley: {
     focus: 'détente verticale (attaque, contre, service sauté)',
     pack: ['ply_cmj', 'ply_pogo', 'ply_approach_jump', 'ply_block_jump', 'ply_box_jump'], perWeek: 2,
+    // 4.73 (Gabin : « des exercices qui imitent le geste de l'attaque ») : armer, frapper, freiner le bras, tronc et poignet.
+    // Ordre = priorité. Le choix précis vient de l'analyse du geste (Reeser 2010) et de la pratique : aucune étude ne compare ces exercices.
+    arm: {
+      label: 'geste d’attaque', what: 'armer le bras, frapper vite, freiner le bras, tronc et poignet',
+      ids: ['ply_x_ball_overhead', 'ply_x_spike_throw', 'x_band_ext_rotation_90', 'x_cable_ext_rotation_90', 'fp_straight_arm_pd', 'fp_woodchop', 'fp_face_pull', 'ply_mb_slam', 'x_band_int_rotation_90', 'ply_x_reverse_throw', 'x_prone_yt', 'x_wrist_flex_ecc', 'x_pronation'],
+    },
     sources: [
+      { mark: '✔', ref: 'Valadés et al. 2018, J Sports Med Phys Fitness (volleyeuses professionnelles)', finding: '8 semaines d’exercices explosifs du haut du corps propres à l’attaque, en pleine saison : vitesse d’attaque +3,8 %, rien dans le groupe témoin.', url: 'https://pubmed.ncbi.nlm.nih.gov/28745472/' },
+      { mark: '✔', ref: 'Turgut et al. 2019, J Strength Cond Res (28 jeunes volleyeuses)', finding: '12 semaines du programme « Ballistic Six » (élastiques et lancers) : lancer de médecine-ball et pompes plus améliorés que par le volley seul.', url: 'https://pubmed.ncbi.nlm.nih.gov/28945640/' },
       { mark: '✔', ref: 'Ramirez-Campillo et al. 2020, J Sports Sci Med (méta-analyse, 14 essais)', finding: 'Pliométrie chez les volleyeurs : détente verticale améliorée (effet modéré, d = 0,82), hommes et femmes, même à faible volume et faible fréquence.', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7429440' },
     ],
   },
@@ -119,3 +127,5 @@ export const SPORT_PERF = {
 
 /** Fiche de performance d'un sport (sport inconnu ou non précisé : la fiche générale). */
 export const sportPerf = id => SPORT_PERF[id] || SPORT_PERF.autre;
+/** Exercices du geste principal du sport (volley : l'attaque), les plus utiles d'abord ; [] si le sport n'en a pas. */
+export const sportArmIds = id => ((SPORT_PERF[id] || {}).arm || { ids: [] }).ids;

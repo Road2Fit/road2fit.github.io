@@ -1,17 +1,19 @@
 import { useState } from 'react';
+import { Art } from './Art';
+import { openMovement } from '../lib/movement';
 import { normalizeSlang } from '../data/slang';
 import { EXERCISE_CATALOG, normSearch } from '../data/catalog';
 import { FINE_GROUPS, fineGroupOf, isOptimized, secondGroupOf } from '../data/muscles';
 import { isTimedCatalog } from '../lib/quests';
 import { DEFAULT_SPORT, sportInfo } from '../data/sports';
-import { sportPerf } from '../data/sportPerf';
+import { sportArmIds, sportPerf } from '../data/sportPerf';
 
 /** 4.43 : exercices adaptés au sport de la personne (prévention + programme de performance) ; null si aucun sport précisé. */
 export function sportExercises(sportId) {
   const id = sportId === undefined ? DEFAULT_SPORT : sportId;
   if (!id) return null;
   const sp = sportInfo(id);
-  const ids = [...new Set([...(sp.exercises || []), ...sportPerf(sp.id).pack])].filter(x => EXERCISE_CATALOG.some(c => c.id === x));
+  const ids = [...new Set([...sportArmIds(sp.id), ...(sp.exercises || []), ...sportPerf(sp.id).pack])].filter(x => EXERCISE_CATALOG.some(c => c.id === x));
   return { sport: sp, ids };
 }
 
@@ -85,18 +87,23 @@ export function ExercisePicker({ value, onSelect, accept, allowCustom = true, co
       <div className="text-xs text-slate-500">{results.length} exercice(s)</div>
       <div className="max-h-56 overflow-y-auto space-y-1 pr-1 border border-slate-800 rounded-xl p-1.5 bg-slate-950">
         {results.slice(0, shown).map(c => (
+          <div key={c.id} className="flex items-center gap-1">
           <button
-            key={c.id}
             type="button"
             onClick={() => (compat && !compat(c) ? onSelectOther(c) : onSelect(c.id))}
             data-testid={`pick-${c.id}`}
-            className={`w-full text-left px-2.5 py-2 rounded-lg text-sm flex items-center justify-between gap-2 border ${compat && !compat(c) ? 'opacity-75 ' : ''}${
+            className={`flex-1 min-w-0 text-left px-2.5 py-2 rounded-lg text-sm flex items-center justify-between gap-2 border ${compat && !compat(c) ? 'opacity-75 ' : ''}${
               c.id === value ? 'bg-pink-600/20 border-pink-500 text-white' : 'border-transparent hover:bg-slate-800 text-slate-200'
             }`}
           >
             <span className="font-semibold leading-snug">{c.icon} {c.name}</span>
             <span className="shrink-0 text-xs font-bold text-slate-400 bg-slate-800 rounded-full px-2 py-0.5">{compat && !compat(c) ? `Autre unité : ${unitLabel(c)}` : c.equip || (c.type === 'cardio' ? 'Cardio' : c.unit === 'kg' ? 'Charge' : 'Poids du corps')}</span>
           </button>
+          {/* 4.73 (Gabin) : voir l'animation sans choisir l'exercice */}
+          {c.type === 'strength' && (
+            <button type="button" onClick={() => openMovement({ catalogId: c.id, name: c.name })} title="Voir le mouvement" aria-label={`Voir le mouvement : ${c.name}`} data-testid={`anim-pick-${c.id}`} className="tap-free shrink-0 w-9 h-9 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center"><Art name="film" size={18} bare /></button>
+          )}
+          </div>
         ))}
         {results.length > shown && (
           <button type="button" onClick={() => setShown(n => n + SHOWN)} data-testid="picker-more" className="w-full text-left px-2.5 py-2 rounded-lg text-sm text-pink-300 hover:bg-slate-800 font-bold">

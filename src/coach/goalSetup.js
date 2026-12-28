@@ -5,10 +5,11 @@
 // Rien n'est retiré : la personne garde ses exercices ; « Annuler » du coach IA retire ceux ajoutés.
 import { EXERCISE_CATALOG } from '../data/catalog';
 import { sportInfo } from '../data/sports';
-import { sportPerf } from '../data/sportPerf';
+import { sportArmIds, sportPerf } from '../data/sportPerf';
 import { fineGroupOf } from '../data/muscles';
 import { makeQuestFromCatalog } from '../lib/questFactory';
 import { doable } from './equipment';
+import { allGoals, sameGoal } from './goals';
 
 const cat = id => EXERCISE_CATALOG.find(c => c.id === id);
 const isPly = id => String(id).startsWith('ply_');
@@ -32,7 +33,7 @@ export function goalPack(goal) {
   if (goal.kind === 'sport') {
     const sp = sportInfo(goal.sport);
     const perf = sportPerf(sp.id);
-    return [...new Set([...(perf.pack || []).filter(id => !isPly(id)), ...(sp.exercises || [])])].filter(cat).map(id => ({ ids: [id] }));
+    return [...new Set([...(perf.pack || []).filter(id => !isPly(id)), ...sportArmIds(sp.id).filter(id => !isPly(id)), ...(sp.exercises || [])])].filter(cat).map(id => ({ ids: [id] }));
   }
   return (GOAL_PACKS[goal.kind] || []).map(p => (Array.isArray(p) ? { ids: p } : p));
 }
@@ -40,7 +41,7 @@ export function goalPack(goal) {
 /** Sauts du programme : ceux du sport, ou le paquet général pour l'explosivité. */
 export function goalJumps(goal) {
   if (!goal) return { ids: [], perWeek: 0 };
-  if (goal.kind === 'sport') { const perf = sportPerf(sportInfo(goal.sport).id); return { ids: (perf.pack || []).filter(isPly), perWeek: perf.perWeek || 0 }; }
+  if (goal.kind === 'sport') { const perf = sportPerf(sportInfo(goal.sport).id); return { ids: [...(perf.pack || []), ...sportArmIds(sportInfo(goal.sport).id)].filter(isPly), perWeek: perf.perWeek || 0 }; }
   if (goal.kind === 'power') return { ids: POWER_JUMPS, perWeek: 2 };
   return { ids: [], perWeek: 0 };
 }
@@ -80,4 +81,30 @@ export function setupGoal(state, goal, today) {
   const g = { ...goal, ...(ids.length ? { questIds: [...new Set(ids)] } : {}), ...(goal.kind === 'health' && age >= 60 ? { power: true } : {}) };
   const nextCoach = { ...coach, ...(plyo ? { plyo } : {}), ...(goal.kind === 'sport' && goal.sport ? { sport: goal.sport } : {}) };
   return { state: { ...state, quests, coach: nextCoach }, goal: g };
+}
+
+/** Exercices du geste du sport (volley : l'attaque) pas encore suivis et faisables là où la personne s'entraîne. */
+export function missingArm(state, sport) {
+  const have = new Set(((state && state.quests) || []).map(q => q.catalogId));
+  return sportArmIds(sport).filter(id => !have.has(id)).map(cat).filter(c => c && doable(c, (state && state.coach) || {}));
+}
+/** Le coach donne-t-il déjà la priorité au geste de ce sport ? (objectif « progresser dans mon sport » + au moins un exercice suivi) */
+export const armOn = (state, sport) => sportArmIds(sport).length > 0 && !missingArm(state, sport).length
+  && allGoals((state && state.coach) || {}).some(g => g.kind === 'sport' && (g.sport || (state.coach || {}).sport) === sport);
+
+/**
+ * 4.73 (Gabin : « me les proposer en priorité si je veux m'améliorer au volley ») : ajoute les exercices du geste et l'objectif
+ * « Progresser au volley » s'il n'existe pas (en plus de l'objectif principal). Les sauts et le reste ne changent pas.
+ */
+export function startArm(state, sport, today) {
+  let quests = [...(state.quests || [])];
+  missingArm(state, sport).forEach(c => { quests = [...quests, makeQuestFromCatalog(c, { ...state, quests }, today, 'ajouté pour ton objectif').quest]; });
+  const coach = { ...(state.coach || {}), sport, armAsked: sport };
+  if (!allGoals(coach).some(g => g.kind === 'sport' && (g.sport || sport) === sport)) {
+    const goal = { kind: 'sport', sport, text: `Progresser ${sportInfo(sport).de}`, createdAt: today };
+    if (!coach.mainGoal) coach.mainGoal = goal;
+    else if (coach.mainGoal.kind === 'sport') coach.mainGoal = goal; // un autre sport : remplacé
+    else coach.goals = [...(coach.goals || []).filter(g => !sameGoal(g, goal)), goal];
+  }
+  return { ...state, quests, coach };
 }

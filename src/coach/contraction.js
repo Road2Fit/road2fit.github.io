@@ -53,7 +53,7 @@ export const negativesFit = e => /traction|pull.?up|chin|dips|muscle.?up/.test(n
 
 // ---------- Pliométrie ----------
 export const isPlyo = q => !!q && /^ply_/.test(String(q.catalogId || ''));
-const UPPER_PLYO = new Set(['ply_clap_pushup', 'ply_mb_slam', 'ply_mb_chest_pass']);
+const UPPER_PLYO = new Set(['ply_clap_pushup', 'ply_mb_slam', 'ply_mb_chest_pass', 'ply_x_ball_overhead', 'ply_x_spike_throw', 'ply_x_reverse_throw', 'ply_x_push_depth', 'ply_x_push_kb']);
 export const isLegPlyo = q => isPlyo(q) && !UPPER_PLYO.has(q.catalogId);
 
 /**

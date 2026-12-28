@@ -22,7 +22,7 @@ afterEach(() => setMuscleMode('simple'));
 
 describe('bibliothèque de mouvements (4.69)', () => {
   it('chaque mouvement a son dessin et sa fiche, rien en trop ; noms uniques dans tout le catalogue', () => {
-    expect(MOVE_LIBRARY.length).toBe(470);
+    expect(MOVE_LIBRARY.length).toBe(475);
     expect(Object.keys(LIBRARY).sort()).toEqual(MOVE_LIBRARY.map(m => m.id).sort());
     for (const m of MOVE_LIBRARY) expect(FAMILIES[LIBRARY_FAMILY[m.id]], m.id).toBeTruthy();
     const names = EXERCISE_CATALOG.map(c => c.name.toLowerCase());

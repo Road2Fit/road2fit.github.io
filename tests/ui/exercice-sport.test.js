@@ -48,4 +48,35 @@ describe('nouvel exercice : trier par sport', () => {
     expect(q(h2, 'picker-filter-all')).toBeTruthy();
     expect(q(h2, 'picker-filter-sport')).toBeNull();
   }, 120000);
+
+  it('4.73 : logo à côté du nom = animation, sans choisir l’exercice', async () => {
+    const h = await launch({ storage: { rondoudou_save_v1: JSON.stringify(SAVE('volley')), rondoudou_local_ts: '1' } });
+    open.push(h);
+    await openPicker(h);
+    await clickEl(h, q(h, 'picker-filter-sport'));
+    expect(names(h)[0]).toMatch(/Lancer de Ballon/);
+    expect(names(h).some(t => /Lancer d’Attaque/.test(t))).toBe(true);
+    const before = h.doc.querySelector('.max-h-56 .border-pink-500')?.textContent;
+    let asked = null;
+    h.doc.defaultView.addEventListener('rondoufit-movement', e => { asked = e.detail; });
+    await clickEl(h, q(h, 'anim-pick-ply_x_spike_throw'));
+    expect(asked.catalogId).toBe('ply_x_spike_throw');
+    expect(h.doc.querySelector('.max-h-56 .border-pink-500')?.textContent).toBe(before);
+    await clickEl(h, q(h, 'picker-filter-cardio'));
+    expect(h.doc.querySelector('[data-testid^="anim-pick-"]')).toBeNull();
+    expect(h.errors).toEqual([]);
+  }, 120000);
+
+  it('4.73 : « priorité au geste d’attaque ? » Oui → exercices et objectif en place, la question disparaît', async () => {
+    const s = SAVE('volley'); s.coach.mainGoal = { kind: 'weight', target: 78, text: 'Poids : 78 kg' }; s.coach.noCoach = true;
+    const h = await launch({ storage: { rondoudou_save_v1: JSON.stringify(s), rondoudou_local_ts: '1' } });
+    open.push(h);
+    await clickText(h, 'Coach');
+    await clickEl(h, q(h, 'notif-arm-yes'));
+    expect(q(h, 'notif-arm')).toBeNull();
+    const st = JSON.parse(h.doc.defaultView.localStorage.getItem('rondoudou_save_v1'));
+    expect(st.coach.goals.map(g => g.kind)).toEqual(['sport']);
+    expect(st.quests.some(x => x.catalogId === 'x_band_ext_rotation_90')).toBe(true);
+    expect(h.errors).toEqual([]);
+  }, 120000);
 });

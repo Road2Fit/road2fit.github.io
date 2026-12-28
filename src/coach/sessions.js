@@ -4,15 +4,16 @@ import { getExperience } from './experience';
 import { dayTypeOf, themeLabel } from './dayTheme';
 import { COACH_ARENAS, COACH_TYPES, coachDaysBetween, coachIsCompound, coachRealEntries, coachRound, coachStep, getCoachSettings } from './settings';
 import { coachSuggestExercises } from './suggest';
-import { coachOn, coachableQuests, isHomeDay, placeOf } from './equipment';
-import { focusQuestIds, muscleGoalArenas, packQuestIds } from './goals';
+import { coachOn, coachableQuests, doableAtHome, isHomeDay, placeOf } from './equipment';
+import { allGoals, focusQuestIds, muscleGoalArenas, packQuestIds } from './goals';
+import { sportArmIds } from '../data/sportPerf';
 import { sportCovered } from './sportLoad';
 import { composeTemplates, computeExerciseTarget } from './targets';
 
 import { profileOpts } from './profiles';
 import { applyMethods } from './methodChoice';
 import { restFor } from './rest';
-import { sessionMinutes, setWorkSec } from './methods';
+import { exerciseMinutes, sessionMinutes, setWorkSec } from './methods';
 import { buildMaxTest, maxTestWarmup, pickMaxLifts } from './maxTest';
 import { duoSession, duoThemeLabel } from './duo';
 import { calculateStrengthCalories } from '../lib/calories';
@@ -32,7 +33,8 @@ function coachEstimateMin(exercises) {
 function coachFitDuration(state, exercises, di, opts, targetMin, notes) {
   if (!targetMin || opts.deload || !exercises.length) return exercises;
   let ex = exercises.map(e => ({ ...e, targetReps: e.targetReps.slice() }));
-  const startMin = coachEstimateMin(ex);
+  const est = list => coachEstimateMin(list) + (opts.extraMin || 0); // 4.73 : le lancer ajouté en tête compte dans la durée
+  const startMin = est(ex);
   const startSets = ex.reduce((s, e) => s + e.sets, 0);
   const startNames = ex.map(e => e.questId);
   const legsAllowed = di.legsOk && !opts.matchWeek;
@@ -50,7 +52,7 @@ function coachFitDuration(state, exercises, di, opts, targetMin, notes) {
     });
   const addSet = e => { e.sets += 1; e.targetReps.push(e.targetReps[e.targetReps.length - 1]); };
   let guard = 0;
-  while (coachEstimateMin(ex) < targetMin - 3 && guard++ < 40) {
+  while (est(ex) < targetMin - 3 && guard++ < 40) {
     const cands = pool().sort((x, y) => {
       const ax = arenaOf(x), ay = arenaOf(y);
       const d = arenaSets(ax) - arenaSets(ay);
@@ -72,10 +74,10 @@ function coachFitDuration(state, exercises, di, opts, targetMin, notes) {
   }
   // Allègement si la séance dépasse nettement la durée voulue
   // un exercice à qui la personne a donné sa façon de travailler ce jour-là (4.56 : test de max…) n'est jamais retiré
-  const kept = e => !!(opts.exStyles && opts.exStyles[e.questId]) || !!(opts.focus && opts.focus.has(e.questId)); // 4.60 : exercice visé par un objectif
+  const kept = e => !!(opts.exStyles && opts.exStyles[e.questId]) || !!(opts.focus && opts.focus.has(e.questId)) || !!(opts.keep && opts.keep.has(e.questId)); // 4.60 : exercice visé par un objectif
   const dropIdx = list => { let best = -1, bt = -1; list.forEach((e, i) => { if (kept(e)) return; const t = arenaTier(e.arena); if (t >= bt) { bt = t; best = i; } }); return best; };
   guard = 0;
-  while (coachEstimateMin(ex) > targetMin + 8 && guard++ < 30) {
+  while (est(ex) > targetMin + 8 && guard++ < 30) {
     const big = ex.filter(e => e.sets > 3 && !e.manualSets && !e.repsFixed).sort((a, b) => b.sets - a.sets)[0];
     if (big) { big.sets -= 1; big.targetReps.pop(); continue; }
     const i = ex.length > 3 ? dropIdx(ex) : -1;
@@ -90,7 +92,7 @@ function coachFitDuration(state, exercises, di, opts, targetMin, notes) {
     if (ia !== ib) return ia - ib;
     return (b.compound ? 1 : 0) - (a.compound ? 1 : 0);
   });
-  const endMin = coachEstimateMin(ex);
+  const endMin = est(ex);
   const endSets = ex.reduce((s, e) => s + e.sets, 0);
   const added = ex.filter(e => !startNames.includes(e.questId));
   if (endSets > startSets || added.length) {
@@ -153,6 +155,22 @@ function applyExMax(state, exercises, iso, exStyles, notes) {
   return [...t.exercises, ...rest];
 }
 
+/**
+ * 4.73 (Gabin) : objectif « progresser au volley » → dans chaque séance haut du corps ou corps entier, les exercices du geste
+ * d'attaque passent en priorité : 1 lancer (frais, en premier) + 2 exercices, les moins récents d'abord, jamais retirés pour la durée.
+ */
+const ARM_PER_SESSION = 2;
+function armQuests(state, coach, iso) {
+  const g = allGoals(coach).find(x => x.kind === 'sport' && sportArmIds(x.sport || coach.sport).length);
+  if (!g) return { throws: [], strength: [] };
+  const ids = sportArmIds(g.sport || coach.sport);
+  const last = q => coachRealEntries(q).map(h => h.date).sort().pop() || '';
+  const home = isHomeDay(coach, iso) || placeOf(coach) === 'home';
+  const list = (state.quests || []).filter(q => q.type === 'strength' && ids.includes(q.catalogId) && !q.paused && q.goalMode !== 'free_mode' && (!home || doableAtHome(q, coach)))
+    .sort((a, b) => last(a).localeCompare(last(b)) || ids.indexOf(a.catalogId) - ids.indexOf(b.catalogId));
+  return { throws: list.filter(q => /^ply_/.test(q.catalogId)), strength: list.filter(q => !/^ply_/.test(q.catalogId)) };
+}
+
 function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
   const coach = getCoachSettings(state);
   const eff = { ...opts, deload: !!opts.deload || !!opts.tired, allowedArenas };
@@ -165,19 +183,39 @@ function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
       && (!allowedArenas || allowedArenas.includes(arenaOf(q))) && (di.legsOk !== false || !isLegArena(arenaOf(q))));
   const focusAdd = focusQ.filter(q => !quests.some(x => x.id === q.id));
   if (focusAdd.length) quests = [...quests, ...focusAdd];
+  // 4.73 : geste du sport (attaque au volley), sauf les jours de jambes
+  const upperDay = !allowedArenas || allowedArenas.some(a => !isLegArena(a) && !isAbsArena(a));
+  const arm = upperDay ? armQuests(state, coach, di.iso) : { throws: [], strength: [] };
+  const armOk = q => coachable.has(q.id) && (!allowedArenas || allowedArenas.includes(arenaOf(q))) && sideOk(opts.side, q);
+  // élastique ou poulie : le même geste une seule fois par séance
+  const sameMove = q => String(q.catalogId).replace(/_(band|cable)_/, '_');
+  const armIn = arm.strength.filter(armOk).filter((q, i, l) => l.findIndex(x => sameMove(x) === sameMove(q)) === i).slice(0, ARM_PER_SESSION);
+  const armSet = new Set(armIn.map(q => q.id));
+  const armAdd = armIn.filter(q => !quests.some(x => x.id === q.id));
+  if (armAdd.length) {
+    // chacun prend la place d'un exercice d'isolation du même muscle : la séance ne s'allonge pas pour rien
+    armAdd.forEach(q => {
+      const i = quests.findIndex(x => arenaOf(x) === arenaOf(q) && !armSet.has(x.id) && !focusQ.includes(x) && !coachIsCompound(x.name));
+      quests = i >= 0 ? quests.map((x, j) => (j === i ? q : x)) : [...quests, q];
+    });
+  }
+  // un lancer, pas la veille d'un match (la personne peut toujours l'ajouter)
+  const throwQ = (coach.matchDates || []).some(d => coachDaysBetween(di.iso, d) === 1) ? null : arm.throws[0] || null;
   // 4.65 : programme d'un objectif (sport, souplesse, santé) : 2 de ses exercices par séance au plus, les moins récents d'abord,
   // là où ils ont leur place ; ils peuvent être retirés pour tenir la durée (pas comme l'exercice d'un objectif chiffré)
   const lastDone = q => (q.history || []).map(h => h.date).sort().pop() || '';
   const packQ = packQuestIds(coach).map(id => (state.quests || []).find(q => q.id === id))
-    .filter(q => q && q.type === 'strength' && q.goalMode !== 'free_mode' && !q.paused && coachable.has(q.id) && !focusQ.includes(q)
+    .filter(q => q && q.type === 'strength' && q.goalMode !== 'free_mode' && !q.paused && coachable.has(q.id) && !focusQ.includes(q) && !armSet.has(q.id)
       && (!allowedArenas || allowedArenas.includes(arenaOf(q))) && (di.legsOk !== false || !isLegArena(arenaOf(q))));
   const packIn = packQ.filter(q => quests.some(x => x.id === q.id)).length;
-  const packAdd = packQ.filter(q => !quests.some(x => x.id === q.id)).sort((a, b) => lastDone(a).localeCompare(lastDone(b))).slice(0, Math.max(0, 2 - packIn));
+  const packAdd = packQ.filter(q => !quests.some(x => x.id === q.id)).sort((a, b) => lastDone(a).localeCompare(lastDone(b))).slice(0, Math.max(0, 2 - packIn - armIn.length));
   if (packAdd.length) {
     quests = [...quests, ...packAdd];
     notes.push(`Pour ton objectif : ${packAdd.map(q => q.name).join(' et ')} dans cette séance.`);
   }
   quests = restMuscles(state, quests, di.iso, notes);
+  const armNames = [...(throwQ ? [throwQ] : []), ...quests.filter(q => armSet.has(q.id))].map(q => q.name);
+  if (armNames.length) notes.push(`Priorité à ton sport, pour ton geste d’attaque : ${armNames.join(', ')}.`);
   const focus = new Set(focusQ.filter(q => quests.some(x => x.id === q.id)).map(q => q.id));
   if (focus.size) {
     quests = [...quests.filter(q => focus.has(q.id)), ...quests.filter(q => !focus.has(q.id))];
@@ -191,7 +229,7 @@ function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
   // (pas sur un exercice visé par un objectif ni sur un groupe de l'objectif « plus de muscle »)
   const covered = sportCovered(state, di.iso);
   const goalArenas = new Set(muscleGoalArenas(coach));
-  const sportCut = q => !focus.has(q.id) && !goalArenas.has(arenaOf(q)) && covered.has(arenaOf(q));
+  const sportCut = q => !focus.has(q.id) && !armSet.has(q.id) && !goalArenas.has(arenaOf(q)) && covered.has(arenaOf(q));
   const cutNames = new Set();
   let exercises = quests.map(q => {
     const cut = !opts.matchWeek && sportCut(q);
@@ -208,11 +246,12 @@ function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
   const slot = coachSlotFor(coach, di.iso);
   const target = coachTargetMinutes(coach, di.iso, opts);
   if (slot && slot.min > 0) notes.push(`Créneau de salle : ${slot.start}–${slot.end} (${slot.min} min)${target && target < (Number(coach.sessionMinutes) || 0) ? ` : séance adaptée à ${target} min.` : '.'}`);
-  exercises = coachFitDuration(state, exercises, di, { ...eff, focus }, target, notes);
+  const lancer = throwQ ? capPlyoBlock([computeExerciseTarget(throwQ, { ...profileOpts(state, di.iso), today: di.iso, deload: eff.deload })], 40)[0] : null;
+  exercises = coachFitDuration(state, exercises, di, { ...eff, focus, keep: armSet, extraMin: lancer ? exerciseMinutes(lancer) : 0 }, target, notes);
   if (opts.plyo) {
     // pliométrie : en début de séance, frais, après l'échauffement ; nombre de contacts au sol limité
     const last = q => (q.history || []).map(h => h.date).sort().pop() || '';
-    const pq = plyoQuests(state, di.legsOk).sort((a, b) => (last(a) < last(b) ? -1 : last(a) > last(b) ? 1 : 0));
+    const pq = plyoQuests(state, di.legsOk).filter(q => !throwQ || !arm.throws.includes(q)).sort((a, b) => (last(a) < last(b) ? -1 : last(a) > last(b) ? 1 : 0));
     if (pq.length) {
       const exp = getExperience(state);
       const contacts = plyoContacts(exp && exp.level);
@@ -222,12 +261,13 @@ function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
       const legs = block.some(b => isLegPlyo(pq.find(q => q.id === b.questId)));
       const nDrop = Math.min(block.length, Math.max(0, others.length - 3));
       const score = (e, i) => (e.compound ? 20 : 0) + (isLegArena(e.arena) === legs ? 0 : 10) - i / 100;
-      const drop = others.map((e, i) => [e, score(e, i)]).sort((a, b) => a[1] - b[1]).slice(0, nDrop).map(x => x[0]);
+      const drop = others.map((e, i) => [e, score(e, i)]).filter(x => !armSet.has(x[0].questId)).sort((a, b) => a[1] - b[1]).slice(0, nDrop).map(x => x[0]);
       exercises = [...block, ...others.filter(e => !drop.includes(e))];
       if (drop.length) notes.push(`Pliométrie : ${drop.map(e => e.name).join(' et ')} laissé${drop.length > 1 ? 's' : ''} de côté aujourd’hui pour faire place aux sauts.`);
       notes.push(`Pliométrie : les sauts d’abord, quand tu es frais, après l’échauffement (environ ${block.reduce((n, e) => n + e.sets * e.targetReps[0], 0)} répétitions au total). Chaque saut au maximum, réception propre, repos complet.`);
     } else notes.push('Séance avec pliométrie prévue, mais tu ne suis encore aucun exercice de sauts : ajoute-les depuis Coach → Réglages → Pliométrie.');
   }
+  if (lancer && !exercises.some(e => e.questId === lancer.questId)) exercises = [lancer, ...exercises];
   exercises = applyExMax(state, exercises, di.iso, opts.exStyles, notes);
   const meth = applyMethods(state, exercises, { iso: di.iso, deload: eff.deload, minutes: target || 0, dayStyle: opts.dayStyle, exStyles: opts.exStyles || {} });
   exercises = meth.exercises;
