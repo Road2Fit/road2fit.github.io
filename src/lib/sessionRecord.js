@@ -14,7 +14,7 @@ import { cleanZones, zoneNote } from './unilateral';
 //   guidedLabel : « A », « B »… pour la note automatique d'une séance guidée
 // résultat : { quest, entry, xp, unlocked[], banner: {title, subtitle, badge}, bossDefeated }
 export function applyStrengthSession(q, input) {
-  const { date, setDetails, loads = null, assists = null, rpe, rpeSet, calories, note = '', guidedLabel, method = null, kinds = null, perf = null, sides = null, extra = null, zones = null } = input;
+  const { date, setDetails, loads = null, assists = null, rpe, rpeSet, calories, note = '', guidedLabel, method = null, kinds = null, perf = null, sides = null, extra = null, zones = null, at = null } = input;
   const perfCm = Number(perf) > 0 && Number(perf) <= 1000 ? Math.round(Number(perf) * 10) / 10 : 0; // saut : hauteur ou distance en cm (4.52)
   const isKg = q.unit === 'kg';
   const goalSets = Math.max(1, Number(q.goalSets) || 3);
@@ -90,6 +90,7 @@ export function applyStrengthSession(q, input) {
   const entry = {
     id: `h_${Date.now()}_${q.id}`,
     date,
+    at: Number(at) > 0 ? Number(at) : Date.now(), // ordre de réalisation dans la journée (lib/entryOrder.js)
     value: effectiveValue,
     sets: setDetails.length,
     reps: best,

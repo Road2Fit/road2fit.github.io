@@ -5,6 +5,7 @@ import { clickEl, clickText, findByText, launch, runGuided } from './harness';
 const open = [];
 afterEach(() => { while (open.length) open.pop().close(); });
 const q = (h, id) => h.doc.querySelector(`[data-testid="${id}"]`);
+const current = h => q(h, 'guided-set').querySelector('h2').textContent;
 const saved = h => JSON.parse(h.w.localStorage.getItem('rondoudou_save_v1'));
 
 describe('durée réelle de la séance guidée', () => {
@@ -17,10 +18,14 @@ describe('durée réelle de la séance guidée', () => {
     // l'horloge de l'appli avance de 5 min avant chaque « Série faite »
     const real = h.w.Date.now.bind(h.w.Date); let plus = 0;
     h.w.Date.now = () => real() + plus;
-    let sets = 0;
-    await runGuided(h, { onScreen: async () => { if (q(h, 'set-done')) { plus += 5 * 60000; sets++; } } });
+    let sets = 0; const order = [];
+    await runGuided(h, { onScreen: async () => { if (q(h, 'set-done')) { plus += 5 * 60000; sets++; const n = current(h); if (!order.includes(n)) order.push(n); } } });
     const end = q(h, 'guided-finish') || findByText(h, 'Enregistrer la séance', 'button')[0];
     await clickEl(h, end);
+    // 4.76 : chaque exercice garde l'heure de sa 1re série ; l'affiche du jour les montre dans cet ordre
+    const day = saved(h).quests.flatMap(x => x.history.filter(e => e.at).map(e => ({ at: e.at, name: x.name }))).sort((x, y) => x.at - y.at);
+    expect(day.length).toBeGreaterThan(1);
+    expect(day.map(x => x.name)).toEqual(order);
     const [t] = saved(h).sessionTimes;
     expect(saved(h).sessionTimes).toHaveLength(1);
     expect(t.min).toBeGreaterThanOrEqual(sets * 5 - 2);

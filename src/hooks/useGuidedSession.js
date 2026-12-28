@@ -14,6 +14,7 @@ import { warmupSets } from '../coach/warmup';
 import { formatDayFr, getTodayISODate, toLocalISODate } from '../lib/dates';
 import { isTimedQuest } from '../lib/quests';
 import { applyStrengthSession } from '../lib/sessionRecord';
+import { guidedOrder } from '../lib/entryOrder';
 import { METHODS } from '../coach/methods';
 import { MAX_TIMES } from '../coach/pace';
 import { measureSession } from '../coach/sessionTiming';
@@ -267,6 +268,7 @@ export function useGuidedSession({
       });
       return { it, dd, setDetails, isKg, doneLoads, doneAssists, exerciseRpe, sideReps, calories };
     };
+    const order = guidedOrder(g);
     const updatedQuests = gameState.quests.map(q => {
       const blocks = g.items.filter(x => (x.baseId || x.questId) === q.id).map(x => blockOf(q, x)).filter(Boolean);
       if (!blocks.length) return q;
@@ -305,6 +307,7 @@ export function useGuidedSession({
         sides: sideReps,
         zones: Array.isArray(it.zones) ? dd.reps.map((_, i) => it.zones[i] || null).filter((_, i) => dd.done[i]) : null,
         extra,
+        at: order[q.id],
       });
       xpEarned += r.xp;
       r.unlocked.forEach(u => newUnlocked.add(u));

@@ -55,7 +55,8 @@ export function recordSpokenSession(prev, items, entryDate, { source = 'Dictée'
   let xp = 0;
   let kcal = 0;
   const created = [];
-  const stamp = Date.now().toString(36);
+  const now = Date.now();
+  const stamp = now.toString(36);
   (items || []).forEach((item, pos) => {
     kcal += Number(item.calories) || 0;
     xp += 80 + Math.round((Number(item.calories) || 0) * 0.15);
@@ -78,6 +79,7 @@ export function recordSpokenSession(prev, items, entryDate, { source = 'Dictée'
         rpe: item.rpe || 7, rpeSet: !!item.rpe, calories: item.calories, goalBeaten: false,
         note: `${source} : ${item.summary}${item.aiNote ? ` • ${item.aiNote}` : ''}`,
       };
+    entry.at = now + pos; // ordre raconté = ordre de réalisation (lib/entryOrder.js)
     // exercices faits ensemble : même identifiant de circuit (Journal), propre à cette séance
     if (item.circuit) entry.circuit = { ...item.circuit, id: `${item.circuit.id}_${stamp}`, pos };
     const k = quests.findIndex(q => sameItem(q, item));

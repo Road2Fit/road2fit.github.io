@@ -7,6 +7,7 @@ import { fineGroupOf, secondGroupOf } from '../data/muscles';
 import { sportMusclesOf } from '../data/sportMuscles';
 import { stripEmoji } from '../jsx/jsx-runtime';
 import { assistText } from './assist';
+import { inOrder } from './entryOrder';
 import { cardioHasElevation } from './calories';
 import { entryKm, isStartEntry, isTimedQuest } from './quests';
 import { hasSides, isPlank } from './unilateral';
@@ -64,7 +65,7 @@ const FOCUS = { 'Course & Cardio': 'Cardio', 'Volley-ball': 'Volley', Hanches: '
 /** Tout ce que l'affiche doit dire d'un jour du Journal ({ date, totalKcal, totalSets, totalReps, items }). */
 export function dayCardData(day) {
   const real = day.items.filter(x => !isStartEntry(x.entry));
-  const items = real.length ? real : day.items;
+  const items = inOrder(real.length ? real : day.items);
   const main = {}; const second = {}; const focus = {};
   const row = ({ entry, quest, setsArr, comparison }) => {
     const cardio = quest.type === 'cardio';
@@ -93,17 +94,21 @@ export function dayCardData(day) {
       goal: !!comparison.goalBeaten,
     };
   };
-  const blocks = []; const circuits = {}; const strength = []; const cardio = [];
+  const blocks = []; const circuits = {};
   items.forEach(x => {
     const c = x.entry.circuit;
     if (c && c.id) {
       if (!circuits[c.id]) { circuits[c.id] = { title: `Circuit · ${c.rounds}${NB}tours${c.min ? ` · ${minutes(c.min)}` : ''}`, list: [] }; blocks.push(circuits[c.id]); }
       circuits[c.id].list.push([Number(c.pos) || 0, row(x)]);
-    } else (x.quest.type === 'cardio' ? cardio : strength).push(row(x));
+    } else {
+      // ordre de réalisation : un nouveau bloc seulement quand on change de genre (musculation, cardio, circuit)
+      const kind = x.quest.type === 'cardio' ? 'Cardio et sport' : 'Exercices';
+      const last = blocks[blocks.length - 1];
+      if (last && last.title === kind) last.rows.push(row(x)); else blocks.push({ title: kind, rows: [row(x)] });
+    }
   });
-  blocks.forEach(b => { b.rows = b.list.sort((a, z) => a[0] - z[0]).map(x => x[1]); delete b.list; });
-  if (strength.length) blocks.push({ title: blocks.length ? 'Exercices' : '', rows: strength });
-  if (cardio.length) blocks.push({ title: blocks.length ? 'Cardio et sport' : '', rows: cardio });
+  blocks.filter(b => b.list).forEach(b => { b.rows = b.list.sort((a, z) => a[0] - z[0]).map(x => x[1]); delete b.list; });
+  if (blocks.length && !Object.keys(circuits).length && (blocks.length === 1 || blocks[0].title === 'Exercices')) blocks[0].title = ''; // le premier bloc se passe de titre
 
   const kg = items.reduce((s, x) => s + (x.quest.type === 'strength' && x.quest.unit === 'kg' ? entryTonnage(x.entry) : 0), 0);
   const km = items.reduce((s, x) => s + entryKm({ ...x.entry, quest: x.quest }), 0);

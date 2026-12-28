@@ -1,3 +1,4 @@
+import { inOrder } from '../lib/entryOrder';
 import { ARENA_GROUPS } from '../data/arenas';
 import { getTodayISODate } from '../lib/dates';
 import { levelFromXp } from '../lib/levels';
@@ -115,6 +116,7 @@ export function useDerivedStats({ gameState, selectedDate }) {
       });
     });
 
+    Object.values(byDate).forEach(d => { d.items = inOrder(d.items); }); // ordre de réalisation (4.76)
     return Object.values(byDate).sort((a, b) => b.date.localeCompare(a.date));
   }, [gameState.quests]);
 

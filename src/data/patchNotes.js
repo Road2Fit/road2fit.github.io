@@ -2,6 +2,16 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.76',
+    date: '2026-12-29',
+    title: 'Ta journée dans l’ordre où tu l’as faite',
+    items: [
+      'Journal : l’affiche de la journée et son détail montrent les exercices dans l’ordre de réalisation (séance guidée : heure de la première série ; sinon l’ordre où tu les as notés ou dictés).',
+      'Le cardio et les circuits prennent aussi leur vraie place dans la journée.',
+      'Pour les séances guidées d’avant aujourd’hui, l’ordre n’avait pas été enregistré : elles restent affichées comme avant.',
+    ],
+  },
+  {
     version: '4.75',
     date: '2026-12-29',
     title: 'Des durées de séance réglées sur ton rythme',

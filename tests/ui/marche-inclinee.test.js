@@ -26,7 +26,7 @@ describe('marche inclinée', () => {
     await openDayDetail(h);
     await advance(h, 400);
     const edit = [...h.doc.querySelectorAll('button')].filter(b => /corriger/i.test(`${b.title} ${b.textContent} ${b.getAttribute('aria-label') || ''}`));
-    await clickEl(h, edit[0]);
+    await clickEl(h, edit.at(-1)); // 4.76 : ordre de réalisation, la marche dictée est la dernière
     await advance(h, 200);
     const slope = h.doc.querySelector('[data-testid="edit-slope"]');
     expect(slope.value).toBe('10');
