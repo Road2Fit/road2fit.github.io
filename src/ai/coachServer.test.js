@@ -25,7 +25,7 @@ beforeAll(async () => {
 beforeEach(() => {
   uid = UID; rows = []; quotaCalls = 0; quotaMax = 60; searchBodies = [];
   env = { ANTHROPIC_API_KEY: 'x', SUPABASE_URL: 'https://base.test', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'service-secret' };
-  answer = { title: 'Tir', summary: 'Ok.', caution: '', exercises: [{ catalogId: 'squat', role: 'strength', why: 'Force.', exercise: {} }, { catalogId: '', role: 'speed', why: 'Geste.', exercise: NEW }, ...['rdl', 'lunge'].map(catalogId => ({ catalogId, role: 'control', why: 'Appui.', exercise: {} }))],
+  answer = { possible: true, title: 'Tir', summary: 'Ok.', caution: '', exercises: ['squat', 'rdl', 'lunge'].map(catalogId => ({ catalogId, role: 'control', why: 'Appui.' })), created: [{ role: 'speed', why: 'Geste.', exercise: NEW }],
     sources: [{ title: 'Vraie', url: 'http://pubmed.ncbi.nlm.nih.gov/123', finding: 'Vu.' }, { title: 'Inventée', url: 'https://pubmed.ncbi.nlm.nih.gov/999/', finding: 'Faux.' }] };
   globalThis.__ai = async (r, kind) => {
     if (kind === 'search') { searchBodies.push(JSON.stringify(r.messages)); return { stop_reason: 'end_turn', content: [{ type: 'web_search_tool_result', content: [{ type: 'web_search_result', url: PAGE, title: 'P' }] }, { type: 'text', text: 'Compte rendu.' }] }; }
@@ -54,7 +54,7 @@ describe('fonction coach-ai : recherche d’un geste', () => {
     expect(r.status).toBe(200);
     expect(r.data.sources.map(s => s.url)).toEqual([PAGE]);
     expect(r.data.exercises[0]).toMatchObject({ catalogId: 'squat' });
-    expect(r.data.exercises[1].sig).toMatch(/^[0-9a-f]{64}$/);
+    expect(r.data.exercises[3].sig).toMatch(/^[0-9a-f]{64}$/);
     expect(rows).toEqual([]);
     expect(quotaCalls).toBe(5);
     expect(searchBodies.join()).not.toContain('Genou');
@@ -80,26 +80,30 @@ describe('fonction coach-ai : recherche d’un geste', () => {
     expect(await call(ASK)).toMatchObject({ status: 504, error: 'research_timeout' });
   });
   it('liste ratée (essai réel du tennis : un seul exercice « je le retire ») : refaite une fois sans nouvelle recherche, sinon erreur claire', async () => {
-    const good = JSON.stringify(answer); let finals = 0; let second = good;
-    const bad = JSON.stringify({ ...answer, exercises: [{ catalogId: 'x_pullup_neutral', role: 'control', why: 'Ce mouvement n’est pas dans la liste retenue, je le retire.', exercise: {} }, { catalogId: 'inconnu', role: 'control', why: 'x', exercise: {} }] });
+    const good = JSON.stringify(answer); let finals = 0; let second = good; let first;
+    const bad = JSON.stringify({ ...answer, exercises: [{ catalogId: 'x_pullup_neutral', role: 'control', why: 'Ce mouvement n’est pas dans la liste retenue, je le retire.' }, { catalogId: 'inconnu', role: 'control', why: 'x' }], created: [] });
+    const empty = JSON.stringify({ ...answer, exercises: [], created: [] });
+    first = bad;
     const ai = globalThis.__ai;
     globalThis.__ai = async (r, kind) => {
       if (kind === 'search') return ai(r, kind);
       finals += 1;
-      return { stop_reason: 'end_turn', content: [{ type: 'text', text: finals === 1 ? bad : second }], usage: {}, model: 'm' };
+      return { stop_reason: 'end_turn', content: [{ type: 'text', text: finals === 1 ? first : second }], usage: {}, model: 'm' };
     };
     const r = await call(ASK);
-    expect(r.data.exercises.map(e => e.catalogId || 'nouveau')).toEqual(['squat', 'nouveau', 'rdl', 'lunge']);
+    expect(r.data.exercises.map(e => e.catalogId || 'nouveau')).toEqual(['squat', 'rdl', 'lunge', 'nouveau']);
     expect([finals, searchBodies.length]).toEqual([2, 1]);
+    finals = 0; first = empty; // 2e essai réel du tennis : liste vide sans refus
+    expect((await call(ASK)).data.exercises).toHaveLength(4);
     finals = 0; second = bad;
     expect(await call(ASK)).toMatchObject({ status: 502, error: 'bad_output' });
     expect(finals).toBe(2);
-    finals = 1; second = JSON.stringify({ ...answer, exercises: [], summary: 'Ce n’est pas un sport.' });
+    finals = 1; second = JSON.stringify({ ...answer, possible: false, exercises: [], created: [], summary: 'Ce n’est pas un sport.' });
     expect((await call(ASK)).data).toMatchObject({ exercises: [], summary: 'Ce n’est pas un sport.' });
     expect(finals).toBe(2);
   });
   it('brouillon de plus de 48 h refusé ; base illisible : rien d’écrit', async () => {
-    const d = (await call(ASK)).data.exercises[1];
+    const d = (await call(ASK)).data.exercises[3];
     const real = Date.now; Date.now = () => real() + 49 * 3600000;
     try { expect((await call({ task: 'save_exercises', drafts: [d] })).data.items[0].error).toBe('expired'); } finally { Date.now = real; }
     const f = globalThis.fetch;
@@ -114,7 +118,7 @@ describe('fonction coach-ai : recherche d’un geste', () => {
     expect(searchBodies).toEqual([]);
   });
   it('enregistrer : fiche nettoyée ; brouillon modifié ou d’un autre compte refusé ; pas de doublon', async () => {
-    const d = (await call(ASK)).data.exercises[1];
+    const d = (await call(ASK)).data.exercises[3];
     const before = quotaCalls;
     const bad = await call({ task: 'save_exercises', drafts: [{ draft: d.draft.replace('Tire', 'Pirate'), sig: d.sig }, { draft: d.draft, sig: '' }] });
     expect(bad.data.items.map(i => i.error)).toEqual(['bad_draft', 'bad_draft']);
