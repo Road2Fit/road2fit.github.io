@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useLayoutEffect } from 'react';
 import { Art } from '../Art';
 import { aiStatus, callAi } from '../../ai/client';
 import { applyActions, applyUndo, normalizeActions, undoSnapshot } from '../../ai/actions';
@@ -19,6 +19,16 @@ const writeChat = a => { try { localStorage.setItem(CHAT_KEY, JSON.stringify(a.s
 // 4.62 : journal des changements faits par le coach (gardé même si la discussion est effacée), chacun annulable
 const LOG_KEY = 'rondoufit:coachChanges';
 const readLog = () => { try { const a = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); return Array.isArray(a) ? a.slice(-40) : []; } catch { return []; } };
+// 4.74 : une demande en cours continue si la fenêtre est fermée ou si on change d'onglet : la discussion vit ici, l'écran ouvert la suit
+let live = null; // écran ouvert : { msgs(), log(), setMsgs, setLog, setBusy }
+let busy = { loading: false, searching: '' };
+let working = 0; // propositions en cours d'application
+const setBusy = b => { busy = b; if (live) live.setBusy(b); };
+const setMsgs = f => { const next = typeof f === 'function' ? f(live ? live.msgs() : readChat()) : f; writeChat(next); if (live) live.setMsgs(next); };
+const setLog = f => { const next = typeof f === 'function' ? f(live ? live.log() : readLog()) : f; writeLog(next); if (live) live.setLog(next); };
+const newId = () => `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+// appli fermée pendant « Je mets tout en place… » : la proposition redevient à accepter
+const openChat = () => readChat().map(m => (m.status === 'working' && !working ? { ...m, status: 'pending' } : m));
 const writeLog = a => { try { localStorage.setItem(LOG_KEY, JSON.stringify(a.slice(-40))); } catch { /* rien */ } };
 // réglages touchés par un changement (pour savoir si un changement plus récent l'a remplacé)
 const undoKeys = u => (u ? [...Object.keys(u.coach || {}).map(k => `c:${k}`), ...Object.keys(u.top || {}).map(k => `t:${k}`), ...Object.keys(u.overrides || {}).map(k => `o:${k}`), ...Object.keys(u.methods || {}).map(k => `m:${k}`)] : []);
@@ -54,17 +64,25 @@ const historyForAi = msgs => msgs.filter(m => !m.error).map(m => ({
 /** « Parle à ton coach » : discussion en langage courant avec le coach intelligent, qui peut régler l'appli après accord. */
 function CoachChatBody({ gameState, setGameState, overview, duo = null, ask = '' }) {
   const status = aiStatus(gameState);
-  const [msgs, setMsgs] = useState(readChat);
+  const [msgs, showMsgs] = useState(openChat);
   const [text, setText] = useState(ask || ''); // 4.61 : question déjà écrite (« Demander un plan au coach »)
-  const [loading, setLoading] = useState(false);
-  const [searching, setSearching] = useState(''); // 4.74 : recherche web en cours (le geste)
+  const [{ loading, searching }, showBusy] = useState(busy); // searching : recherche web en cours (le geste)
   const [showMem, setShowMem] = useState(false);
-  const [log, setLog] = useState(readLog);
+  const [log, showLogList] = useState(readLog);
   const [showLog, setShowLog] = useState(false);
-  useEffect(() => { writeLog(log); }, [log]);
+  const now = useRef(null);
+  now.current = { msgs, log };
+  useLayoutEffect(() => {
+    const me = {
+      msgs: () => now.current.msgs, log: () => now.current.log, setBusy: showBusy,
+      setMsgs: v => { now.current = { ...now.current, msgs: v }; showMsgs(v); }, setLog: v => { now.current = { ...now.current, log: v }; showLogList(v); },
+    };
+    live = me;
+    showBusy(busy);
+    return () => { if (live === me) live = null; };
+  }, []);
   const endRef = useRef(null);
   const speech = useSpeech(t => setText(prev => (prev ? `${prev} ${t}` : t)));
-  useEffect(() => { writeChat(msgs); }, [msgs]);
   useEffect(() => { if (endRef.current && endRef.current.scrollIntoView && msgs.length) endRef.current.scrollIntoView({ block: 'nearest' }); }, [msgs.length, loading]);
 
   if (status === 'no_service') return null;
@@ -103,42 +121,43 @@ function CoachChatBody({ gameState, setGameState, overview, duo = null, ask = ''
 
   const send = async raw => {
     const t = String(raw || '').trim();
-    if (!t || loading) return;
+    if (!t || busy.loading) return;
     if (speech.listening) speech.toggle();
     const next = [...msgs, { role: 'user', content: t }];
     setMsgs(next);
     setText('');
-    setLoading(true);
+    setBusy({ loading: true, searching: '' });
     try {
       const data = await callAi('coach', { messages: historyForAi(next), context: coachContext(gameState, today, { overview }) + libraryText(next.filter(m => !m.error).slice(-4).map(m => m.content).join(' ')), catalog: catalogText() });
       const all = normalizeActions(data && data.actions, gameState, today);
       const actions = all.filter(a => a.type !== 'research');
       const search = all.find(a => a.type === 'research');
-      setMsgs(m => [...m, { role: 'assistant', content: String((data && data.reply) || '').trim() || 'D’accord.', actions, status: actions.length ? 'pending' : undefined }]);
+      setMsgs(m => [...m, { id: newId(), role: 'assistant', content: String((data && data.reply) || '').trim() || 'D’accord.', actions, status: actions.length ? 'pending' : undefined }]);
       // 4.74 : le coach cherche tout de suite sur internet, puis propose le programme (rien ne change sans « Appliquer »)
       if (search) {
-        setSearching(search.args.gesture);
+        setBusy({ loading: true, searching: search.args.gesture });
         const { program, reply } = await researchGesture(gameState, search.args);
         const out = program ? goalPushedOut(gameState, gestureGoal(program, today)) : null;
         const label = program ? `Ajouter ces ${program.items.length} exercices et leur donner la priorité dans tes séances (objectif « ${program.title} »)${out ? `. Remplace ton objectif en plus « ${out.text} »` : ''}` : '';
-        setMsgs(m => [...m, { role: 'assistant', content: reply, sources: program ? program.sources : [], ...(program ? { actions: [{ type: 'gesture_program', label, args: { program } }], status: 'pending' } : {}) }]);
+        setMsgs(m => [...m, { id: newId(), role: 'assistant', content: reply, sources: program ? program.sources : [], ...(program ? { actions: [{ type: 'gesture_program', label, args: { program } }], status: 'pending' } : {}) }]);
       }
     } catch (e) {
       setMsgs(m => [...m, { role: 'assistant', content: e.message || 'Le coach intelligent ne répond pas, réessaie.', error: true }]);
     } finally {
-      setLoading(false);
-      setSearching('');
+      setBusy({ loading: false, searching: '' });
     }
   };
   const decide = async (i, ok) => {
     const m = msgs[i];
     if (!m || m.status !== 'pending') return;
     let actions = m.actions;
+    const mine = (x, j) => (m.id ? x.id === m.id : j === i);
     const notes = [];
     // exercice nouveau : le coach le décrit, il rejoint le catalogue commun, puis il est ajouté comme un exercice du catalogue
     if (ok && actions.some(a => a.type === 'create_exercise')) {
-      setMsgs(list => list.map((x, j) => (j === i ? { ...x, status: 'working' } : x)));
+      setMsgs(list => list.map((x, j) => (mine(x, j) ? { ...x, status: 'working' } : x)));
       const out = [];
+      working += 1;
       for (const a of actions) {
         if (a.type !== 'create_exercise') { out.push(a); continue; }
         try {
@@ -147,17 +166,25 @@ function CoachChatBody({ gameState, setGameState, overview, duo = null, ask = ''
           if (!(gameState.quests || []).some(q => q.catalogId === r.entry.id)) out.push({ type: 'add_exercise', label: `Ajouter « ${r.entry.name} »`, args: { catalogId: r.entry.id } });
         } catch (e) { notes.push(`« ${a.args.name} » : ${e.message || 'pas pu être créé.'}`); }
       }
+      working -= 1;
       actions = out;
     }
     // 4.74 : programme trouvé par la recherche : les exercices nouveaux rejoignent le catalogue maintenant, leur animation est demandée
     if (ok && actions.some(a => a.type === 'gesture_program')) {
-      setMsgs(list => list.map((x, j) => (j === i ? { ...x, status: 'working' } : x)));
+      setMsgs(list => list.map((x, j) => (mine(x, j) ? { ...x, status: 'working' } : x)));
       const out = [];
       for (const a of actions) {
         if (a.type !== 'gesture_program') { out.push(a); continue; }
-        const r = await saveProgram(a.args.program);
-        notes.push(...r.notes);
-        out.push({ ...a, args: { program: r.program } });
+        working += 1;
+        try {
+          const r = await saveProgram(a.args.program);
+          notes.push(...r.notes);
+          out.push({ ...a, args: { program: r.program } });
+        } catch (e) {
+          // rien n'est perdu : la proposition reste là, avec ses exercices nouveaux, à accepter de nouveau
+          setMsgs(list => list.map((x, j) => (mine(x, j) ? { ...x, status: 'pending', notes: [`Rien n’a été changé : ${e.message || 'connexion perdue.'} Touche « Appliquer » pour réessayer.`] } : x)));
+          return;
+        } finally { working -= 1; }
       }
       actions = out;
     }
@@ -181,7 +208,7 @@ function CoachChatBody({ gameState, setGameState, overview, duo = null, ask = ''
     }
     const changeId = ok ? `c${Date.now().toString(36)}` : null;
     if (ok) setLog(l => [...l, { id: changeId, at: new Date().toISOString(), labels: actions.map(a => a.label), undo, status: 'applied', check, diff: diff.map(d => d.text) }]);
-    setMsgs(list => list.map((x, j) => (j === i ? { ...x, actions, status: ok ? 'applied' : 'declined', undo, changeId, check, notes: notes.length ? notes : x.notes } : x)));
+    setMsgs(list => list.map((x, j) => (mine(x, j) ? { ...x, actions, status: ok ? 'applied' : 'declined', undo, changeId, check, notes } : x)));
   };
   // un changement remplacé par un changement plus récent sur les mêmes réglages ne peut plus être annulé seul
   const canUndo = id => {
@@ -245,6 +272,7 @@ function CoachChatBody({ gameState, setGameState, overview, duo = null, ask = ''
                           </div>
                         );
                       })()}
+                      {m.status === 'pending' && (m.notes || []).map((t, k) => <p key={k} className="text-xs text-amber-200" data-testid="coach-chat-retry">{t}</p>)}
                       {m.status === 'pending' ? (
                         <div className="flex gap-2 pt-1">
                           <button type="button" data-testid="coach-chat-apply" onClick={() => decide(i, true)} className="flex-1 py-2 rounded-xl bg-pink-600 text-white text-xs font-black">Appliquer</button>

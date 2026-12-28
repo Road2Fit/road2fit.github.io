@@ -85,6 +85,7 @@ describe('recherche du coach IA', () => {
       expect(n.length, type).toBeLessThanOrEqual(4);
       expect(s.notes.join(' ')).toContain('Tir au football');
       expect(s.estMin, type).toBeLessThanOrEqual(75);
+      if (type === 'FB') expect(idsOf(st, s), 'le seul exercice de pectoraux reste').toContain('bench_press');
     }
     expect(idsOf(st, build(st, 'UPPER')).filter(id => mine.includes(id))).toEqual([]);
   });
@@ -95,6 +96,27 @@ describe('recherche du coach IA', () => {
     expect(new Set(s.exercises.map(e => e.questId)).size).toBe(s.exercises.length);
     expect(idsOf(st, s).filter(id => /^ply_/.test(id)).length).toBeLessThanOrEqual(1);
     expect(s.notes.join(' ')).toContain('Tir au football');
+  });
+  it('jour du haut du corps : un geste des jambes ne prend rien au geste du volley et n’est pas annoncé', () => {
+    const only = startArm(base(), 'volley', DAY);
+    const both = startArm(startGesture(base(), program(), DAY), 'volley', DAY);
+    const a = build(only, 'UPPER'); const b = build(both, 'UPPER');
+    expect(idsOf(both, b)).toEqual(idsOf(only, a));
+    expect(b.notes.join(' ')).not.toContain('Tir au football');
+  });
+  it('« nouveau » qui existe déjà dans l’appli : pas de doublon', () => {
+    const p = normalizeResearch({ exercises: [{ name: 'squat bulgare halteres', draft: '{}', sig: 'x', why: 'a' }] }, ASK);
+    expect(p.items).toHaveLength(1);
+    expect(p.items[0].catalogId).toBe('fp_bulgarian');
+  });
+  it('retirer un geste : les autres objectifs de sport restent', () => {
+    const st = startGesture(startArm(base(), 'volley', DAY), program(), DAY);
+    const act = normalizeActions([{ type: 'main_goal', args: '{"clear":true,"extra":true,"kind":"sport","gesture":"Tir au football"}' }], st, DAY);
+    const r = applyActions(st, act, DAY);
+    expect(r.coach.mainGoal.sport).toBe('volley');
+    expect(r.coach.goals).toEqual([]);
+    const solo = applyActions(startGesture(base(), program(), DAY), act, DAY);
+    expect(solo.coach.mainGoal).toBe(null);
   });
   it('déjà 4 objectifs en plus : celui qui serait remplacé est annoncé', () => {
     const goals = ['a', 'b', 'c', 'd'].map(k => ({ kind: 'strength', questId: k, text: k }));

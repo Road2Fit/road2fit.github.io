@@ -254,7 +254,7 @@ export function normalizeAction(a, state, today) {
       const extra = x.extra === true;
       if (x.clear) {
         // retirer un objectif en plus : celui du même type (et du même exercice / groupe si donné) ; sans rien : tous
-        if (extra) args = { clear: true, extra: true, ...(GOAL_KINDS.includes(x.kind) ? { kind: x.kind } : {}), ...(strengthQuest(state, x.questId) ? { questId: x.questId } : {}), ...(COACH_ARENAS.includes(x.arena) ? { arena: x.arena } : {}) };
+        if (extra) args = { clear: true, extra: true, ...(GOAL_KINDS.includes(x.kind) ? { kind: x.kind } : {}), ...(x.gesture ? { gesture: String(x.gesture).slice(0, 60) } : {}), ...(strengthQuest(state, x.questId) ? { questId: x.questId } : {}), ...(COACH_ARENAS.includes(x.arena) ? { arena: x.arena } : {}) };
         else args = { clear: true };
         break;
       }
@@ -519,6 +519,13 @@ export function applyAction(state, a, today) {
       return startGesture(state, x.program, today);
     case 'main_goal': {
       const extras = extraGoals(coach);
+      // 4.74 : retirer l'objectif d'UN geste (les autres objectifs de sport restent), qu'il soit principal ou en plus
+      const label = g => String((g && g.gesture && g.gesture.label) || '').toLowerCase();
+      if (x.clear && x.gesture) {
+        const l = x.gesture.toLowerCase();
+        const rest = extras.filter(g => label(g) !== l);
+        return withCoach(label(coach.mainGoal) === l ? { mainGoal: rest[0] || null, goals: rest.slice(1) } : { goals: rest });
+      }
       if (x.clear && x.extra) return withCoach({ goals: extras.filter(g => !((!x.kind || g.kind === x.kind) && (!x.questId || g.questId === x.questId) && (!x.arena || g.arena === x.arena))) });
       if (x.clear) return withCoach({ mainGoal: extras[0] || null, goals: extras.slice(1) }); // un objectif en plus prend la place
       const w = (state.weightHistory || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).pop();

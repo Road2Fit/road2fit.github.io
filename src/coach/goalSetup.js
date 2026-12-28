@@ -122,7 +122,7 @@ export const gestureGoal = (program, today) => ({
 
 /**
  * 4.74 (Gabin : le coach cherche les exercices d'un geste et les intègre à la routine) : ajoute les exercices du programme et
- * un objectif « geste » ; les séances leur donnent la priorité (sessions.js, armQuests). Sport habituel et sauts inchangés.
+ * un objectif « geste » ; les séances leur donnent la priorité (sessions.js, armPrograms). Sport habituel et sauts inchangés.
  */
 export function startGesture(state, program, today) {
   const goal = gestureGoal(program || { items: [] }, today);

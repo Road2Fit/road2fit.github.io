@@ -59,6 +59,35 @@ describe('fonction coach-ai : recherche d’un geste', () => {
     expect(quotaCalls).toBe(5);
     expect(searchBodies.join()).not.toContain('Genou');
   });
+  it('adresse avec ?id= : une autre étude du même site n’est pas acceptée ; les marqueurs de suivi ne gênent pas', async () => {
+    const real = 'https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0111111';
+    const ai = globalThis.__ai;
+    globalThis.__ai = async (r, kind) => (kind === 'search' ? { stop_reason: 'end_turn', content: [{ type: 'web_search_result', url: real }, { type: 'text', text: 'Vu.' }] } : ai(r, kind));
+    answer.sources = ['0111111&utm_source=x', '9999999'].map(n => ({ title: n, url: `https://journals.plos.org/plosone/article?id=10.1371/journal.pone.${n}`, finding: 'x' }));
+    expect((await call(ASK)).data.sources.map(s => s.url)).toEqual([real]);
+  });
+  it('recherche en plusieurs tours : le texte de chaque tour est gardé, même si le suivant échoue ; trop longue : dit clairement', async () => {
+    const ai = globalThis.__ai; let n = 0; let final = '';
+    globalThis.__ai = async (r, kind) => {
+      if (kind !== 'search') { final = JSON.stringify(r.messages); return ai(r, kind); }
+      n += 1;
+      if (n === 2) throw new Error('Request timed out.');
+      return { stop_reason: 'pause_turn', content: [{ type: 'web_search_result', url: PAGE }, { type: 'text', text: 'Premier tour.' }] };
+    };
+    expect((await call(ASK)).status).toBe(200);
+    expect(final).toContain('Premier tour.');
+    globalThis.__ai = async () => { throw new Error('Request timed out.'); };
+    expect(await call(ASK)).toMatchObject({ status: 504, error: 'research_timeout' });
+  });
+  it('brouillon de plus de 48 h refusé ; base illisible : rien d’écrit', async () => {
+    const d = (await call(ASK)).data.exercises[1];
+    const real = Date.now; Date.now = () => real() + 49 * 3600000;
+    try { expect((await call({ task: 'save_exercises', drafts: [d] })).data.items[0].error).toBe('expired'); } finally { Date.now = real; }
+    const f = globalThis.fetch;
+    globalThis.fetch = async (u, i) => (String(u).includes('created_by=eq') ? new Response('', { status: 500 }) : f(u, i));
+    expect((await call({ task: 'save_exercises', drafts: [d] })).status).toBe(503);
+    expect(rows).toEqual([]);
+  });
   it('limite du jour atteinte : aucune recherche payée', async () => {
     quotaMax = 3;
     const r = await call(ASK);

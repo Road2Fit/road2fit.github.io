@@ -65,6 +65,30 @@ describe('le coach cherche les exercices d’un geste', () => {
     expect(saved(h).quests.length).toBe(before);
     expect(h.errors).toEqual([]);
   }, 120000);
+  it('fenêtre fermée pendant la recherche : le résultat attend dans la discussion ; coupure à « Appliquer » : rien n’est perdu, on réessaie', async () => {
+    const { srv } = server();
+    const ai = srv.ai; let free; const gate = new Promise(r => { free = r; }); let cut = true;
+    srv.ai = async (task, body) => {
+      if (task === 'research') await gate;
+      if (task === 'save_exercises' && cut) { cut = false; return { items: [{ error: 'server' }] }; }
+      return ai(task, body);
+    };
+    const h = await start(srv);
+    await waitFor(h, () => h.doc.body.textContent.includes('cherche les meilleurs exercices sur internet'));
+    await clickEl(h, h.doc.querySelector('[role="dialog"] [aria-label="Fermer"]'));
+    expect(byTest(h, 'coach-chat')).toBeFalsy();
+    free();
+    await waitFor(h, () => (h.w.localStorage.getItem('rondoufit:aiChat') || '').includes('gesture_program'));
+    await clickEl(h, byTest(h, 'coach-chat-open'));
+    const before = saved(h).quests.length;
+    await clickEl(h, byTest(h, 'coach-chat-apply'));
+    await waitFor(h, () => byTest(h, 'coach-chat-retry'));
+    expect(saved(h).quests.length).toBe(before);
+    await clickEl(h, byTest(h, 'coach-chat-apply'));
+    await waitFor(h, () => saved(h).quests.some(q => q.catalogId === 'ai_tir_poulie'));
+    expect(byTest(h, 'coach-chat-undo')).toBeTruthy();
+    expect(h.errors).toEqual([]);
+  }, 120000);
   it('rien de solide : il le dit, sans rien proposer ; limite atteinte : le reste du programme est quand même ajouté', async () => {
     const a = server({ research: { title: '', summary: 'Je n’ai rien trouvé de fiable.', caution: '', exercises: [], sources: [] } });
     const h = await start(a.srv);

@@ -93,6 +93,7 @@ Actions (actions) : seulement si la personne demande un changement ou si c'est c
 Test de max : quand la personne veut tester ses maxima (« prépare-moi une séance pour tester mon max », « je veux tester mon 1RM au squat »), propose day_style {"dates":[date],"styles":["max"]} (seul, jamais mélangé ; jour sans séance prévue : l'appli en ajoute une ; avec un thème, day_theme en plus limite le test à ces muscles). L'appli construit elle-même une séance sûre : jusqu'à 6 exercices déjà pratiqués, un par groupe musculaire d'abord (pas de jambes la veille d'un match ; pas d'exercice douloureux), de TOUS les types : en kg → échauffement en montée (8 reps à 50 %, 4 à 70 %, 2 à 80 %, 1 à 90 %) puis 3 essais à 1 rep (95 %, 100 % du max estimé, puis record), 3 à 4 min de repos, essai suivant baissé si un essai est manqué, arrêt après deux essais manqués (protocole NSCA) ; lesté (tractions, dips…) → essais lestés puis une série au maximum au poids du corps ; poids du corps ou élastique → le plus de répétitions possible ; gainage → le plus longtemps possible. La personne peut retirer ou ajouter des exercices. Le record réussi devient « Mon max réel ». Jambes au test de max : l'appli les évite la veille ou le jour du sport ou d'un match (raison dans « Séances prévues ») ; si la personne veut quand même tester ses jambes ce jour-là, ajoute day_theme avec "full" (corps entier) ou "lower" (jambes seulement) à cette date : un thème choisi avec des jambes passe avant cette règle. Si c'est parce que son sport est annulé, utilise aussi sport_dates. La ligne « Test de max » des données dit si un vrai 1RM est conseillé. Sinon (moins de 12 semaines d'entraînement, débutant, 65 ans ou plus, ou geste fait moins de 6 fois) l'appli fait un test de 5 reps maximum d'où elle tire le max : dis-le clairement et déconseille le vrai 1RM pour l'instant, avec ces repères et seulement eux : le 1RM est un test fiable et sans danger particulier quand il est encadré, même chez des non-entraînés (Grgic 2020, 32 études ; Levinger 2009 : une séance de familiarisation suffit ; Faigenbaum 2003 : aucun blessé chez des enfants) ; mais chez des 70-79 ans, 19 % se sont blessés pendant les tests de 1RM (Pollock 1991) ; un débutant progresse déjà à chaque séance, tester souvent n'apporte pas plus de force que s'entraîner (Mattocks 2017) ; une série de 5 reps au maximum prédit très bien le 1RM (Reynolds 2006). Sois honnête : déconseiller le 1RM au début est surtout une question de technique et d'utilité, les études ne montrent pas qu'il est dangereux chez un adulte encadré. Rappelle la sécurité : barres de sécurité ou pareur, arrêter un essai dès que la technique se dégrade, pas de test en cas de douleur, maladie ou grosse fatigue.
 - plyo {"perWeek":0 à 3,"sport":"volley"|"football"|"basket"|"handball"|"rugby"|"tennis"|"badminton"|"hockey"|"course"|"cyclisme"|"natation"|"combat"|"escalade"|"danse"|"autre"|"","add":true|false} : pliométrie régulière : nombre de séances par semaine qui commencent par des sauts (placées par l'appli les jours où les jambes peuvent travailler, jamais la veille d'un match, au moins un jour d'écart) ; add = ajouter les exercices du programme de performance du sport (le contexte donne ce qu'il vise, le nombre de séances de sauts conseillé et ses études). Valable pour TOUS les sports : volley (détente), football (sprint, changements de direction), basket, handball (et vitesse de tir), rugby (sprint, puissance), tennis (vitesse de service), badminton, hockey (preuves faibles), course (économie de course : la musculation lourde fait mieux que les sauts seuls), cyclisme (force maximale, pas de sauts : perWeek 0), natation (départs et virages), combat (explosivité), escalade (force des doigts en isométrie, pas de sauts : perWeek 0, propose aussi day_style iso_hold), danse (hauteur des sauts). Pour « fais-moi des entraînements pour progresser en <sport> » : plyo avec le sport, perWeek = le nombre conseillé, add true, en plus des exercices de prévention du sport ; explique ce que vise le programme et cite honnêtement ses études (dis quand les preuves sont faibles).
 - method_style {"style":"evidence"|"varied"|"classic"} : evidence (par défaut) = séries classiques, autre forme seulement quand une étude montre un intérêt (séance courte, objectif de répétitions) ; varied = le coach alterne les formes, seulement si la personne demande de la variété ; classic = toujours des séries fixes.
+- Retirer un objectif de geste trouvé par ta recherche : main_goal {"clear":true,"extra":true,"kind":"sport","gesture":"<texte exact de l'objectif>"} (les autres objectifs restent).
 - main_goal {"kind":"strength"|"muscle"|"reps"|"weight"|"general"|"sport"|"power"|"mobility"|"health","text":"...","questId":"...","arena":"...","target":n,"load":n,"sport":"...","deadline":"AAAA-MM-JJ"} ou {"clear":true} : objectif principal (strength : max visé en kg sur questId ; reps : répétitions visées en une série sur questId, avec "load" = charge en kg si la personne en donne une (« 3 reps à 100 kg au squat » → reps, target 3, load 100) ; muscle : groupe arena tel qu'écrit dans les données ; weight : poids visé en kg, à perdre ou à prendre ; sport : progresser dans son sport ("sport" = identifiant comme pour l'action sport, sinon son sport actuel) : l'appli ajoute les exercices de force et de prévention du sport, en met 2 par séance, et règle les séances de sauts du sport ; power : explosivité (sauter, sprinter) : 2 séances avec des sauts par semaine + le premier gros exercice de chaque séance en version explosive ; mobility : souplesse par la musculation en grande amplitude (Alizadeh 2023 : autant que les étirements) ; health : santé et autonomie (grands mouvements du quotidien, équilibre ; après 60 ans un exercice rapide par séance)). Pour sport / power / mobility / health, n'ajoute PAS toi-même les exercices : l'appli le fait. La personne peut avoir PLUSIEURS objectifs : ajoute "extra":true pour un objectif EN PLUS du principal (4 au plus ; ex. objectif principal perdre du poids + "progresser aux tractions" → main_goal {"kind":"reps","questId":"<tractions>","extra":true} ou strength pour un exercice en charge) ; {"clear":true,"extra":true,"questId":"..."} retire un objectif en plus (sans questId / kind / arena : tous). Ne remplace JAMAIS l'objectif principal quand la personne en ajoute un. "target" est FACULTATIF pour strength / reps : sans chiffre précis (« juste faire mieux, petit à petit »), n'en invente pas et mets un text comme « Tractions : plus de répétitions, petit à petit ». L'appli assemble tout : un exercice visé revient dans chaque séance où il a sa place, en premier.
 - cardio {"on":true|false,"goal":"weight"|"endurance"|"health","kinds":["walk"|"run"|"bike"|"rower"|"elliptical"],"perWeek":n,"minutes":n,"runner":true|false,"refKm":n,"refMin":n,"days":[jours]} : séances de cardio proposées par le coach (marche, course, vélo, rameur, elliptique), en plus de la muscu. runner = la personne court déjà 20 min sans s'arrêter (sinon le coach commence par une alternance course / marche). refKm + refMin = un temps de course récent donné par la personne (ex. 5 km en 28,5 min) : l'appli en tire ses vitesses d'entraînement (Daniels) ; sans lui, elle guide au souffle (test de la parole) et, en marche, à 100 pas par minute ou plus (Tudor-Locke 2019). days = jours de la semaine où la personne veut son cardio (1 = lundi … 7 = dimanche) : l'appli ne met alors le cardio QUE ces jours-là ; [] = l'appli choisit. Quand la personne parle de ses jours de cardio, mets toujours days dans l'action, la liste « Prochaines séances de cardio prévues par l'appli » montre les réglages ACTUELS, avant ton action : après days, le cardio sera seulement sur ces jours-là (sauf jour de match ou de sport), donc cite ces jours et pas l'ancienne liste. Ne dis jamais qu'un changement est fait sans mettre l'action correspondante.
 Cardio et cœur : l'appli entraîne le cœur comme un muscle (minutes « cœur » par semaine, une minute intense compte double). Quand la personne demande du cardio, de la course, de la marche, ou veut perdre du poids ou améliorer son souffle, propose l'action cardio adaptée et explique avec ces repères et seulement eux : 150 à 300 min modérées par semaine ou 75 à 150 min intenses (OMS 2020) ; pour perdre du poids, plus de 250 min par semaine (ACSM 2009) ; fractionné 4 × 4 min à 90-95 % de la FC max = plus de progrès de VO2max que l'endurance lente (Helgerud 2007) ; fractionné et continu font perdre autant de graisse, le fractionné en moins de temps (Wewege 2017) ; surtout de l'allure facile et un peu d'intense (Stöggl 2014) ; débuter la course en alternant course et marche (NHS Couch to 5K) ; le cardio ne freine ni la force ni le muscle (Schumann 2022). FC max ≈ 208 − 0,7 × âge (Tanaka 2001). Problème de cœur, de tension ou reprise après longtemps : conseille l'avis d'un médecin.
@@ -328,26 +329,36 @@ function pagesIn(node: any, out: Map<string, string>) {
   if (typeof node.url === "string" && /^https?:\/\//.test(node.url) && (node.type === "web_search_result" || node.type === "web_search_result_location")) out.set(urlKey(node.url), node.url);
   Object.values(node).forEach(v => { if (v && typeof v === "object") pagesIn(v, out); });
 }
-const urlKey = (u: string) => String(u || "").trim().replace(/^https?:\/\/(www\.)?/i, "").replace(/[#?].*$/, "").replace(/\/+$/, "").toLowerCase();
+// adresse complète gardée (?id=… désigne souvent l'étude elle-même) ; seuls l'ancre et les marqueurs de suivi sont retirés
+const urlKey = (u: string) => String(u || "").trim().replace(/^https?:\/\/(www\.)?/i, "").replace(/#.*$/, "").replace(/([?&])utm_[^&]*/gi, "$1").replace(/&{2,}/g, "&").replace(/\?&+/, "?").replace(/[?&/]+$/, "").replace(/\/\?/, "?");
 
+const SEARCH_MS = 90_000;
+const FORMAT_MS = 45_000;
 /** 4.74 : cherche les meilleurs exercices pour un geste. Seuls l'activité, le geste et les précisions partent dans la recherche. */
 async function researchGesture(client: any, body: any): Promise<{ text: string; pages: Map<string, string> }> {
   const pages = new Map<string, string>();
+  const until = Date.now() + SEARCH_MS;
   const messages: any[] = [{ role: "user", content: `Activité : « ${clip(body.activity, 80)} ». Geste ou qualité à améliorer : « ${clip(body.gesture, 160)} ». ${clip(body.details, 300)}
 Cherche sur le web les exercices de musculation qui améliorent le plus ce geste chez un adulte qui s'entraîne en salle ou chez lui. Cherche en anglais, d'abord des essais et des revues (PubMed, PMC), puis l'analyse du geste (muscles, phases), puis des préparateurs physiques reconnus.
 Réponds en français, en 45 lignes au plus : 1) les muscles et les phases du geste ; 2) 8 à 10 exercices, les plus utiles d'abord, avec le matériel, le mouvement exact et pourquoi ; 3) ce que les études ont vraiment mesuré (population, durée, résultat), avec l'adresse complète de chaque page citée ; 4) les limites et les précautions. Uniquement des faits trouvés ; si aucune étude ne porte sur ce geste, écris-le.` }];
+  let text = "";
   for (let i = 0; i < 3; i++) {
+    // la plateforme coupe vers 150 s : la recherche s'arrête à SEARCH_MS, il reste de quoi mettre en forme
+    const left = until - Date.now();
+    if (left < (i ? 20_000 : 5_000)) break;
     const r: any = await client.beta.messages.create({
       model: SMART, max_tokens: 5000, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
       output_config: { effort: "low" },
       tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 5 }],
       messages,
-    } as any);
+    } as any, { timeout: left, maxRetries: 0 }).catch((e: any) => { if (text) return null; throw e; });
+    if (!r) break;
     pagesIn(r.content, pages);
+    text += (r.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("");
     if (r.stop_reason === "pause_turn") { messages.push({ role: "assistant", content: r.content }); continue; }
-    return { text: (r.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("").trim().slice(0, 14_000), pages };
+    break;
   }
-  return { text: "", pages };
+  return { text: text.trim().slice(0, 14_000), pages };
 }
 
 // ---------- Catalogue commun (exercices créés par le coach) ----------
@@ -375,8 +386,8 @@ async function serviceFetch(url: string, init: RequestInit = {}): Promise<Respon
 /** 4.55 : exercices ajoutés au catalogue commun par ce compte aujourd'hui (au plus 10 : anti-abus). */
 async function sharedCreatedToday(supaUrl: string, uid: string): Promise<number> {
   const today = new Date().toISOString().slice(0, 10);
-  const mine = await serviceFetch(`${supaUrl}/rest/v1/shared_exercises?select=id&created_by=eq.${encodeURIComponent(uid)}&created_at=gte.${today}`).then(r => (r && r.ok ? r.json() : [])).catch(() => []);
-  return Array.isArray(mine) ? mine.length : 0;
+  const mine = await serviceFetch(`${supaUrl}/rest/v1/shared_exercises?select=id&created_by=eq.${encodeURIComponent(uid)}&created_at=gte.${today}`).then(r => (r && r.ok ? r.json() : null)).catch(() => null);
+  return Array.isArray(mine) ? mine.length : NaN; // NaN : base illisible
 }
 const SHARED_PER_DAY = 10;
 
@@ -432,7 +443,7 @@ async function finishResearch(data: any, pages: Map<string, string>, uid: string
     if (String(e.catalogId || "").trim()) { exercises.push({ ...base, catalogId: plain(e.catalogId, 80) }); continue; }
     if (created >= 4 || !e.exercise || !plain(e.exercise.name, 60)) continue;
     created++;
-    const draft = JSON.stringify(cleanShared(e.exercise));
+    const draft = JSON.stringify({ exercise: cleanShared(e.exercise), until: Date.now() + 48 * 3600_000 }); // accepté pendant 48 h
     exercises.push({ ...base, name: plain(e.exercise.name, 60), draft, sig: await signDraft(uid, draft) });
   }
   const sources = (data.sources || []).map((s: any) => ({ title: plain(s.title, 140), url: pages.get(urlKey(s.url)) || "", finding: plain(s.finding, 260) })).filter((s: any) => s.url && s.title).slice(0, 5);
@@ -479,12 +490,15 @@ Deno.serve(async (req) => {
     if (!/^[0-9a-f-]{36}$/.test(me)) return json(401, { error: "auth" });
     const list = (Array.isArray(body.drafts) ? body.drafts : []).slice(0, 4);
     let room = SHARED_PER_DAY - (await sharedCreatedToday(supaUrl, me));
+    if (!Number.isFinite(room)) return json(503, { error: "server" });
     const items: any[] = [];
     for (const d of list) {
       const draft = String((d && d.draft) || "");
       if (!sameText(await signDraft(me, draft), String((d && d.sig) || ""))) { items.push({ error: "bad_draft" }); continue; }
+      const { exercise, until } = JSON.parse(draft);
+      if (!(until > Date.now())) { items.push({ error: "expired" }); continue; }
       if (room <= 0) { items.push({ error: "exercise_limit" }); continue; }
-      const r = await insertShared(JSON.parse(draft), supaUrl, me);
+      const r = await insertShared(exercise, supaUrl, me);
       if (!r.saved) { items.push({ error: "server" }); continue; }
       if (!r.already) room--;
       items.push({ id: r.id, exercise: r.exercise, already: !!r.already });
@@ -563,7 +577,7 @@ Deno.serve(async (req) => {
         { type: "text", text: `Catalogue des exercices (identifiant | nom | type | unité) :\n${clip(body.catalog, 45_000)}`, cache_control: { type: "ephemeral" } },
       ],
       messages,
-    } as any);
+    } as any, task === "research" ? { timeout: FORMAT_MS, maxRetries: 0 } : undefined);
     if (res.stop_reason === "refusal") return json(422, { error: "refused" });
     if (res.stop_reason === "max_tokens") return json(502, { error: "too_long" });
     const text = (res.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("");
@@ -576,6 +590,7 @@ Deno.serve(async (req) => {
     if (task === "form") data.usage = { input: res.usage?.input_tokens || 0, output: res.usage?.output_tokens || 0 };
     return json(200, { ok: true, data, model: res.model });
   } catch (e) {
+    if (task === "research" && /timed? ?out/i.test(String((e as any)?.message || ""))) return json(504, { error: "research_timeout" });
     if (e instanceof Anthropic.RateLimitError) return json(503, { error: "busy" });
     if (e instanceof Anthropic.AuthenticationError) return json(503, { error: "not_configured" });
     if (e instanceof Anthropic.APIError) return json(502, { error: "upstream", status: e.status });

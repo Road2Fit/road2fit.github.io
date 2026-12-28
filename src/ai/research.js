@@ -13,6 +13,9 @@ import { getExperience } from '../coach/experience';
 import { getCoachSettings } from '../coach/settings';
 
 const clean = (v, n) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, n);
+const nameKey = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+// les précisions partent dans une recherche web : jamais de santé, d'âge ni de poids (le profil sert seulement au choix final)
+const PRIVATE = /douleur|bless|\bmal\b|op[ée]r|genou|[ée]paule|malad|enceinte|\d+\s*(ans|kg|kilos)/i;
 const ROLES = ['speed', 'strength', 'control'];
 
 /** Ce qui sert à choisir les exercices : niveau, lieu, matériel, douleurs (jamais utilisé dans la recherche web elle-même). */
@@ -36,8 +39,10 @@ export function normalizeResearch(data, ask) {
   (Array.isArray(data && data.exercises) ? data.exercises : []).forEach(e => {
     if (!e || items.length >= 10) return;
     const extra = { role: ROLES.includes(e.role) ? e.role : 'strength', why: clean(e.why, 220) };
-    if (e.catalogId) {
-      const c = EXERCISE_CATALOG.find(x => x.id === e.catalogId && x.type === 'strength');
+    // « nouveau » qui existe déjà sous le même nom : celui de l'appli, pas de doublon dans le catalogue commun
+    const twin = !e.catalogId && e.name ? EXERCISE_CATALOG.find(x => x.type === 'strength' && nameKey(x.name) === nameKey(e.name)) : null;
+    if (e.catalogId || twin) {
+      const c = twin || EXERCISE_CATALOG.find(x => x.id === e.catalogId && x.type === 'strength');
       if (!c || noVolume(c.id) || seen.has(c.id)) return;
       seen.add(c.id);
       items.push({ catalogId: c.id, name: c.name, ...extra });
@@ -52,7 +57,7 @@ export function normalizeResearch(data, ask) {
 /** Lance la recherche. @returns {Promise<{ program, reply }>} program null si rien de solide (reply l'explique). */
 export async function researchGesture(state, ask) {
   const data = await callAi('research', {
-    activity: ask.activity, gesture: ask.gesture, details: ask.details, profile: researchProfile(state),
+    activity: ask.activity, gesture: ask.gesture, details: PRIVATE.test(ask.details || '') ? '' : ask.details, profile: researchProfile(state),
     catalog: catalogText(), library: MOVE_LIBRARY.filter(c => !noVolume(c.id)).map(c => `${c.id} | ${c.name} | ${c.equip}`).join('\n'),
   }, { timeoutMs: 175000 });
   const program = normalizeResearch(data, ask);
@@ -71,23 +76,22 @@ export function programText(p) {
   ].filter(Boolean).join('\n\n');
 }
 
-/** À « Appliquer » : enregistre les brouillons. @returns {Promise<{ program, notes }>} programme avec les seuls exercices disponibles. */
+/** À « Appliquer » : enregistre les brouillons ; lance une erreur si rien n'a pu être enregistré. @returns {Promise<{ program, notes }>} programme avec les seuls exercices disponibles. */
 export async function saveProgram(program) {
   const drafts = program.items.filter(i => i.draft);
   if (!drafts.length) return { program, notes: [] };
   const notes = [];
-  let saved = [];
-  try {
-    const data = await callAi('save_exercises', { drafts: drafts.map(({ draft, sig }) => ({ draft, sig })) });
-    saved = Array.isArray(data && data.items) ? data.items : [];
-  } catch (e) { notes.push(`Exercices nouveaux pas ajoutés : ${e.message}`); }
+  // panne ou coupure : l'erreur remonte, la proposition reste à accepter (un nom déjà enregistré est reconnu au nouvel essai)
+  const data = await callAi('save_exercises', { drafts: drafts.map(({ draft, sig }) => ({ draft, sig })) });
+  const saved = Array.isArray(data && data.items) ? data.items : [];
+  if (!saved.length || saved.some(r => r && r.error === 'server')) throw new Error('Les exercices nouveaux n’ont pas pu être enregistrés.');
   const ids = new Map();
   const asked = [];
   drafts.forEach((d, i) => {
     const r = saved[i];
     const [entry] = r && r.id && r.exercise ? addSharedExercises([{ id: r.id, data: r.exercise }]) : [];
     if (entry) { ids.set(d, entry); asked.push(entry.name); }
-    else if (r && r.error) notes.push(r.error === 'exercise_limit' ? `« ${d.name} » : limite de 10 nouveaux exercices par jour atteinte.` : `« ${d.name} » n’a pas pu être ajouté.`);
+    else if (r && r.error) notes.push(r.error === 'exercise_limit' ? `« ${d.name} » : limite de 10 nouveaux exercices par jour atteinte.` : `« ${d.name} » n’a pas pu être ajouté (recherche trop ancienne : redemande-la-moi si tu le veux).`);
   });
   if (asked.length) notes.unshift(`Animation demandée pour : ${asked.join(', ')}. En attendant, l’appli montre un mouvement proche.`);
   const items = program.items.map(i => {

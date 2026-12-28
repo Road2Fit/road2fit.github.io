@@ -81,6 +81,11 @@ function coachFitDuration(state, exercises, di, opts, targetMin, notes) {
     const big = ex.filter(e => e.sets > 3 && !e.manualSets && !e.repsFixed).sort((a, b) => b.sets - a.sets)[0];
     if (big) { big.sets -= 1; big.targetReps.pop(); continue; }
     const i = ex.length > 3 ? dropIdx(ex) : -1;
+    // 4.74 : exercices d'un geste en priorité : une série de moins ailleurs plutôt que de perdre le SEUL exercice d'un groupe
+    if (i >= 0 && opts.keep && opts.keep.size && arenaCount(ex[i].arena) === 1) {
+      const cut = ex.filter(e => e.sets > 2 && !e.manualSets && !e.repsFixed && !(Array.isArray(e.plan) && e.plan.length)).sort((x, y) => y.sets - x.sets || (kept(y) ? 1 : 0) - (kept(x) ? 1 : 0))[0];
+      if (cut) { cut.sets -= 1; cut.targetReps.pop(); continue; }
+    }
     if (i >= 0) { ex.splice(i, 1); continue; } // d'abord les muscles les moins prioritaires (mode optimisé)
     break;
   }
@@ -190,11 +195,14 @@ function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
   const upperDay = !allowedArenas || allowedArenas.some(a => !isLegArena(a) && !isAbsArena(a));
   const armHere = q => (!allowedArenas || allowedArenas.includes(arenaOf(q))) && (di.legsOk !== false || !isLegArena(arenaOf(q)));
   const armOk = q => coachable.has(q.id) && armHere(q) && sideOk(opts.side, q);
-  const programs = armPrograms(state, coach, di.iso).filter(p => p.custom || upperDay);
+  // seulement ce qui a sa place ce jour-là ; un geste sans exercice possible ne prend la place d'aucun autre
+  const programs = armPrograms(state, coach, di.iso).filter(p => p.custom || upperDay)
+    .map(p => ({ ...p, strength: p.strength.filter(armOk), throws: p.throws.filter(q => (p.custom ? armHere(q) : true)) }))
+    .filter(p => p.strength.length || p.throws.length);
   // élastique ou poulie : le même geste une seule fois par séance
   const sameMove = q => String(q.catalogId).replace(/_(band|cable)_/, '_');
   const armIn = [];
-  programs.forEach((p, k) => p.strength.filter(armOk).filter((q, i, l) => l.findIndex(x => sameMove(x) === sameMove(q)) === i && !armIn.some(x => x.id === q.id))
+  programs.forEach((p, k) => p.strength.filter((q, i, l) => l.findIndex(x => sameMove(x) === sameMove(q)) === i && !armIn.some(x => x.id === q.id))
     .slice(0, Math.min(k ? 1 : ARM_PER_SESSION, ARM_MAX - armIn.length)).forEach(q => armIn.push(q)));
   const armSet = new Set(armIn.map(q => q.id));
   const armAdd = armIn.filter(q => !quests.some(x => x.id === q.id));
@@ -207,7 +215,7 @@ function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
   }
   // un lancer, pas la veille d'un match (la personne peut toujours l'ajouter)
   const throwQ = (coach.matchDates || []).some(d => coachDaysBetween(di.iso, d) === 1) ? null
-    : programs.flatMap(p => p.throws.filter(q => (p.custom ? armHere(q) : true)))[0] || null;
+    : programs.flatMap(p => p.throws)[0] || null;
   // 4.65 : programme d'un objectif (sport, souplesse, santé) : 2 de ses exercices par séance au plus, les moins récents d'abord,
   // là où ils ont leur place ; ils peuvent être retirés pour tenir la durée (pas comme l'exercice d'un objectif chiffré)
   const lastDone = q => (q.history || []).map(h => h.date).sort().pop() || '';
@@ -222,7 +230,7 @@ function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
   }
   quests = restMuscles(state, quests, di.iso, notes);
   const armNames = [...(throwQ ? [throwQ] : []), ...quests.filter(q => armSet.has(q.id))].map(q => q.name);
-  if (armNames.length) notes.push(`Priorité à ton objectif (${programs.map(p => p.label).join(', ')}) : ${armNames.join(', ')}.`);
+  if (armNames.length) notes.push(`Priorité à ton objectif (${programs.filter(p => [...p.strength, ...p.throws].some(q => armSet.has(q.id) || (throwQ && q.id === throwQ.id))).map(p => p.label).join(', ')}) : ${armNames.join(', ')}.`);
   const focus = new Set(focusQ.filter(q => quests.some(x => x.id === q.id)).map(q => q.id));
   if (focus.size) {
     quests = [...quests.filter(q => focus.has(q.id)), ...quests.filter(q => !focus.has(q.id))];
