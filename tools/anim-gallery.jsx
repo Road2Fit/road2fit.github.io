@@ -12,7 +12,9 @@ const q = (params.get('q') || '').toLowerCase();
 const from = Number(params.get('from') || 0);
 const n = Number(params.get('n') || 12);
 const flat = ALL_SCENES.flatMap(s => [s, ...(s.alts || []).map(a => ({ id: s.id + '#' + a.key, name: s.name + ' — ' + a.label, scene: a.scene }))]);
-const list = flat.filter(s => !q || (s.id + ' ' + s.name).toLowerCase().includes(q)).slice(from, from + n);
+const ids = (params.get('ids') || '').split(',').filter(Boolean); // ?ids=a,b&steps=7 : tout le geste, étape par étape
+const steps = Math.max(2, Number(params.get('steps')) || 3);
+const list = ids.length ? flat.filter(s => ids.includes(s.id.split('#')[0])) : flat.filter(s => !q || (s.id + ' ' + s.name).toLowerCase().includes(q)).slice(from, from + n);
 
 function App() {
   return (
@@ -20,10 +22,8 @@ function App() {
       {list.map(s => (
         <div key={s.id} className="border border-slate-700 rounded p-1">
           <p className="text-[9px] font-bold truncate">{s.id} · {s.name}</p>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 2 }}>
-            <Figure scene={s.scene} pose={poseAt(s.scene.keys, 0)} muscleText={(movementFor(s.id.split('#')[0]) || {info: {}}).info?.m || ''} />
-            <Figure scene={s.scene} pose={poseAt(s.scene.keys, 0.5)} muscleText={(movementFor(s.id.split('#')[0]) || {info: {}}).info?.m || ''} />
-            <Figure scene={s.scene} pose={poseAt(s.scene.keys, 1)} muscleText={(movementFor(s.id.split('#')[0]) || {info: {}}).info?.m || ''} />
+          <div style={{ display: "grid", gridTemplateColumns: `repeat(${steps}, 1fr)`, gap: 2 }}>
+            {Array.from({ length: steps }, (_, k) => <Figure key={k} scene={s.scene} pose={poseAt(s.scene.keys, k / (steps - 1))} muscleText={(movementFor(s.id.split('#')[0]) || { info: {} }).info?.m || ''} />)}
           </div>
         </div>
       ))}

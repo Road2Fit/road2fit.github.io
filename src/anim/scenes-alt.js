@@ -276,12 +276,13 @@ export function rotaryTop() {
   };
 }
 
+/** Vue de dessus : la machine est sur le côté (à sa gauche, comme de face) ; les mains passent d'un côté du corps à l'autre. */
 export function woodchopTop() {
-  const mk = th => topPose(th, rotOf(th, 4, -46), rotOf(th, -6, -46));
+  const mk = th => topPose(th, rotOf(th, 3, -44), rotOf(th, -3, -44));
   return {
-    view: 'top', box: [70, 24, 180, 135], legs: 'standing', trace: 'wrist', loop: 'pingpong', keys: [mk(34), mk(0), mk(-34)],
-    equip: [pulley([C + 84, 40], 7)],
-    follow: [{ k: 'handle', at: 'wrist' }, { k: 'cable', from: [C + 84, 40], at: 'wrist', dash: '2 3' }],
+    view: 'top', box: [70, 24, 180, 135], legs: 'standing', hands: 'grip', trace: 'wrist', loop: 'pingpong', keys: [mk(-60), mk(0), mk(60)],
+    equip: [pulley([C - 84, TOPY - 30], 7)],
+    follow: [{ k: 'handle', at: 'wrist' }, { k: 'cable', from: [C - 84, TOPY - 30], at: 'wrist', dash: '2 3' }],
   };
 }
 

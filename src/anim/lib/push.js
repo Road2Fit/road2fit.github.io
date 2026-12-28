@@ -3,7 +3,7 @@ import { benchPress, fly, machinePress, pullover, pushUp } from '../scenes-push'
 import { plank, shoulderXFor } from '../scenes-pull';
 import { overheadExtension, kickback, pushdown, skullCrusher } from '../scenes-arms';
 import { ball, cable, db, flatBench, handle, inclineBench, line, mat, pad, plate, plates, pt, pulley, rect, shoulderOf, wood } from '../kit';
-import { ANKLE_Y, B, F, FL, FOOT, G, HIP, P, S, TBF, TFF, back, band, benchAt, benchSeat, chain, col, each, front, fwd, gear, hbar, highBar, kb, kneelUp, move, plus, side, smooth, still, swiss, to, trx } from './base';
+import { ANKLE_Y, B, F, FL, FOOT, G, HIP, P, S, TBF, TFF, back, band, benchAt, benchSeat, chain, col, each, front, fwd, gear, hbar, highBar, kb, kneelUp, move, plus, side, smooth, still, swiss, to, trx, wallAt } from './base';
 
 const A = ANKLE_Y;
 const SH = shoulderOf(HIP, -90);
@@ -90,7 +90,7 @@ export const CHEST = {
   x_trx_atomic: S(atomic(), 'Pieds dans les sangles : une pompe, puis les genoux vers la poitrine.'),
   ply_x_push_depth: S(depthPush(), 'Mains sur deux petites marches : laisse-toi tomber entre elles, puis repousse aussitôt pour y revenir. Pour habitués seulement.'),
   ply_x_push_kb: S(kbPlyo(), 'Une main sur une kettlebell : pousse assez fort pour décoller et changer de côté.'),
-  ply_x_ball_overhead: S({ keys: chain([[st(pt(SH, -8, -46)), 0], [st(pt(SH, -14, -34), { torso: -96 }), 0.5], [st(pt(SH, 30, -42), { torso: -80 }), 0.3], [st([225, -40], {}), 0.01], [st(pt(SH, 36, -30), { torso: -76 }), 0.35], [st(pt(SH, -8, -46)), 1]]).map(p => p), trace: false, loop: 'cycle', equip: [], follow: [] }, null),
+  ply_x_ball_overhead: S(null, 'Face à un mur solide, à 2 ou 3 m, un pied devant l’autre.'),
   // poulies
   x_cable_press_stand: S(cabStand([64, 66], [16, 6], [54, 4]), 'Dos aux poulies réglées à hauteur de poitrine, un pied devant, un pied derrière.'),
   x_cable_press_single: S(each(cabStand([64, 66], [16, 6], [54, 4]), farRest), 'Une seule poignée : le buste ne tourne pas pendant la poussée.'),
@@ -151,9 +151,19 @@ function supportHold() {
   const mk = y => P([146, y], -82, { foot: [130, y + 76], footBend: -1, toe: 100, hand: [156, 114], handBend: 1 });
   return { keys: [mk(110), mk(111)], loop: 'pingpong', hands: 'grip', equip: [pad([146, 118], [186, 118], 6), line([184, 118], [184, G], 4), line([150, 118], [150, G], 4)], follow: [] };
 }
-/** Lancer de médecine-ball au-dessus de la tête : la balle quitte les mains. */
+/** Lancer de ballon à deux mains (4.77) : pieds décalés, ballon armé derrière la tête, lancer, mur, rebond, rattrapé, on remonte. */
 CHEST.ply_x_ball_overhead.scene = (() => {
-  const on = (hand, torso = -90, o = {}) => P(HIP, torso, { foot: FOOT, footBend: -1, hand, handBend: 1, barX: 0, barY: 0, ...o });
-  return { keys: chain([[on(pt(SH, 6, -50)), 0], [on(pt(shoulderOf(HIP, -100), -10, -44), -100), 0.6], [on(pt(shoulderOf(HIP, -78), 26, -44), -78), 0.28], [on(pt(shoulderOf(HIP, -72), 42, -30), -72, { barX: 60, barY: 6 }), 0.14], [on(pt(shoulderOf(HIP, -70), 48, -14), -70, { barX: 170, barY: 60 }), 0.3], [on(pt(shoulderOf(HIP, -84), 30, 20), -84, { barX: 260, barY: 90 }), 0.7]]), trace: false, loop: 'cycle', equip: [], follow: [ball('bar', 10)] };
+  // hanche, buste, mains par rapport à l'épaule, ballon (rien = dans les mains, sinon sa position à l'écran)
+  const on = (hip, torso, h, at = null) => { const w = pt(shoulderOf(hip, torso), ...h); return P(hip, torso, { foot: [172, A], farFoot: [128, A], footBend: -1, hand: w, handBend: 1, barX: at ? at[0] - w[0] : 0, barY: at ? at[1] - w[1] : 0 }); };
+  const H = [148, 114];
+  return {
+    keys: chain([
+      [on(H, -90, [8, -50]), 0], [on([146, 117], -106, [-20, -34]), 0.55], [on([146, 117], -107, [-22, -32]), 0.12],
+      [on([153, 113], -84, [16, -50]), 0.2], [on([156, 113], -76, [34, -40]), 0.07],
+      [on([158, 114], -68, [46, -24], [276, 44]), 0.17], [on([158, 114], -68, [46, 4], [262, 120]), 0.22], [on([156, 114], -74, [46, 14], [240, 190]), 0.16],
+      [on([152, 114], -82, [42, 18], [214, 118]), 0.24], [on([150, 114], -86, [38, 18]), 0.18],
+      [on(H, -88, [38, -18]), 0.35], [on(H, -90, [8, -50]), 0.45], [on(H, -90, [8, -50]), 0.15],
+    ], 120), trace: false, loop: 'cycle', equip: [wallAt(286)], follow: [ball('bar', 10)],
+  };
 })();
 void B; void TBF; void back; void kneelUp; void benchAt; void highBar; void plus; void inclineBench; void pullover; void plates;

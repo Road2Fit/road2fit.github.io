@@ -11,7 +11,7 @@ import { applyMistake, mistakesFor } from '../anim/mistakes';
 const CYCLE_MS = 5200;
 // erreurs fréquentes : réalistes et propres à la posture de l'exercice (anim/mistakes.js)
 const LIST = animatedList();
-const viewLabel = sc => (sc.view === 'top' ? 'Vue de dessus' : sc.view === 'front' ? (sc.back ? 'Vue de dos' : 'Vue de face') : 'Vue de côté');
+const viewLabel = sc => sc.label || (sc.view === 'top' ? 'Vue de dessus' : sc.view === 'front' ? (sc.back ? 'Vue de dos' : 'Vue de face') : 'Vue de côté');
 
 function Bullets({ title, items, tone = 'text-slate-300', active = -1 }) {
   if (!items || !items.length) return null;

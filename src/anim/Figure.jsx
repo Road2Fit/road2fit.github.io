@@ -173,7 +173,7 @@ function frontHtml({ scene, pose, traces, muscles, ghost, L, effort, br }) {
     const m = x => (k === 0 ? 2 * f.c - x : x); // la gauche est le miroir de la droite
     return fn(e.from ? { ...e, from: unlean([e.fix ? e.from[0] : m(e.from[0]), e.from[1]], f, pose, scene) } : e.pivot ? { ...e, pivot: [m(e.pivot[0]), e.pivot[1]] } : e, sd);
   }).join('');
-  const others = fol.filter(e => !bars.includes(e)); const behind = others.filter(isBehind).map(e => each(e, follow)).join(''); const front = others.filter(e => !isBehind(e));
+  const others = fol.filter(e => !bars.includes(e)); const behind = others.filter(e => isBehind(e) && !e.under).map(e => each(e, follow)).join(''); const front = others.filter(e => !isBehind(e));
   if (pose.tilt) d.head = `<g transform="rotate(${rNum(pose.tilt)} ${rNum(f.headC[0])} ${rNum(f.headC[1] + 14)})">${d.head}</g>`; // tête inclinée sur le côté (4.69)
   const covers = e => ['plate', 'db', 'ball'].includes(e.k) && e.h === undefined;
   let s = '';
@@ -186,6 +186,7 @@ function frontHtml({ scene, pose, traces, muscles, ghost, L, effort, br }) {
   // lean (4.69) : buste incliné sur le côté, autour du bassin (flexion latérale, windmill) ; les jambes ne bougent pas
   const lean = pose.lean || 0; const g0 = lean ? `<g transform="rotate(${rNum(lean)} ${rNum(f.c)} ${rNum(f.hy)})">` : ''; const g1 = lean ? '</g>' : '';
   s += (lean || scene.leans ? '' : traces.map(traceSvg).join('')) + (ghost ? '' : aura(L, [f.c + f.shift, (f.sy + f.hy) / 2], 68)) + (barBehind ? g0 + barS + g1 : '') + d.legs + g0;
+  s += others.filter(e => e.under && isBehind(e)).map(e => each(e, follow)).join(''); // under : câble ou élastique accroché derrière la personne
   if (back) s += d.head + d.body; else s += d.body + d.head;
   s += (barBehind ? '' : barS) + behind + d.arms + front.filter(e => !covers(e)).map(e => each(e, follow)).join('') + d.hands + front.filter(covers).map(e => each(e, follow)).join('');
   return s + g1 + (ghost ? '' : (scene.equip || []).filter(e => e.front).map(fixed).join(''));

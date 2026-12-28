@@ -70,10 +70,17 @@ function bradford() {
 }
 const pr = prone(-38);
 // ---- geste d'attaque du volley (4.73) ----
-/** Bras levé à 90/90, vu de profil : le bras vient vers nous (raccourci), seul l'avant-bras tourne. */
-const rot90 = pts => smooth(pts.map(([x, y]) => st({ hand: pt(SH, x, y), elbowAt: pt(SH, 4, 1), farHand: pt(SH, 8, 50) })));
-const ROT90 = [[31, 3], [23, -18], [2, -26]];
-const rot90F = (ys, from) => ({ alts: [{ key: 'front', label: 'De face', scene: { ...front(ys.map(y => f({ hand: [206, 60 + y], handL: [134, 112] })), { follow: [band(from, { side: R })] }), elbows: 28 } }] });
+/**
+ * Bras levé à 90/90 (4.77, signalé par Gabin : de profil strict le bras disparaissait). Vue principale de trois quarts : la personne est tournée
+ * vers la droite, le bras levé sur le côté se voit en entier, le coude reste fixe et l'avant-bras passe de l'avant (vers l'accroche) au haut.
+ */
+const ELB = [203, 65];
+const FORE = [[13, 12], [17, -5], [10, -21], [-3, -26]]; // un peu vers le bas au départ : l'avant-bras vient aussi vers nous
+const q34 = (fore, equip, follow) => ({ label: 'Vue de trois quarts', ...front(smooth(fore.map(([x, y]) => F(160, 112, { hand: [ELB[0] + x, ELB[1] + y], elbowDy: 1, elbowLat: 24, freeL: true, handL: [135, 116], handBend: 1 }))), { hands: 'grip', equip: [FL(100), ...equip], follow: follow.map(e => ({ ...e, side: R })) }) });
+/** De profil : le coude, un peu en avant de l'épaule, ne bouge pas ; l'avant-bras tourne de l'horizontale à la verticale. */
+const PROF = [[40, 3], [33, -16], [16, -25], [8, -24]];
+const rot90 = pts => smooth(pts.map(([x, y]) => st({ hand: pt(SH, x, y), elbowAt: pt(SH, 14, 1), farHand: pt(SH, 6, 52) })));
+const rot9090 = (inv, note, f34, prof) => { const o = a => (inv ? [...a].reverse() : a); return S(q34(o(FORE), ...f34), note, { alts: [{ key: 'side', label: 'Vue de côté', scene: side(rot90(o(PROF)), { equip: prof[0], follow: prof[1] }) }] }); };
 /** Lancers à un bras : coude et main par rapport à l'épaule (bras écarté = raccourci), angles du bras libre, position du ballon (nulle = dans la main). */
 const ARMS = { up: [[22, -14], [26, -39]], cock: [[-4, -7], [-10, -32]], back: [[-3, -9], [-26, -20]], high: [[10, -25], [18, -49]], hit: [[24, -13], [47, -24]], low: [[22, 16], [43, 31]], down: [[12, 25], [24, 48]], catch: [[22, 8], [46, 0]] };
 const throwPose = (torso, arm, farArm, at = null) => { const sh = shoulderOf(HIP, torso); const [e, w] = ARMS[arm].map(q => pt(sh, ...q)); return P(HIP, torso, { foot: [130, A], farFoot: [171, A], footBend: -1, handBend: 1, hand: w, elbowAt: e, farArm, raw: true, barX: at ? at[0] - w[0] : 0, barY: at ? at[1] - w[1] : 0 }); };
@@ -94,9 +101,9 @@ export const SHOULDERS = {
   x_band_d2: S(front([f({ hand: [154, 109], ...oneL }), f({ hand: [202, 20], ...oneL })], { equip: [FL(100), ...post(84, 150)], follow: [band([84, 176], { side: R })] }), null),
   x_band_ext_rotation: S(rotation([{ hand: [166, 93], handL: undefined }, { hand: [205, 91], handL: undefined }], [band([160, 93])], []), 'Élastique tenu à deux mains, coudes collés au corps : écarte les mains.'),
   x_band_int_rotation: S(rotation([{ hand: [205, 91] }, { hand: [161, 93] }], [band([262, 93], { side: R })], post(262, 80)), 'Élastique accroché à hauteur de coude, du côté du bras qui travaille.'),
-  x_band_ext_rotation_90: S(side(rot90(ROT90), { equip: post(262, 14), follow: [band([262, 62])] }), 'Élastique accroché devant toi, à hauteur d’épaule. Le coude ne bouge pas.', rot90F([3, -18, -26], [206, 66])),
-  x_cable_ext_rotation_90: S(side(rot90(ROT90), { equip: col(262, 62), follow: [cable([262, 62], 'wrist'), handle('wrist')] }), 'Poulie réglée à hauteur d’épaule, poignée simple, face à la machine. Commence très léger. Le coude ne bouge pas.', { alts: [{ key: 'front', label: 'De face', scene: { ...front([3, -18, -26].map(y => f({ hand: [206, 60 + y], handL: [134, 112] })), { follow: [] }), elbows: 28 } }] }),
-  x_band_int_rotation_90: S(side(rot90([...ROT90].reverse()), { equip: post(46, 14), follow: [band([46, 40])] }), 'Élastique accroché derrière toi, à hauteur d’épaule. Le coude ne bouge pas.', rot90F([-26, -18, 3], [206, 52])),
+  x_band_ext_rotation_90: rot9090(false, 'Élastique accroché devant toi, à hauteur d’épaule. Le coude ne bouge pas.', [post(284, 50), [band([284, 84])]], [post(262, 14), [band([262, 62])]]),
+  x_cable_ext_rotation_90: rot9090(false, 'Poulie réglée à hauteur d’épaule, poignée simple, face à la machine. Commence très léger. Le coude ne bouge pas.', [col(284, 84), [cable([284, 84], 'wrist'), handle('wrist')]], [col(262, 62), [cable([262, 62], 'wrist'), handle('wrist')]]),
+  x_band_int_rotation_90: rot9090(true, 'Élastique accroché derrière toi, à hauteur d’épaule. Le coude ne bouge pas.', [post(60, 14), [band([60, 56], { under: true })]], [post(46, 14), [band([46, 40])]]),
   ply_x_spike_throw: S(spikeThrow(), 'Le geste de l’attaque, avec un ballon très léger lancé à pleine vitesse.'),
   ply_x_reverse_throw: S(reverseThrow(), 'Le geste inverse de l’attaque : il apprend à l’épaule à freiner le bras.'),
   x_band_face_pull: S(gear(facePull(), [band([262, 30])], { equip: post(262, 14) }), 'Élastique accroché en hauteur, devant toi.'),

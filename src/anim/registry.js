@@ -2,7 +2,7 @@ import { calfBack, lungeFront, overheadExtBack, cableFlyFront, chestMachineFront
 import { archerPullUp, backExtension, barbellRow, dbRow, invertedRow, pullUp, pulldown, seatedRow, shrugs } from './scenes-pull';
 import { curl, kickback, overheadExtension, pushdown, skullCrusher, tricepsMachine, wristCurl } from './scenes-arms';
 import { externalRotation, facePull, frontRaise, lateralRaise, overheadPress, rearFly, uprightRow } from './scenes-shoulders';
-import { assistedDip, beltSquat, deadliftMachine, declineMachine, highRow, pallof, pulloverMachine, rotaryTorso, shrugMachine, standingLegCurl, woodchop, woodchopFront } from './scenes-new';
+import { assistedDip, beltSquat, deadliftMachine, declineMachine, highRow, pallof, pulloverMachine, rotaryTorso, shrugMachine, standingLegCurl, woodchop } from './scenes-new';
 import { abMachine, hsObliqueCrunch, tgTotalAbdominal, abWheel, cableCrunch, captainChair, crunch, hangingRaise, hollowHold, plankHold, dragonFlag } from './scenes-core';
 import { bulgarianSquat, burpee, calfRaise, deadlift, gluteBridge, gluteKickback, goodMorning, hipMachine, hipThrust, legCurl, legExtension, legPress, lunge, mountainClimber, multiHip, squat, stepUp, wallBall, wallSit, burpeeBroadJump } from './scenes-legs';
 import { approachJump, ballSlam, blockJump, boxJump, broadJump, chestPass, clapPushUp, dropJump, pogo, singleLegHop, splitJump, squatJump } from './scenes-plyo';
@@ -258,7 +258,6 @@ alt('fp_diamond_pushups', 'head', 'Vue depuis la tête', { ...pushUpFront({ narr
 alt('dips', 'front', 'Vue de face', { ...dipsFront(), elbows: 4 });
 alt('fp_multihip', 'front', 'Vue de face', { ...multiHipFront(), elbows: 6 });
 alt('fp_high_row', 'front', 'Vue de face', { ...pulldownFront({ grip: 36, levers: true }), elbows: 'frontal' });
-alt('fp_woodchop', 'front', 'Vue de face', { ...woodchopFront(), elbows: 'frontal' });
 alt('fp_decline_press_machine', 'front', 'Vue de face', { ...chestMachineFront({ hammer: true }), elbows: 16 });
 export const ALL_SCENES = E;
 alt('deadlift', 'front', 'Vue de face', { ...deadliftFront({}), elbows: 3 });

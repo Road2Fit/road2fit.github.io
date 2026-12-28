@@ -113,18 +113,6 @@ export function deadliftMachine() {
   };
 }
 
-// ---------------- Bûcheron à la poulie (diagonale haute → basse) ----------------
-export function woodchop() {
-  const hip = [150, 111];
-  const sh = shoulderOf(hip, -90);
-  const c = { torso: -90, foot: [150, ANKLE_Y], footBend: -1, handBend: 1 };
-  return {
-    keys: [P(hip, -90, { torso: -90, foot: c.foot, footBend: -1, arm: [-50, -50] }), P(hip, -90, { torso: -90, foot: c.foot, footBend: -1, arm: [95, 85] })], trace: 'wrist', loop: 'pingpong',
-    equip: [line([262, -14], [262, G], 4), pulley([262, -14], 6), plates(268, 10, 18, 140, 3), rect(240, G - 6, 70, 6, '#334155', 2)],
-    follow: [cable([262, -14], 'wrist'), handle('wrist')],
-  };
-}
-
 // ---------------- Pallof press (anti-rotation, poulie à hauteur de poitrine) ----------------
 export function pallof() {
   const hip = [150, 111];
@@ -138,12 +126,15 @@ export function pallof() {
 }
 void db;
 
-// Bûcheron : vue de face (diagonale du haut à droite vers le bas à gauche, le buste suit)
-export function woodchopFront() {
-  const mk = (x, y, tw, xl, yl) => ({ c: C, hipY: 112, twist: tw, foot: [C + 14, 194], hand: [C + x, y], handL: [C + xl, yl], handBend: 1, freeL: true });
+// ---------------- Bûcheron à la poulie (4.77, signalé par Gabin : l'ancienne vue de profil baissait les bras face à la machine) ----------------
+/** De face, la machine sur le côté : bras presque tendus, de la poulie haute jusqu'à l'extérieur de la cuisse opposée ; épaules et hanches tournent, genoux souples. */
+export function woodchop() {
+  const mk = (hipY, tw, x, y, bend) => ({ c: C, hipY, twist: tw, bend, foot: [C + 22, 194], hand: [C + x, y], handL: [C + x - 5, y + 3], handBend: 1, freeL: true, flat: true });
+  const keys = [mk(112, 58, 32, 26, 0), mk(114, 0, 4, 84, 0.05), mk(121, -58, -36, 122, 0.25)];
+  keys.smooth = true;
   return {
-    view: 'front', trace: 'wrist', loop: 'pingpong', keys: [mk(46, 36, 30, 34, 48), mk(4, 116, -30, -4, 118)],
-    equip: [rect(C - 40, G - 6, 80, 6, '#334155', 2), line([C + 96, -14], [C + 96, G], 4), pulley([C + 96, -14], 6)],
-    follow: [{ k: 'handle', at: 'wrist', side: 'R' }, { k: 'cable', from: [C + 96, -14], at: 'wrist', side: 'R', dash: '3 3' }],
+    view: 'front', trace: 'wrist', loop: 'pingpong', hands: 'grip', keys,
+    equip: [rect(C - 50, G - 6, 100, 6, '#334155', 2), line([262, -14], [262, G], 4), pulley([262, -14], 6), plates(270, 10, 18, 140, 3), rect(244, G - 6, 54, 6, '#334155', 2)],
+    follow: [{ k: 'handle', at: 'wrist', side: 'R' }, { ...cable([262, -14], 'wrist'), side: 'R' }],
   };
 }

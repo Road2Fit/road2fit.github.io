@@ -2,6 +2,16 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.77',
+    date: '2026-12-29',
+    title: 'Animations corrigées',
+    items: [
+      'Bûcheron à la poulie : la machine est sur le côté, tu tires en diagonale jusqu’à la cuisse opposée en tournant le buste.',
+      'Lancer de ballon au-dessus de la tête : le ballon part de derrière la tête, rebondit et revient dans les mains.',
+      'Rotations bras levé (élastique et poulie) : vue de trois quarts, on voit le coude rester fixe et l’avant-bras tourner.',
+    ],
+  },
+  {
     version: '4.76',
     date: '2026-12-29',
     title: 'Ta journée dans l’ordre où tu l’as faite',

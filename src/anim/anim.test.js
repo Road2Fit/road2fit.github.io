@@ -57,6 +57,7 @@ describe('animations des exercices', () => {
     for (const s of ALL_SCENES) {
       for (const a of s.alts) {
         n++;
+        if (!a.scene.view && s.scene.view === 'front') { for (let i = 0; i <= 20; i++) for (const q of ['elbow', 'wrist', 'knee', 'ankle']) expect(solvePose(poseAt(a.scene.keys, i / 20))[q].every(Number.isFinite), s.id + ' ' + a.key).toBe(true); continue; } // vue principale de face : le profil est la 2e vue (4.77)
         expect(['front', 'top'], s.id + ' ' + a.key).toContain(a.scene.view);
         for (let i = 0; i <= 20; i++) {
           const f = a.scene.view === 'top' ? { ...solveTop(poseAt(a.scene.keys, i / 20)), headC: solveTop(poseAt(a.scene.keys, i / 20)).head } : solveFront(poseAt(a.scene.keys, i / 20));
