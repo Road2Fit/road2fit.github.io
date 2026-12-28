@@ -3,6 +3,7 @@
 // Repères (voir data/methodSources.js) : à volume égal, aucune forme ne fait clairement plus de muscle que les séries
 // classiques ; certaines font gagner du temps (dégressives, repos-pause, myo-reps, supersets) ou servent la force
 // (série lourde, séries fractionnées). Le coach les alterne pour varier, gagner du temps et viser l'objectif choisi.
+import { BASE_PACE, currentPace } from './pace';
 import { pctForReps } from './profiles';
 import { coachRound, coachStep } from './settings';
 import { holdPoint, negativesFit } from './contraction';
@@ -282,7 +283,7 @@ export const CONTRACTION_METHODS = ['iso_pause', 'iso_hold', 'eccentric', 'explo
 // comptait 8 repos de trop, jusqu'à 4 min chacun) et sans le temps de passer d'un exercice à l'autre.
 // Maintenant : temps réel de chaque série (installation + répétitions), repos ENTRE les séries seulement, puis
 // CHANGE_MIN pour ranger, aller au poste suivant et le régler.
-export const CHANGE_MIN = 1;
+export const CHANGE_MIN = BASE_PACE.change;
 /** Durée d'une série (secondes) : installation + ≈ 3 s par répétition ; sauts ≈ 2 s ; tenue : sa durée. */
 export function setWorkSec(reps, { plyo = false, timed = false, uni = false } = {}) {
   const r = Math.max(0, Number(reps) || 0) * (uni ? 2 : 1); // un côté puis l'autre : deux fois plus de répétitions
@@ -292,13 +293,16 @@ export function setWorkSec(reps, { plyo = false, timed = false, uni = false } = 
 // exercices faits un côté après l'autre (répétitions comptées par côté) : lib/unilateral.js (4.58)
 const kindOf = e => ({ plyo: /^ply_/.test(String((e && e.catalogId) || '')), timed: !!(e && e.timed), uni: isUnilateral(e) });
 
+/** Temps d'une série d'un plan (s), sans son repos : répétitions, tenues, descentes lentes. */
+export const planPartSec = (p, k) => setWorkSec(p.reps, k) + (Number(p.hold) || 0) * (p.holdEach ? p.reps : 1) + (Number(p.ecc) || 0) * (Number(p.reps) || 0);
+
+// 4.75 : le rythme réel de la personne (pace.js) multiplie séries et repos, et remplace CHANGE_MIN et les 5 min de mise en route
 /** Durée estimée (minutes) d'un plan série par série (forme de séries). `e` = l'exercice (sauts, tenue). */
 export const planMinutes = (plan, e = null) => {
   const k = kindOf(e);
-  const sec = plan.reduce((s, p, i) => s + setWorkSec(p.reps, k)
-    + (Number(p.hold) || 0) * (p.holdEach ? p.reps : 1) + (Number(p.ecc) || 0) * (Number(p.reps) || 0)
-    + (i < plan.length - 1 ? Number(p.rest) || 0 : 0), 0);
-  return sec / 60 + CHANGE_MIN;
+  const pace = currentPace();
+  const sec = plan.reduce((s, p, i) => s + planPartSec(p, k) + (i < plan.length - 1 ? Number(p.rest) || 0 : 0), 0);
+  return (sec * pace.set) / 60 + pace.change;
 };
 
 /** Durée estimée (minutes) d'un exercice de la séance. Superset : le 1er de la paire enchaîne sur l'autre (15 s). */
@@ -309,12 +313,13 @@ export function exerciseMinutes(e) {
   const reps = Array.from({ length: n }, (_, i) => Number((e.targetReps || [])[i] ?? (e.targetReps || [])[0]) || 8);
   const k = kindOf(e);
   const work = reps.reduce((s, r) => s + setWorkSec(r, k), 0);
-  if (e.superset && e.superset.first) return (work + 15 * n) / 60;
-  return (work + (n - 1) * (Number(e.restSec) || 0)) / 60 + CHANGE_MIN;
+  const pace = currentPace();
+  if (e.superset && e.superset.first) return ((work + 15 * n) * pace.set) / 60;
+  return ((work + (n - 1) * (Number(e.restSec) || 0)) * pace.set) / 60 + pace.change;
 }
 
 /** Durée estimée d'une séance (minutes) : échauffement général 5 min + chaque exercice. */
-export const sessionMinutes = exercises => Math.round(5 + (exercises || []).reduce((s, e) => s + exerciseMinutes(e), 0));
+export const sessionMinutes = exercises => Math.round(currentPace().start + (exercises || []).reduce((s, e) => s + exerciseMinutes(e), 0));
 
 /** Applique une méthode à un objectif d'exercice : séries, répétitions et charges détaillées. */
 export function withMethod(e, id, why = '') {

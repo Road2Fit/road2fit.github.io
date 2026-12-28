@@ -255,6 +255,7 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
     if (!form) clearClip(); // vidéo de la série précédente non gardée : effacée
     // 4.33 : la série qui vient d'être faite, pour corriger son nombre de reps pendant le repos
     fx.lastSet = { questId: it.questId, j };
+    fx.times = [...(g.times || []), { q: it.questId, j, t: Date.now() }]; // 4.75 : heure de chaque série, pour apprendre le rythme de la personne
     const done = d.done.map((x, k) => (k === j ? true : x));
     // record battu sur cette série ? (seulement s'il y a déjà un historique) : fêté sur l'écran de repos
     let pr = null;

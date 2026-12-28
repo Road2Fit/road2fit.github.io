@@ -28,6 +28,7 @@ export const INITIAL_STATE = {
   avatarOwned: [],
   privacyConsent: null, // 4.47 : { version, at } : accord sur la politique de confidentialité (comptes en ligne) // objets achetés dans la boutique de l'avatar (4.40, anim/shop.js)
   animFlags: [],                                // animations signalées comme fausses : { id, animId, view, name, at }
+  sessionTimes: [],                             // 4.75 : durée réelle des séances guidées ({ id, date, min, est, set, change, start }, coach/sessionTiming.js)
   maxRecords: {},                               // records réels saisis dans l'onglet « Mes maxima » (clé = id de l'exercice)
   unlockedAchievements: [],
   claimedChallenges: [],

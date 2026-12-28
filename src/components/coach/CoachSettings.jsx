@@ -1,3 +1,4 @@
+import { paceText } from '../../coach/pace';
 import { useState } from 'react';
 import { Art } from '../Art';
 import { coachSlotFor } from '../../coach/planning';
@@ -105,6 +106,14 @@ export function CoachSettings({
             {n === 0 ? 'Libre' : `${n} min`}
           </button>
         ))}
+      </div>
+      {/* 4.75 : durée estimée adaptée au rythme réel, mesuré pendant les séances guidées */}
+      <div className="text-xs" data-testid="pace">
+        <label className="flex items-center gap-2 text-slate-300 font-bold">
+          <input type="checkbox" checked={!coach.paceOff} onChange={e => updateCoach({ paceOff: !e.target.checked })} data-testid="pace-on" className="w-4 h-4 accent-pink-500" />
+          Durée estimée adaptée à mon rythme
+        </label>
+        {!coach.paceOff && <p className="text-slate-400 mt-1" data-testid="pace-text">{paceText() || 'Se règle toute seule à partir de ta prochaine séance guidée.'}</p>}
       </div>
       <div className="flex flex-wrap items-center gap-1.5 text-xs">
         <label className="text-slate-300 font-bold mr-1" htmlFor="coach-sport">Mon sport régulier :</label>

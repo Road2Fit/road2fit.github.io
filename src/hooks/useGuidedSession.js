@@ -15,6 +15,8 @@ import { formatDayFr, getTodayISODate, toLocalISODate } from '../lib/dates';
 import { isTimedQuest } from '../lib/quests';
 import { applyStrengthSession } from '../lib/sessionRecord';
 import { METHODS } from '../coach/methods';
+import { MAX_TIMES } from '../coach/pace';
+import { measureSession } from '../coach/sessionTiming';
 import { LIVE_TYPES, applyLive } from '../coach/liveSession';
 import { applyActions } from '../ai/actions';
 import { canUnilateral, defaultZones, guessZones, isUnilateral, withZones, zonesOf } from '../lib/unilateral';
@@ -316,6 +318,8 @@ export function useGuidedSession({
       triggerToast('Séance vide', 'Aucune série validée : rien n’a été enregistré.', 0, 'ℹ️');
       return;
     }
+    let timing = null;
+    try { timing = measureSession(g, today); } catch (e) { /* mesure impossible : séance enregistrée quand même */ }
     newUnlocked.add('first_blood');
     const award = computeXp(gameState, xpEarned, today, 'session');
     setGameState(prev => ({
@@ -323,6 +327,7 @@ export function useGuidedSession({
       ...computeXp(prev, xpEarned, today, 'session').patch,
       unlockedAchievements: Array.from(new Set([...(prev.unlockedAchievements || []), ...newUnlocked])),
       quests: updatedQuests,
+      ...(timing ? { sessionTimes: [...(prev.sessionTimes || []).filter(x => x.id !== timing.id), timing].slice(-MAX_TIMES) } : {}),
       ...(Object.keys(records).length ? { maxRecords: Object.entries(records).reduce((m, [id, rec]) => { const k = rec.kg !== undefined ? 'kg' : 'extraKg'; return m[id] && Number(m[id][k]) >= rec[k] ? m : { ...m, [id]: { ...rec, date: today } }; }, { ...(prev.maxRecords || {}) }) } : {}),
     }));
     setSelectedDate(today);
@@ -338,7 +343,7 @@ export function useGuidedSession({
     }
     playGameSound(bossQuest ? 'boss' : 'xp', gameState.soundEnabled);
     triggerToast('Séance guidée terminée !', `${doneEx} exercice(s) enregistré(s)` + xpNote(award), award.gained, bossQuest ? '👑' : '🎵');
-    try { setRecap(coachSessionRecap(gameState.quests, updatedQuests, g, today, award.gained, gameState)); } catch (err) {}
+    try { setRecap({ ...coachSessionRecap(gameState.quests, updatedQuests, g, today, award.gained, gameState), timing }); } catch (err) {}
     if (bossQuest) openLevelUpModal(bossQuest);
   };
 

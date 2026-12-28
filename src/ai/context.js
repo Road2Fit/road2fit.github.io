@@ -1,4 +1,5 @@
 // Ce que le coach intelligent reçoit : un résumé texte compact des données utiles (jamais de photo, d'e-mail, de note de pesée ni de prénom).
+import { paceText } from '../coach/pace';
 import { proContextLine } from '../coach/proBalance';
 import { MOVE_LIBRARY, searchLibrary } from '../data/moveLibrary';
 import { sportLoadLine } from '../coach/sportLoad';
@@ -129,6 +130,7 @@ export function coachContext(state, today, { overview } = {}) {
   lines.push(cardioLine(state, today));
   const rythme = { trio: 'rythme corps entier + jambes + haut du corps (split "trio")', ppl: 'rythme push / pull / legs (split "ppl")', upperlower: 'rythme haut / bas (split "upperlower")' }[c.splitMode] || 'rythme automatique (split "auto" : corps entier jusqu’à 3 séances, au-delà haut / bas ou push / pull / legs)';
   lines.push(`Réglages : ${c.splitMode === 'trio' ? 3 : c.sessionsPerWeek} séances de muscu par semaine, ${rythme}, durée ${Number(c.sessionMinutes) ? `${c.sessionMinutes} min` : 'libre'}, jours de salle : ${gym.length ? gym.map(d => `${dayName(d)} (${toAiDay(d)})`).join(', ') : 'non précisés'}.`);
+  if (paceText() && !c.paceOff) lines.push(`Durées estimées réglées sur son rythme réel (${paceText()}).`);
   lines.push(`Sport régulier : ${c.sport || 'aucun'}${(c.volleyDays || []).length ? `, jours : ${c.volleyDays.map(d => `${dayName(d)} (${toAiDay(d)})`).join(', ')}` : ''}. Matchs à venir : ${(c.matchDates || []).filter(d => d >= today).slice(0, 6).join(', ') || 'aucun'}.`);
   // 4.52.1 (retour de Gabin : volley annulé le 26/11 mais toujours annoncé par le coach) : le VRAI planning de sport des
   // 14 prochains jours, annulations (volleySkips) et ajouts (volleyExtra) compris, pas seulement les jours habituels
