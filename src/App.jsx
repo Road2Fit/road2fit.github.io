@@ -253,7 +253,7 @@ export function App() {
   });
 
   const {
-    guided, setGuided, guidedOpen, setGuidedOpen, startGuided, handleFinishGuided, recap, setRecap, swapChoices, swapExercise, undoSwap, applyLiveActions,
+    guided, setGuided, guidedOpen, setGuidedOpen, startGuided, handleFinishGuided, recap, setRecap, swapChoices, swapExercise, undoSwap, applyLiveActions, setPlankSides,
   } = useGuidedSession({
     gameState, openLevelUpModal: levelUp.openLevelUpModal, setGameState, setSelectedDate, setSelectedJournalDay, triggerToast, isLoaded: sync.isLoaded,
   });
@@ -345,6 +345,7 @@ onCancel={() => { setGuided(null); setGuidedOpen(false); }}
 swapChoices={swapChoices}
 onSwap={swapExercise}
 onUndoSwap={undoSwap}
+onPlankSides={setPlankSides}
  liveCoach={{ ask: aiStatus(gameState) === 'ok' ? (t, hh) => askLiveCoach(gameState, guided, getTodayISODate(), t, hh) : null, apply: applyLiveActions }}/>
 )}
 <RestTimer guidedOpen={!!(guided && guidedOpen)} soundEnabled={gameState.soundEnabled} />

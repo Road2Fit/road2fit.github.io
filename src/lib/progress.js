@@ -1,5 +1,6 @@
 import { countValidatedSets, formatSetsBreakdown, getSetDetailsArray, isTimedQuest, repUnit } from './quests';
 import { assistText } from './assist';
+import { hasSides, isPlank } from './unilateral';
 
 // Progression d'un exercice (objectif atteint, niveau suivant) et comparaison avec la séance précédente.
 export function evaluateQuestProgress(quest) {
@@ -97,6 +98,13 @@ if (goalMode === 'free_mode') return { percent: 100, isBossDefeated: false, vali
 }
 
 export function compareWithPreviousSession(quest, currentEntry, prevEntry) {
+  // 4.72 : planche avec les côtés un jour et sans l'autre : on compare seulement la meilleure série au centre
+  const zonesKey = e => (hasSides(e.setZones) ? e.setZones.join() : '');
+  if (prevEntry && isPlank(quest) && zonesKey(currentEntry) !== zonesKey(prevEntry)) {
+    const center = e => (e.setDetails || []).filter((_, i) => !hasSides(e.setZones) || (e.setZones[i] !== 'right' && e.setZones[i] !== 'left')).map(Number);
+    const one = e => { const { setZones, ...rest } = e; const c = center(e); return { ...rest, setDetails: [c.length ? Math.max(...c) : 0], sets: 1, goalSets: 1 }; };
+    if (center(currentEntry).length && center(prevEntry).length) return compareWithPreviousSession(quest, one(currentEntry), one(prevEntry));
+  }
   if (!prevEntry) {
     return {
       isFirst: true,

@@ -2,6 +2,18 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.72',
+    date: '2026-12-28',
+    title: 'Planche : centre, bras droit, bras gauche',
+    items: [
+      'Gainage planche : coche « Avec les obliques » pour faire une série au centre, une sur le bras droit et une sur le bras gauche.',
+      'La case est sur la prochaine séance, au début de l’exercice et dans le résumé de fin. Dans le résumé, touche une série pour changer son côté.',
+      'Chaque côté a sa propre durée, qui progresse séparément du centre.',
+      'Les séries sur les côtés comptent pour les obliques dans l’équilibre des muscles et sur l’image de ta journée.',
+      'Tu peux aussi corriger une ancienne séance dans le Journal, ou le dire au micro : « 45 secondes au centre, 30 bras droit, 30 bras gauche ».',
+    ],
+  },
+  {
     version: '4.71',
     date: '2026-12-26',
     title: 'Ta séance sur un seul écran, à partager',

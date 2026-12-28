@@ -17,7 +17,7 @@ import { applyStrengthSession } from '../lib/sessionRecord';
 import { METHODS } from '../coach/methods';
 import { LIVE_TYPES, applyLive } from '../coach/liveSession';
 import { applyActions } from '../ai/actions';
-import { canUnilateral, isUnilateral } from '../lib/unilateral';
+import { canUnilateral, defaultZones, guessZones, isUnilateral, withZones, zonesOf } from '../lib/unilateral';
 import { endSessionStatus, pushSessionStatus } from '../lib/sessionNotify';
 import { perfOf } from '../data/perfMeasure';
 import { assistsOf, loadsOf, weightedMean } from '../lib/setLoads';
@@ -51,7 +51,7 @@ export function useGuidedSession({
     const last = es[es.length - 1];
     if (!last || !Array.isArray(last.setDetails) || !last.setDetails.length) return null;
     const reps = last.setDetails;
-    return { date: last.date, reps, loads: Array.isArray(last.setLoads) ? last.setLoads : reps.map(() => Number(last.value) || 0), assists: Array.isArray(last.setAssists) ? last.setAssists : reps.map(() => Number(last.assistanceKg) || 0) };
+    return { date: last.date, reps, ...(Array.isArray(last.setZones) ? { zones: last.setZones } : {}), loads: Array.isArray(last.setLoads) ? last.setLoads : reps.map(() => Number(last.value) || 0), assists: Array.isArray(last.setAssists) ? last.setAssists : reps.map(() => Number(last.assistanceKg) || 0) };
   };
 
 // meilleures performances de l'exercice (pour fêter un record pendant la séance) : 1RM estimé (Epley), répétitions au poids du corps, secondes tenues
@@ -183,6 +183,31 @@ export function useGuidedSession({
       if (a.type === 'live_swap') swapExercise(a.args.questId, a.args.toQuestId ? { questId: a.args.toQuestId } : { catalogId: a.args.catalogId });
       else if (a.type === 'live_add') addLiveExercise(a.args);
       else if (LIVE_TYPES.includes(a.type)) setGuided(prev => applyLive(prev, a));
+    });
+  };
+  // 4.72 : planche au centre seulement ou aussi sur chaque bras : choisi pendant la séance ou dans le résumé, gardé ensuite
+  const setPlankSides = (questId, on) => {
+    const today = getTodayISODate();
+    const q = (gameState.quests || []).find(x => x.id === questId);
+    if (!q || !guided) return;
+    const zones = on ? zonesOf({ ...q, zones: q.zones }) || defaultZones(q) : null;
+    setGameState(prev => withZones(prev, questId, zones));
+    setGuided(prev => {
+      const items = prev.items.slice();
+      const i = items.findIndex(x => x.questId === questId);
+      const dd = i >= 0 ? prev.data[questId] : null;
+      if (!dd) return prev;
+      const doneCount = dd.done.filter(Boolean).length;
+      if (doneCount) {
+        // des séries sont déjà faites : on ne change que ce qui est noté, jamais les durées
+        const guess = guessZones(doneCount);
+        let k = 0;
+        items[i] = { ...items[i], zones: on ? dd.done.map(x => (x ? guess[k++] : 'center')) : null };
+        return { ...prev, items };
+      }
+      const e = computeExerciseTarget({ ...q, zones }, { ...profileOpts(gameState, today), today });
+      items[i] = { ...items[i], zones: e.zones || null, sets: e.sets, targetReps: e.targetReps, reason: e.reason, manualSets: e.manualSets, plan: null, method: 'straight' };
+      return { ...prev, items, data: { ...prev.data, [questId]: { ...dataFor(items[i]), ...(dd.rpe ? { rpe: dd.rpe } : {}) } } };
     });
   };
   const undoSwap = () => {
@@ -356,5 +381,5 @@ export function useGuidedSession({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [guided && guided.startedAt, (gameState.quests || []).length > 0]);
 
-  return { guided, setGuided, guidedOpen, setGuidedOpen, startGuided, handleFinishGuided, recap, setRecap, swapChoices, swapExercise, undoSwap, applyLiveActions };
+  return { guided, setGuided, guidedOpen, setGuidedOpen, startGuided, handleFinishGuided, recap, setRecap, swapChoices, swapExercise, undoSwap, applyLiveActions, setPlankSides };
 }

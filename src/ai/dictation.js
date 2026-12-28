@@ -5,6 +5,7 @@ import { completeCardio } from '../lib/cardioComplete';
 import { MAX_ROUNDS, finishCircuits, repsFromSeconds } from '../lib/circuit';
 import { stripAccents } from '../lib/text';
 import { assistText } from '../lib/assist';
+import { cleanZones, zoneNote } from '../lib/unilateral';
 import { EXERCISE_CATALOG } from '../data/catalog';
 import { isTimedCatalog, isTimedQuest } from '../lib/quests';
 import { METHODS, methodLabel } from '../coach/methods';
@@ -67,6 +68,7 @@ export function aiDictationItems(data, state, heard = []) {
     const assistanceKg = unit === 'reps' ? Math.min(...assists) : 0;
     const differs = arr => arr.some(v => v !== arr[0]);
     const kinds = sets.map(s => (['top', 'backoff', 'drop', 'mini', 'amrap', 'cluster'].includes(s.kind) ? s.kind : 'work'));
+    const setZones = cleanZones(ref || { name, type: 'strength' }, sets.map(s => s.zone), sets.length); // 4.72 : planche, machines à obliques
     const method = METHODS[it.method] && it.method !== 'straight' ? it.method : null;
     out.push({
       ...base, category: (ref && ref.category) || 'Pectoraux', type: 'strength', unit, timed,
@@ -75,9 +77,10 @@ export function aiDictationItems(data, state, heard = []) {
       setAssists: unit === 'reps' && differs(assists) ? assists : undefined,
       setKinds: kinds.some(k => k !== 'work') ? kinds : undefined,
       method: method || undefined,
+      setZones: setZones || undefined,
       ...(circuit ? { circuit } : {}),
       calories: calculateStrengthCalories({ unit, timed, weightKg: unit === 'kg' ? weightKg : 0, assistanceKg, setDetails, rpe: rpe || 7, userWeightKg }),
-      summary: `${unit === 'kg' ? (differs(loads) && anyKg ? `${loads.join('/')} kg • ` : `${weightKg} kg • `) : ''}[${setDetails.join(' - ')} ${timed ? 's' : 'reps'}]${fromSec ? ` (estimé pour ${fromSec} s)` : ''}${unit === 'reps' && !timed && assistanceKg ? ` (${assistText(assistanceKg)})` : ''}${rpe ? ` • ressenti ${rpe}/10` : ''}${method ? ` • ${methodLabel(method)}` : ''}`,
+      summary: `${unit === 'kg' ? (differs(loads) && anyKg ? `${loads.join('/')} kg • ` : `${weightKg} kg • `) : ''}[${setDetails.join(' - ')} ${timed ? 's' : 'reps'}]${setZones ? ` • ${zoneNote(setZones, setDetails)}` : ''}${fromSec ? ` (estimé pour ${fromSec} s)` : ''}${unit === 'reps' && !timed && assistanceKg ? ` (${assistText(assistanceKg)})` : ''}${rpe ? ` • ressenti ${rpe}/10` : ''}${method ? ` • ${methodLabel(method)}` : ''}`,
     });
   });
   return finishCircuits(out, userWeightKg);

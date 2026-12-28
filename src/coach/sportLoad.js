@@ -5,6 +5,7 @@ import { noVolume } from '../data/moveLibrary';
 import { SETS_PER_HOUR, sportMusclesOf } from '../data/sportMuscles';
 import { getAllEntries } from '../lib/quests';
 import { addDaysISO } from '../lib/dates';
+import { zoneParts } from '../lib/unilateral';
 import { arenaBand, arenasOf, coarseOf, isOptimized } from '../data/muscles';
 
 const r1 = x => Math.round(x * 10) / 10;
@@ -88,8 +89,7 @@ export function sportCovered(state, iso) {
   });
   if (!Object.keys(sport).length) return out;
   entries.filter(e => e.quest.type === 'strength' && !noVolume(e.quest.catalogId)).forEach(e => {
-    const n = Array.isArray(e.setDetails) ? e.setDetails.length : Number(e.sets) || 0;
-    arenasOf(e.quest).forEach((a, i) => { str[a] = (str[a] || 0) + (i === 0 ? n : n / 2); });
+    zoneParts(e.quest, e).forEach(({ quest, n }) => arenasOf(quest).forEach((a, i) => { str[a] = (str[a] || 0) + (i === 0 ? n : n / 2); }));
   });
   Object.entries(sport).forEach(([a, v]) => {
     const s = v / 4, total = ((str[a] || 0) + v) / 4, good = arenaBand(a).good;

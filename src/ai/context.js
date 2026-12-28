@@ -162,7 +162,7 @@ export function coachContext(state, today, { overview } = {}) {
       const s = custom && custom.exercises.length ? custom : ov.session;
       lines.push(custom && custom.exercises.length ? `Prochaine séance (PERSONNALISÉE, coach.plan, c'est celle-ci que la personne fera) : ${s.date}${s.estMin ? `, environ ${s.estMin} min` : ''}.` : `Prochaine séance prévue par l'appli${ov.program ? ' (programme de son coach)' : ''} : ${s.date || (ov.first && ov.first.iso) || ''}${s.estMin ? `, environ ${s.estMin} min` : ''}.`);
       s.exercises.forEach(e => {
-        const tgt = `${e.sets}x${(e.targetReps || []).join('-')}${e.timed ? ' s' : ''}${e.kind === 'load' ? ` à ${e.load} kg` : e.kind === 'assisted' ? ` (${assistText(e.assist)})` : ''}`;
+        const tgt = `${e.sets}x${(e.targetReps || []).join('-')}${e.timed ? ' s' : ''}${e.zones ? ` (zones : ${e.zones.join(', ')})` : ''}${e.kind === 'load' ? ` à ${e.load} kg` : e.kind === 'assisted' ? ` (${assistText(e.assist)})` : ''}`;
         const form = e.plan ? ` — forme : ${e.method} (${e.plan.map(p => `${p.reps}${e.kind === 'load' ? '×' + p.load : ''}`).join(', ')})` : '';
         const sup = e.superset ? ` — superset ${e.superset.id}` : '';
         lines.push(`  · ${e.questId} | ${e.name} : ${tgt}${form}${sup}${e.reason ? ` — pourquoi : ${String(e.reason).slice(0, 220)}` : ''}${e.methodWhy ? ` ${e.methodWhy}` : ''}`);

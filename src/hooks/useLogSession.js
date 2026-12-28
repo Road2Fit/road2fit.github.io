@@ -9,6 +9,7 @@ import { weightedMean } from '../lib/setLoads';
 import { playGameSound } from '../lib/sound';
 import { useMemo, useState } from 'react';
 import { computeXp, xpNote } from '../lib/xp';
+import { guessZones, isPlank, zoneList, zonesOf } from '../lib/unilateral';
 
 export function useLogSession({
   gameState, openLevelUpModal, selectedDate, setGameState, setSelectedDate, setSelectedJournalDay,
@@ -57,6 +58,8 @@ export function useLogSession({
   const chooseLogRpe = v => { if (logRpeSet && logRpe === v) { setLogRpe(7); setLogRpeSet(false); return; } setLogRpe(v); setLogRpeSet(true); };
 
   const [logNote, setLogNote] = useState('');
+  const [logZones, setLogZones] = useState(null); // 4.72 : planche : centre / bras droit / bras gauche de chaque série (null = au centre)
+  const togglePlankSides = on => { if (on) setLogEntryMode('per_set'); setLogZones(on ? guessZones(Math.max(3, logSetDetails.length)) : null); if (on && logSetDetails.length < 3) setLogSetDetails(prev => Array.from({ length: 3 }, (_, i) => prev[i] ?? prev[prev.length - 1])); };
   const [logPerf, setLogPerf] = useState(''); // saut : hauteur ou distance en cm (4.52)
 
   // Charge (ou aide) différente selon la série : une valeur propre à certaines séries, la valeur de base vaut pour les autres
@@ -134,6 +137,7 @@ export function useLogSession({
     setLogCardioInputRaw(DEFAULT_CARDIO_INPUT);
     setLogPerSetLoad(false);
     setLogSetOverrides([]);
+    setLogZones(null);
 
     if (quest.type === 'cardio') {
       setLogValue(Number(quest.currentValue) || Number(quest.startValue) || 5);
@@ -151,6 +155,12 @@ export function useLogSession({
       setLogUniformSets(initialSets.length);
       setLogUniformReps(initialSets[0] || targetReps);
       setLogEntryMode('per_set');
+      if (isPlank(quest) && zonesOf(quest)) {
+        // réglage gardé : une ligne par série prévue, avec la dernière durée de chaque côté
+        const list = zoneList(zonesOf(quest));
+        setLogZones(list);
+        if (initialSets.length !== list.length) setLogSetDetails(list.map((_, i) => initialSets[i] ?? initialSets[initialSets.length - 1]));
+      }
 
       if (quest.unit === 'kg') {
         setLogValue(Number(quest.currentValue) || Number(quest.startValue) || 40);
@@ -308,6 +318,7 @@ export function useLogSession({
         : null;
       const r = applyStrengthSession(q, {
         date: logDate, setDetails: finalSetDetails, loads, assists, rpe: logRpe, rpeSet: logRpeSet, calories, note: logNote.trim(),
+        zones: isPlank(q) && logEntryMode === 'per_set' && logZones ? finalSetDetails.map((_, i) => logZones[i] || 'center') : null,
         perf: perfOf(q) ? Number(String(logPerf).replace(',', '.')) || null : null,
       });
       xpEarned = r.xp;
@@ -358,5 +369,5 @@ export function useLogSession({
     }
   };
 
-  return { logDistanceKm, setLogDistanceKm, logPerf, setLogPerf, logRpe, logRpeSet, chooseLogRpe, logModalQuest, setLogModalQuest, logDate, setLogDate, logValue, setLogValue, logUseAssistance, setLogUseAssistance, logAssistanceKg, setLogAssistanceKg, logEntryMode, setLogEntryMode, logUniformSets, logUniformReps, logSetDetails, logDurationMin, setLogDurationMin, logElevationM, setLogElevationM, logCardioInput, setLogCardioInput, cardioFigures, logNote, setLogNote, liveModalCalories, openLogModal, handleUpdateSingleSetRep, handleAddSetSlot, handleRemoveSetSlot, handleApplyUniformToSets, handleSaveSession, applyCoachTarget, logPerSetLoad, logSetOverrides, togglePerSetLoad, handleSetOverride };
+  return { logZones, setLogZones, togglePlankSides, logDistanceKm, setLogDistanceKm, logPerf, setLogPerf, logRpe, logRpeSet, chooseLogRpe, logModalQuest, setLogModalQuest, logDate, setLogDate, logValue, setLogValue, logUseAssistance, setLogUseAssistance, logAssistanceKg, setLogAssistanceKg, logEntryMode, setLogEntryMode, logUniformSets, logUniformReps, logSetDetails, logDurationMin, setLogDurationMin, logElevationM, setLogElevationM, logCardioInput, setLogCardioInput, cardioFigures, logNote, setLogNote, liveModalCalories, openLogModal, handleUpdateSingleSetRep, handleAddSetSlot, handleRemoveSetSlot, handleApplyUniformToSets, handleSaveSession, applyCoachTarget, logPerSetLoad, logSetOverrides, togglePerSetLoad, handleSetOverride };
 }

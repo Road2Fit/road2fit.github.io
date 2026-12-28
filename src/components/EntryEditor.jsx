@@ -2,6 +2,8 @@ import { Art } from './Art';
 import { useState } from 'react';
 import { cardioHasElevation } from '../lib/calories';
 import { isTimedQuest, repUnit } from '../lib/quests';
+import { guessZones, hasSides, isPlank } from '../lib/unilateral';
+import { PlankSetZones, PlankSidesToggle } from './PlankSides';
 
 const field = 'w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-bold text-white text-center';
 const label = 'block text-xs font-bold text-slate-400 mb-1';
@@ -20,6 +22,8 @@ export function EntryEditor({ entry, onCancel, onSave, quest }) {
   // charge / aide changée entre deux séries : une valeur par série
   const [loads, setLoads] = useState(entry.setLoads ? entry.setLoads.map(String) : null);
   const [assists, setAssists] = useState(entry.setAssists ? entry.setAssists.map(String) : null);
+  // 4.72 : planche : centre / bras droit / bras gauche de chaque série
+  const [zones, setZones] = useState(hasSides(entry.setZones) ? entry.setZones : null);
   const [duration, setDuration] = useState(String(entry.durationMin || 25));
   const [elevation, setElevation] = useState(String(entry.elevationM || 0));
   // tapis (exercice en minutes) : la distance sert aux calories et à la pente en %
@@ -38,7 +42,7 @@ export function EntryEditor({ entry, onCancel, onSave, quest }) {
     onSave(
       cardio
         ? { date, value, durationMin: isMinutes ? value : duration, elevationM: showElevation ? elevation : 0, rpe, note, ...(isMinutes && showElevation && Number(dist) > 0 ? { distanceKm: Number(dist), estimated: undefined } : {}) }
-        : { date, setDetails: sets, value, assistanceKg: assist, rpe, note, ...(loads ? { setLoads: loads } : {}), ...(assists ? { setAssists: assists } : {}) }
+        : { date, setDetails: sets, value, assistanceKg: assist, rpe, note, ...(loads ? { setLoads: loads } : {}), ...(assists ? { setAssists: assists } : {}), ...(isPlank(quest) ? { setZones: zones } : {}) }
     );
   };
 
@@ -100,6 +104,12 @@ export function EntryEditor({ entry, onCancel, onSave, quest }) {
               </div>
             </div>
           </div>
+          {isPlank(quest) && (
+            <div className="space-y-1.5">
+              <PlankSidesToggle checked={!!zones} onChange={on => setZones(on ? guessZones(sets.length) : null)} testId="edit-plank-sides" />
+              {zones && <PlankSetZones values={sets} zones={sets.map((_, i) => zones[i] || 'center')} onChange={setZones} />}
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-2">
             {quest.unit === 'kg' && (
               <div>

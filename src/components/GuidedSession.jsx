@@ -25,7 +25,8 @@ import { PainPicker } from './coach/CoachPains';
 import { clearClip } from '../form/clip';
 import { applyChinCal, chinCalToPassAll } from '../form/analyze';
 import { setChinCal } from '../form/calibration';
-import { canUnilateral, isUnilateral, sideLabel, sideWord, zoneLabel } from '../lib/unilateral';
+import { SIDE_PLANK, canUnilateral, isPlank, isUnilateral, sideLabel, sideWord, zoneLabel } from '../lib/unilateral';
+import { PlankSetZones, PlankSidesToggle } from './PlankSides';
 
 const MiniMovement = safeLazy(() => import('./MiniMovement'));
 // analyse vidéo d'une série (4.19) : chargée à la demande (préchargée dès l'ouverture de la séance, 4.34). Si elle ne
@@ -111,7 +112,7 @@ const chevron = deg => (
   </svg>
 );
 
-export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEnabled = true, aiForm = null, onFormFlag = null, heightCm = 0, pains = [], onTogglePain = null, swapChoices = () => [], onSwap = () => {}, onUndoSwap = () => {}, liveCoach = null }) {
+export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEnabled = true, aiForm = null, onFormFlag = null, heightCm = 0, pains = [], onTogglePain = null, swapChoices = () => [], onSwap = () => {}, onUndoSwap = () => {}, liveCoach = null, onPlankSides = null }) {
   const [now, setNow] = useState(Date.now());
   const [menu, setMenu] = useState(false);
   const [liveOpen, setLiveOpen] = useState(false); // 4.63 : le coach pendant la séance
@@ -173,7 +174,10 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
   };
   const setAssist = v => patch(it.questId, { assist: v, assists: assistsOf(d).map((x, i) => (d.done[i] ? x : plan ? (Number(x) || 0) + (v - (Number(d.assist) || 0)) : v)) });
   // 4.60.6 : machine à obliques : la zone de chaque série (centre, oblique droit, oblique gauche)
-  const setLabel = i => (plan && plan[i] ? plan[i].label : it && Array.isArray(it.zones) && it.zones[i] ? `Série ${i + 1} · ${zoneLabel(it.zones[i])}` : `Série ${i + 1}`);
+  const zoneAt = i => (it && Array.isArray(it.zones) ? it.zones[i] || (isPlank(it) ? 'center' : null) : null);
+  const setLabel = i => (plan && plan[i] ? plan[i].label : zoneAt(i) ? `Série ${i + 1} · ${zoneLabel(zoneAt(i), it)}` : `Série ${i + 1}`);
+  // 4.72 : planche sur un bras : animation et analyse vidéo du gainage latéral
+  const shownIt = i => (it && isPlank(it) && (zoneAt(i) === 'right' || zoneAt(i) === 'left') ? { ...it, catalogId: SIDE_PLANK.catalogId, name: SIDE_PLANK.name } : it);
   const restAfter = i => (plan && plan[i] && plan[i].rest !== undefined ? plan[i].rest : it.restSec);
   const partnerIdx = it && it.superset ? items.findIndex(x => x.questId === it.superset.partner) : -1;
   const remainingOf = x => ((g.data[x.questId] || {}).done || []).some(v => !v);
@@ -286,7 +290,7 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
       setG(prev => ({ ...prev, data }));
       // série trop dure ou trop facile : le coach propose d'ajuster la suite (un geste sur l'écran de repos)
       const adapt = it.method === 'max_test' ? adaptAfterAttempt(it, { ...d, loads: loadsOf(d) }, j, Number(reps[j]) || 0) : plan ? null : adaptAfterSet(it, d, Number(reps[j]) || 0, Number(it.targetReps && it.targetReps[j] !== undefined ? it.targetReps[j] : it.goalReps) || 0, step);
-      startRest(restAfter(j), `${plan ? setLabel(nj) : `Série ${nj + 1}/${done.length}`} · ${setText(it, data[it.questId], nj)}`, { adapt: adapt ? { ...adapt, questId: it.questId } : null, ...prX, ...fx });
+      startRest(restAfter(j), `${plan || zoneAt(nj) ? setLabel(nj) : `Série ${nj + 1}/${done.length}`} · ${setText(it, data[it.questId], nj)}`, { adapt: adapt ? { ...adapt, questId: it.questId } : null, ...prX, ...fx });
       return;
     }
     // exercice fini : repos, puis exercice suivant ; le ressenti se donne pendant le repos
@@ -419,7 +423,7 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
   // animation de l'exercice en cours, en boucle pendant la série (touchée : grande fenêtre) ; exercice sans animation : rien
   const animEl = (it ? (
     <div className="shrink min-h-0 h-[28dvh] flex justify-center [&_button]:h-full [&_button]:w-auto [&_button]:border-0 [&_svg]:h-full [&_svg]:w-auto" data-testid="guided-anim">
-      <Suspense fallback={null}><MiniMovement catalogId={it.catalogId} name={it.name} /></Suspense>
+      <Suspense fallback={null}><MiniMovement catalogId={shownIt(j).catalogId} name={shownIt(j).name} /></Suspense>
     </div>
   ) : null);
 
@@ -758,6 +762,9 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
                   {firstSide && <span className="block text-xs font-bold text-slate-400">{sideLabel(it, 'L')} : {firstSide.reps} {it.timed ? 's' : 'reps'}, enchaîne avec l’autre côté</span>}
                 </p>
               )}
+              {onPlankSides && isPlank(it) && !it.baseId && !sw && !d.done.some(Boolean) && it.method !== 'max_test' && (
+                <PlankSidesToggle className="justify-center mt-2" checked={Array.isArray(it.zones)} onChange={on => onPlankSides(it.questId, on)} testId="set-plank-sides" />
+              )}
               {!perfOf(it) && !sw && !firstSide && canUnilateral(it) && (
                 <button type="button" onClick={() => patch(it.questId, { uni: !uniOn, side1: null })} aria-pressed={uniOn} data-testid="set-uni-toggle"
                   className="mt-1 text-xs font-bold text-slate-400 underline underline-offset-2">{uniOn ? 'Les deux côtés en même temps' : (sideWord(it) === 'jambe' ? 'Une jambe puis l’autre' : sideWord(it) === 'côté' ? 'Un côté puis l’autre' : 'Une main puis l’autre')}</button>
@@ -798,7 +805,11 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
                   : 'Première fois : arrête-toi quand il te reste 2 reps en réserve, et note ce que tu as fait.'}</p>
               )}
               {d.prev && !sw && (() => {
-                const k = Math.min(j, d.prev.reps.length - 1);
+                // 4.72 : planche : on rappelle la dernière série du MÊME côté (rien si jamais faite)
+                const z = isPlank(it) ? zoneAt(j) || 'center' : null;
+                const same = z ? d.prev.reps.map((_, i) => i).filter(i => ((d.prev.zones && d.prev.zones[i]) || 'center') === z) : null;
+                if (same && !same.length) return null;
+                const k = same ? (same.includes(j) ? j : same[same.length - 1]) : Math.min(j, d.prev.reps.length - 1);
                 const r = d.prev.reps[k];
                 const extra = it.kind === 'load' ? ` à ${coachFmt(d.prev.loads[k])} kg` : it.kind === 'assisted' && Number(d.prev.assists[k]) ? ` · ${assistText(d.prev.assists[k])}` : '';
                 return <p className="text-center text-xs text-slate-500" data-testid="set-prev">La dernière fois : {r} {it.timed ? 's' : 'reps'}{extra}</p>;
@@ -873,6 +884,16 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
                     <p className={reps.length ? 'text-emerald-300 font-bold' : 'text-slate-500'}>
                       {reps.length ? `${reps.join(' - ')} ${x.timed ? 's' : 'reps'}${x.kind === 'load' ? ` · ${fmtLoads(loadsOf(dd).filter((_, i) => dd.done[i]))}` : x.kind === 'assisted' ? ` · aide ${fmtLoads(assistsOf(dd).filter((_, i) => dd.done[i]))}` : ''}` : 'passé'}
                     </p>
+                    {/* 4.72 : planche : qu'as-tu travaillé ? (chaque pastille se touche pour corriger) */}
+                    {onPlankSides && reps.length > 0 && isPlank(x) && !x.baseId && (
+                      <div className="mt-1.5 space-y-1.5" data-testid="summary-plank">
+                        <PlankSidesToggle checked={Array.isArray(x.zones)} onChange={on => onPlankSides(x.questId, on)} testId="summary-plank-sides" />
+                        {Array.isArray(x.zones) && (
+                          <PlankSetZones values={reps} zones={dd.done.map((v, i) => (v ? x.zones[i] || 'center' : null)).filter(Boolean)}
+                            onChange={z => { let k = 0; const zones = dd.done.map(v => (v ? z[k++] : 'center')); setG(prev => ({ ...prev, items: prev.items.map(y => (y.questId === x.questId ? { ...y, zones } : y)) })); }} />
+                        )}
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -898,7 +919,7 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
 
       {camOpen && it && d && j >= 0 && (
         <Suspense fallback={null}>
-          <FormCam item={it} soundEnabled={soundEnabled} heightCm={heightCm}
+          <FormCam item={shownIt(j)} soundEnabled={soundEnabled} heightCm={heightCm}
             info={`${setLabel(j)} · ${setText(it, d, j)}`}
             targetReps={it.timed ? 0 : Number(d.reps[j]) || 0} holdTarget={it.timed ? holdStop : 0}
             onDone={onFormDone} onClose={() => setCamOpen(false)} onStopAuto={g.formAuto === it.questId ? stopFormAuto : null} />

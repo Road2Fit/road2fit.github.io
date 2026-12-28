@@ -7,6 +7,8 @@ import { openMovement } from '../lib/movement';
 import { X } from '../icons';
 import { isStartEntry, isTimedQuest, repUnit } from '../lib/quests';
 import { fmtCm, perfOf, perfTarget } from '../data/perfMeasure';
+import { isPlank, nextZone, zoneLabel } from '../lib/unilateral';
+import { PlankSidesToggle } from '../components/PlankSides';
 
 export function LogSessionModal({
   applyCoachTarget, handleAddSetSlot, handleApplyUniformToSets, handleRemoveSetSlot, handleSaveSession, handleSetOverride, logPerSetLoad, logSetOverrides, togglePerSetLoad,
@@ -15,6 +17,7 @@ export function LogSessionModal({
   logUniformSets, logUseAssistance, logValue, setLogAssistanceKg, setLogDate, setLogDurationMin,
   setLogElevationM, logCardioInput, setLogCardioInput, cardioFigures, setLogEntryMode, setLogModalQuest, setLogNote, setLogUseAssistance, setLogValue,
   logRpe, logRpeSet, chooseLogRpe, logPerf = '', setLogPerf = () => {},
+  logZones = null, setLogZones = () => {}, togglePlankSides = () => {},
 }) {
   const perf = logModalQuest && logModalQuest.type === 'strength' ? perfOf(logModalQuest) : null;
   const perfT = perf ? perfTarget(logModalQuest) : null;
@@ -271,6 +274,9 @@ export function LogSessionModal({
                   </div>
                 </div>
 
+                {isPlank(logModalQuest) && (
+                  <PlankSidesToggle checked={!!logZones && logEntryMode === 'per_set'} onChange={togglePlankSides} testId="log-plank-sides" />
+                )}
                 {logEntryMode === 'per_set' ? (
                   <div className="space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -326,6 +332,10 @@ export function LogSessionModal({
                               <span className="text-xs font-extrabold text-white">
                                 Série {idx + 1}
                               </span>
+                              {logZones && isPlank(logModalQuest) && (
+                                <button type="button" data-testid={`log-zone-${idx}`} onClick={() => setLogZones(prev => logSetDetails.map((_, k) => { const z = (prev && prev[k]) || 'center'; return k === idx ? nextZone(z) : z; }))}
+                                  className="px-2 py-1 rounded-lg bg-slate-800 border border-slate-600 text-xs font-bold text-slate-100">{zoneLabel(logZones[idx], logModalQuest)}</button>
+                              )}
                               {isSetOk ? (
                                 <span className="text-xs font-bold text-emerald-400">
                                   Validée ({repCount}/{targetR})

@@ -1,5 +1,5 @@
 import { profileFor } from './profiles';
-import { isUnilateral, zoneList, zonesOf } from '../lib/unilateral';
+import { hasSides, isPlank, isUnilateral, zoneList, zonesOf } from '../lib/unilateral';
 import { repSchemeOf } from './repScheme';
 import { restFor } from './rest';
 import { assistChangeText, assistText, nextAssistDown } from '../lib/assist';
@@ -26,7 +26,8 @@ export function computeExerciseTarget(q, opts = {}) {
   const normal = entries.filter(e => !CONTRACTION_METHODS.includes(e.method) && e.method !== 'max_test' && !e.circuit); // circuit (4.70) et test de max (4.50) : ne règle pas non plus la charge
   const progEntries = normal.length ? normal : entries; // une séance d'isométrie ou d'excentrique ne règle pas la charge habituelle
   // dernière séance, quelle que soit sa forme (pyramide, dégressives, séance dictée…) : ramenée à ce qui juge la progression
-  const last = normalizeForProgress(progEntries[progEntries.length - 1] || null, kind, R);
+  // 4.72 : planche avec les côtés : seules les séries AU CENTRE jugent la planche (les côtés ont leur propre durée, plus bas)
+  const last = plankCenter(q, normalizeForProgress(progEntries[progEntries.length - 1] || null, kind, R), sets, progEntries);
   const arena = arenaOf(q);
   const compound = coachIsCompound(q.name);
   const boss = evaluateQuestProgress(q).isBossDefeated;
@@ -132,7 +133,7 @@ export function computeExerciseTarget(q, opts = {}) {
     } else {
       change = 'hold';
       reps = padded.map(r => Math.min(R, Math.max(1, r + inc)));
-      reason = `Dernière fois : ${padded.join(' - ')}${T ? ' s' : ''}. On garde la même ${holdWord} et on vise +${inc}${T ? ' s' : ' rép'} par série (objectif ${R}${T ? ' s' : ''}).`;
+      reason = `Dernière fois : ${(last.centerSets || padded).join(' - ')}${T ? ' s' : ''}. On garde la même ${holdWord} et on vise +${inc}${T ? ' s' : ' rép'} par série (objectif ${R}${T ? ' s' : ''}).`;
       const prev = progEntries[progEntries.length - 2];
       if (prev) {
         const pSets = Array.from({ length: sets }, (_, i) => Number(coachSetsOf(prev, sets, R)[i]) || 0);
@@ -194,7 +195,13 @@ export function computeExerciseTarget(q, opts = {}) {
   if (zl) {
     const avg = Math.max(1, Math.round(reps.reduce((t, x) => t + x, 0) / reps.length));
     sets = zl.length;
-    reps = zl.map(() => avg);
+    const imposed = manual && Array.isArray(choice.reps) && choice.reps.length === zl.length;
+    if (!isPlank(q)) reps = zl.map(() => avg);
+    else if (!imposed) {
+      const side = Math.max(inc, plankSideTarget(progEntries, avg, R, inc) + (manual && Number(choice.repsDelta) ? Number(choice.repsDelta) : 0));
+      reps = zl.map(z => (z === 'center' ? avg : side));
+      if (hasSides(zl)) reason += ` • Côtés : ${side}${T ? ' s' : ' reps'} sur chaque bras.`;
+    }
   }
   return {
     questId: q.id, catalogId: q.catalogId, name: q.name, icon: q.icon, arena, kind, compound, uni: isUnilateral(q), ...(zl ? { zones: zl } : {}),
@@ -207,6 +214,25 @@ export function computeExerciseTarget(q, opts = {}) {
     // réglage annulé par « Revenir à la proposition du coach » : on peut le remettre tant qu'aucune séance n'a été faite
     canRestore: !manual && !!(q.coachOverridePrev && q.coachOverridePrev.entries === entries.length)
   };
+}
+
+// 4.72 : planche : dernière séance ramenée à ses séries au centre (répétées jusqu'au nombre de séries habituel)
+function plankCenter(q, last, sets, entries) {
+  if (!last || !isPlank(q) || !hasSides(last.setZones)) return last;
+  const center = e => (hasSides(e.setZones) ? (e.setDetails || []).filter((_, i) => e.setZones[i] !== 'right' && e.setZones[i] !== 'left') : e.setDetails || []).map(Number);
+  // que des côtés la dernière fois : la durée au centre vient de la séance d'avant
+  const c = center(last).length ? center(last) : center([...entries].reverse().find(e => center(e).length) || {});
+  const { setZones, ...rest } = last;
+  if (!c.length) return null;
+  return { ...rest, setDetails: Array.from({ length: Math.max(sets, c.length) }, (_, i) => (c[i] !== undefined ? c[i] : c[c.length - 1])), centerSets: c };
+}
+// 4.72 : durée sur chaque bras : la première fois les 2/3 du centre (même rapport que planche / gainage latéral dans le catalogue),
+// ensuite le bras le plus faible + 5 s, sans dépasser l'objectif ; séance ressentie très dure : on garde la même durée
+function plankSideTarget(entries, center, R, inc) {
+  const e = [...entries].reverse().find(x => hasSides(x.setZones) && Array.isArray(x.setDetails) && x.setZones.length === x.setDetails.length);
+  const list = e ? e.setDetails.filter((_, i) => e.setZones[i] === 'right' || e.setZones[i] === 'left').map(Number).filter(n => n > 0) : [];
+  if (!list.length) return Math.max(inc, Math.round((center * 2) / 3 / inc) * inc);
+  return Math.min(R, Math.min(...list) + ((Number(e.rpe) || 7) >= 9 ? 0 : inc));
 }
 
 // répétitions en plus avant de monter un cran de charge trop gros (charge légère) : 8 → 11, 10 → 14, 12 → 16

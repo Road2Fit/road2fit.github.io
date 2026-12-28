@@ -77,8 +77,21 @@ export const ZONES = [
   { id: 'left', label: 'Oblique gauche', short: 'Oblique gauche' },
 ];
 const ZONE_NAME = /oblique/i;
+// 4.72 (Gabin : « une série de gainage au centre, une sur le bras droit, une sur le bras gauche ») : la planche aussi.
+// right = appui sur le bras DROIT (oblique droit, celui du côté du sol) ; left = bras gauche.
+const PLANKS = new Set(['fp_plank', 'x_hand_plank', 'x_trx_plank']);
+const PLANK_NAME = /gainage|planche|plank/i;
+const NOT_PLANK = /lat[ée]ral|side|cal[iy]s|pseudo|pompe|copenhag|rkc|dynami|oblique|commando|jack/i;
+export function isPlank(q) {
+  if (!q || q.type === 'cardio') return false;
+  const c = catalogOf(q);
+  if (c) return PLANKS.has(c.id);
+  const n = String(q.name || '');
+  return PLANK_NAME.test(n) && !NOT_PLANK.test(n);
+}
 export function canZones(q) {
   if (!q) return false;
+  if (isPlank(q)) return true;
   const c = catalogOf(q);
   if (c) return ZONE_CAPABLE.has(c.id);
   return ZONE_NAME.test(String(q.name || ''));
@@ -91,4 +104,61 @@ export function zonesOf(q) {
 }
 /** Liste des zones série par série (centre d'abord, puis oblique droit, puis gauche). */
 export const zoneList = z => (z ? ZONES.flatMap(({ id }) => Array(z[id]).fill(id)) : null);
-export const zoneLabel = id => (ZONES.find(z => z.id === id) || {}).short || '';
+export const zoneLabel = (id, q) => (isPlank(q) ? PLANK_LABELS[id] || PLANK_LABELS.center : (ZONES.find(z => z.id === id) || {}).short || '');
+const PLANK_LABELS = { center: 'Centre', right: 'Bras droit', left: 'Bras gauche' };
+
+/** Répartition proposée quand on coche : planche 1 / 1 / 1, machine à obliques 2 / 2 / 2. */
+export const defaultZones = q => (isPlank(q) ? { center: 1, right: 1, left: 1 } : { center: 2, right: 2, left: 2 });
+/** Des séries sur les côtés sont-elles notées ? */
+export const hasSides = zones => Array.isArray(zones) && zones.some(z => z === 'right' || z === 'left');
+/** Planche déjà faite (n séries) : répartition la plus probable, corrigeable série par série. */
+export function guessZones(n) {
+  if (n <= 1) return ['center'];
+  if (n === 2) return ['right', 'left'];
+  const k = Math.floor(n / 3);
+  return [...Array(n - 2 * k).fill('center'), ...Array(k).fill('right'), ...Array(k).fill('left')];
+}
+export const nextZone = z => (z === 'right' ? 'left' : z === 'left' ? 'center' : 'right');
+/** Zones prêtes à enregistrer : même longueur que les séries, une série sans zone d'une planche = au centre ; null si rien sur les côtés. */
+export function cleanZones(q, zones, n) {
+  if (!Array.isArray(zones) || !canZones(q)) return null;
+  const list = Array.from({ length: n }, (_, i) => (['center', 'right', 'left'].includes(zones[i]) ? zones[i] : isPlank(q) ? 'center' : null));
+  return isPlank(q) ? (hasSides(list) ? list : null) : list.some(Boolean) ? list : null;
+}
+const ZONE_NOTE = { center: 'centre', right: 'oblique droit', left: 'oblique gauche' };
+/** « centre 45 · oblique droit 30 · oblique gauche 30 » (note de la séance). */
+export function zoneNote(zones, setDetails) {
+  if (!Array.isArray(zones) || !Array.isArray(setDetails) || zones.length !== setDetails.length || !zones.some(Boolean)) return '';
+  return Object.keys(ZONE_NOTE).filter(z => zones.includes(z)).map(z => `${ZONE_NOTE[z]} ${setDetails.filter((_, i) => zones[i] === z).join('-')}`).join(' · ');
+}
+/** Choix de la personne gardé dans l'exercice (et la séance perso repart de ce choix, pas des anciennes séries). */
+export function withZones(state, questId, zones) {
+  const plan = state.coach && state.coach.plan;
+  const base = plan && plan.base && plan.base[questId] ? Object.fromEntries(Object.entries(plan.base).filter(([id]) => id !== questId)) : null;
+  return {
+    ...state,
+    quests: (state.quests || []).map(x => (x.id === questId ? { ...x, zones: zones || null } : x)),
+    ...(base ? { coach: { ...state.coach, plan: { ...plan, base } } } : {}),
+  };
+}
+// côtés d'une planche = du gainage latéral : mêmes muscles que cet exercice du catalogue
+export const SIDE_PLANK = { catalogId: 'fp_side_plank', name: 'Gainage Latéral (en secondes)', category: 'Abdominaux', type: 'strength', unit: 'reps', timed: true };
+/** Séries d'une séance par muscles travaillés : [{ quest, n }]. Une série par côté = UNE série de gainage latéral. */
+export function zoneParts(quest, entry) {
+  const n = Array.isArray(entry.setDetails) ? entry.setDetails.length : Number(entry.sets) || 0;
+  const z = entry.setZones;
+  if (!hasSides(z) || z.length !== n || !isPlank(quest)) return [{ quest, n }];
+  const sides = z.filter(x => x === 'right' || x === 'left').length;
+  return [{ quest, n: n - sides }, { quest: SIDE_PLANK, n: sides / 2 }].filter(p => p.n > 0);
+}
+/** Côtés dits dans un texte (minuscules, sans accents), dans l'ordre : « centre », « bras droit », « côté gauche », « à droite »… */
+export function readZones(text) {
+  const out = [];
+  const re = /\b(centre|central|milieu|(?:bras|cote|coude|avant bras|obliques?|appui)\s+(droite?|gauche)|a\s+(droite|gauche))\b/g;
+  let m;
+  while ((m = re.exec(String(text || '')))) {
+    const side = m[2] || m[3];
+    out.push(!side ? 'center' : side.startsWith('droit') ? 'right' : 'left');
+  }
+  return out;
+}

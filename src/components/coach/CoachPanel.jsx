@@ -1,3 +1,4 @@
+import { hasSides } from '../../lib/unilateral';
 import { Art } from '../Art';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -588,7 +589,7 @@ export function CoachPanel({
             <h2 className="text-4xl font-black leading-none">{title}</h2>
             {/* schéma du corps : les muscles travaillés pendant la séance (même dessin que la page Équilibre) */}
             <div className="w-36 max-w-full">
-              <MuscleBodyMap pro={isPro()} worked={shownSession.exercises.flatMap(e => { const q = (gameState.quests || []).find(x => x.id === e.questId); return !q ? [] : isPro() ? proMainOf(q) : [fineGroupOf(q), secondGroupOf(q)].filter(Boolean); })} />
+              <MuscleBodyMap pro={isPro()} worked={shownSession.exercises.flatMap(e => { const q = (gameState.quests || []).find(x => x.id === e.questId); const sides = hasSides(e.zones); return !q ? [] : isPro() ? [...proMainOf(q), ...(sides ? ['obliques'] : [])] : [fineGroupOf(q), secondGroupOf(q), sides && 'Obliques'].filter(Boolean); })} />
             </div>
             <button type="button" onClick={() => heroGo(() => onStartGuided(sessionToStart))} data-testid={isToday ? 'start-today' : 'start-early'}
               className="hero-cta mt-1 px-7 py-3 rounded-full bg-slate-950 text-pink-400 text-xl font-black inline-flex items-center justify-center gap-2">

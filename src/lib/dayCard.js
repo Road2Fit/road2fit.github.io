@@ -9,6 +9,7 @@ import { stripEmoji } from '../jsx/jsx-runtime';
 import { assistText } from './assist';
 import { cardioHasElevation } from './calories';
 import { entryKm, isStartEntry, isTimedQuest } from './quests';
+import { hasSides, isPlank } from './unilateral';
 import { entryAssists, entryLoads, entryTonnage, fmtLoads, isMixed } from './setLoads';
 
 export const CARD_W = 1000;
@@ -26,6 +27,13 @@ export function setsText(sets, timed) {
   if (sets.length <= 6) return `${sets.join('-')}${u}`;
   const total = sets.reduce((a, b) => a + b, 0);
   return `${sets.length}${NB}séries · ${total}${NB}${timed ? 's' : 'reps'}`;
+}
+
+/** Planche avec les côtés : « 45 s · droite 30 s · gauche 30 s ». */
+function plankText(sets, zones) {
+  const of = z => sets.filter((_, i) => (z === 'center' ? zones[i] !== 'right' && zones[i] !== 'left' : zones[i] === z));
+  return [['', of('center')], [`droite${NB}`, of('right')], [`gauche${NB}`, of('left')]].filter(([, l]) => l.length)
+    .map(([w, l]) => w + (l.length === 1 ? `${l[0]}${NB}s` : setsText(l, true))).join(' · ');
 }
 
 function loadText(quest, entry) {
@@ -61,6 +69,7 @@ export function dayCardData(day) {
   const row = ({ entry, quest, setsArr, comparison }) => {
     const cardio = quest.type === 'cardio';
     const g = fineGroupOf(quest);
+    const sides = !cardio && isPlank(quest) && hasSides(entry.setZones) && entry.setZones.length === setsArr.length;
     if (cardio) {
       main['Cœur'] = 1;
       Object.entries(sportMusclesOf(quest)).forEach(([m, w]) => { (w >= 0.5 ? main : second)[m] = 1; });
@@ -68,13 +77,14 @@ export function dayCardData(day) {
       main[g] = 1;
       const s = secondGroupOf(quest);
       if (s) second[s] = 1;
+      if (sides) main.Obliques = 1;
     }
     focus[g] = (focus[g] || 0) + (cardio ? 3 : setsArr.length);
     const inCircuit = !!(entry.circuit && entry.circuit.id);
     const same = new Set(setsArr).size === 1;
     const timed = isTimedQuest(quest);
     // dans un circuit, le nombre de tours est déjà écrit au-dessus : une seule valeur par tour suffit
-    const sets = cardio ? '' : inCircuit && same ? `${setsArr[0]}${NB}${timed ? 's' : 'reps'}` : setsText(setsArr, timed);
+    const sets = cardio ? '' : sides ? plankText(setsArr, entry.setZones) : inCircuit && same ? `${setsArr[0]}${NB}${timed ? 's' : 'reps'}` : setsText(setsArr, timed);
     return {
       name: stripEmoji(String(quest.name || '')).replace(/\s*\(en secondes\)/i, '').trim(),
       result: cardio ? cardioText(quest, entry) : [sets, loadText(quest, entry)].filter(Boolean).join(' · '),

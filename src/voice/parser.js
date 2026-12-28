@@ -6,6 +6,7 @@ import { assistText } from '../lib/assist';
 import { isTimedCatalog, isTimedQuest } from '../lib/quests';
 import { stripAccents } from '../lib/text';
 import { circuitSpans, findRounds, finishCircuits, repsFromSeconds } from '../lib/circuit';
+import { hasSides, isPlank, readZones, zoneNote } from '../lib/unilateral';
 import { VOICE_DICTIONARY } from './dictionary';
 
 // Distance de Levenshtein pour tolérer les fautes de frappe ou d'écoute ("tracon" vs "traction" = 1)
@@ -146,6 +147,8 @@ export function parseSpokenWorkout(rawText, existingQuests = [], userWeightKg = 
 
         const dist = singular === target ? 0 : levenshteinDistance(spokenPhrase, target);
         if (dist > 0 && startsWithCommon) continue;
+        // 4.72 : « bras gauche » n'est pas une « marche » mal dite
+        if (dist > 0 && sliceTokens.some(t => /^(gauche|droite?)$/.test(t.word))) continue;
         let maxAllowedDist = target.length >= 10 ? 3 : target.length >= 5 ? 2 : 0;
         if (cand.strict) {
           // Exercices du catalogue étendu : tolérance réduite, même première lettre
@@ -385,8 +388,20 @@ export function parseSpokenWorkout(rawText, existingQuests = [], userWeightKg = 
     // Format inversé : "10 répétitions sur 3 séries"
     const reverseUniformMatch = segWithoutAssist.match(/(\d+)\s*(?:repetitions?|reps?)\s*(?:sur|en|x)\s*(\d+)\s*series?/);
 
+    // 4.72 : planche « 45 secondes au centre, 30 sur le bras droit, 30 sur le bras gauche » : une série par côté dit
+    const saidZones = isPlank(ref) ? readZones(segWithoutAssist) : [];
+    let setZones = null;
+    if (hasSides(saidZones)) {
+      const nums = (segWithoutAssist.replace(/\d+\s*(?:eres?|ere|er|emes?|e)?\s*series?\b/g, ' ').match(/\d+/g) || []).map(Number).filter(n => n > 0 && n <= 600);
+      const usual = Number(anchor.quest?.goalReps || anchor.catalog?.defaultGoalReps || 30);
+      if (nums.length <= 1) { setDetails = saidZones.map(() => nums[0] || usual); setZones = saidZones; }
+      else if (nums.length === saidZones.length) { setDetails = nums; setZones = saidZones; }
+    }
+
     if (uniformMatch || reverseUniformMatch) ownSets = true;
-    if (uniformMatch) {
+    if (setZones) {
+      ownSets = true;
+    } else if (uniformMatch) {
       const sCount = Math.min(12, Math.max(1, Number(uniformMatch[1])));
       const rCount = Math.max(1, Number(uniformMatch[2]));
       setDetails = Array(sCount).fill(rCount);
@@ -445,11 +460,12 @@ export function parseSpokenWorkout(rawText, existingQuests = [], userWeightKg = 
       weightKg: unit === 'kg' ? weightKg : Math.max(...setDetails),
       assistanceKg: unit === 'reps' ? assistOrLest : 0,
       setDetails,
+      ...(setZones ? { setZones } : {}),
       ...(circuit && !ownSets ? { circuit } : {}),
       ...(rpe ? { rpe } : {}),
       calories: kcal,
       timed: timedEx,
-      summary: `${unit === 'kg' ? `${weightKg} kg • ` : ''}[${setDetails.join(' - ')} ${timedEx ? 's' : 'reps'}]${fromSec ? ` (estimé pour ${fromSec} s)` : ''}${
+      summary: `${unit === 'kg' ? `${weightKg} kg • ` : ''}[${setDetails.join(' - ')} ${timedEx ? 's' : 'reps'}]${setZones ? ` • ${zoneNote(setZones, setDetails)}` : ''}${fromSec ? ` (estimé pour ${fromSec} s)` : ''}${
         unit === 'reps' && !timedEx && assistOrLest ? ` (${assistText(assistOrLest)})` : ''
       }${rpe ? ` • ressenti ${rpe}/10` : ''}`
     };

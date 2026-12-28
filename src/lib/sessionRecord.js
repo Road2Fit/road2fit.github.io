@@ -2,6 +2,7 @@ import { evaluateQuestProgress } from './progress';
 import { assistText } from './assist';
 import { countValidatedSets, formatSetsBreakdown, getSetDetailsArray, isTimedQuest, repUnit } from './quests';
 import { fmtLoads, isMixed } from './setLoads';
+import { cleanZones, zoneNote } from './unilateral';
 
 // Enregistrement d'une séance de musculation sur un exercice : UNE seule règle pour « Noter séance » et la séance guidée
 // (entrée d'historique, records, EXP, trophées, bannière). Fonction pure : ne touche ni à l'état ni à l'écran.
@@ -83,9 +84,9 @@ export function applyStrengthSession(q, input) {
   const unitTxt = isTimedQuest(q) ? ' s' : ' reps';
   const extraTxt = extraBlocks.map((b, i) => ` • ${i + 2}e passage (${b.label || 'séries'}) : ${b.holdSec ? `${b.setDetails.length} tenue${b.setDetails.length > 1 ? 's' : ''} de ${b.holdSec} s` : `${b.loads && b.loads.some(x => x > 0) ? `${fmtLoads(b.loads)} • ` : ''}${b.setDetails.join(' - ')}${unitTxt}`}`).join('');
   // 4.60.6 : machine à obliques : reps par zone (« centre 12-12 · oblique droit 10-10 · oblique gauche 10-10 »)
-  const zoneOk = Array.isArray(zones) && zones.length === setDetails.length && zones.some(Boolean);
-  const ZL = { center: 'centre', right: 'oblique droit', left: 'oblique gauche' };
-  const zoneTxt = zoneOk ? ` • ${Object.keys(ZL).filter(z => zones.includes(z)).map(z => `${ZL[z]} ${setDetails.filter((_, i) => zones[i] === z).join('-')}`).join(' · ')}` : '';
+  const setZones = cleanZones(q, zones, setDetails.length);
+  const zoneOk = !!setZones;
+  const zoneTxt = zoneOk ? ` • ${zoneNote(setZones, setDetails)}` : '';
   const entry = {
     id: `h_${Date.now()}_${q.id}`,
     date,
@@ -106,7 +107,7 @@ export function applyStrengthSession(q, input) {
     // 4.58 : un côté puis l'autre : [gauche, droite] de chaque série (setDetails = le côté le plus faible)
     ...(Array.isArray(sides) && sides.length === setDetails.length ? { sideReps: sides } : {}),
     ...(extraBlocks.length ? { extraBlocks } : {}),
-    ...(zoneOk ? { setZones: zones } : {}),
+    ...(zoneOk ? { setZones } : {}),
     rpe,
     ...(rpeSet !== undefined ? { rpeSet: !!rpeSet } : {}), // ressenti vraiment donné (sinon 7 par défaut) : seul un vrai ressenti compte pour le max
     calories,

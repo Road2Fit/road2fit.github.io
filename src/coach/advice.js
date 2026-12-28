@@ -18,6 +18,7 @@ import { sportInfo } from '../data/sports';
 import { arenaOf, arenasOf, arenaBand, coarseOf, isOptimized, pushPullSide } from '../data/muscles';
 import { sportMusclesOf } from '../data/sportMuscles';
 import { sportSetsOf } from './sportLoad';
+import { zoneParts } from '../lib/unilateral';
 import { isBeginnerForVolume, personalBand } from './experience';
 
 // ---- Conseils du jour (volley / match) ----
@@ -176,7 +177,7 @@ export function coachSessionRecap(oldQuests, newQuests, g, today, xp, state = nu
     const ton = kind === 'load' ? tonOf(entry) : 0;
     if (kind === 'load' && prior.length) { tonnage += ton; prevTonnage += tonOf(prior[prior.length - 1]); }
     const nt = computeExerciseTarget(nq, { ...(state ? profileOpts(state, addDaysISO(today, 3)) : {}), today: addDaysISO(today, 3) });
-    const nextTxt = nt.kind === 'load' ? `${nt.sets} × ${nt.goalReps} à ${coachFmt(nt.load)} kg` : nt.kind === 'assisted' ? `${nt.sets} × ${nt.goalReps}, ${assistText(nt.assist)}` : `${nt.sets} × ${nt.goalReps} ${nt.timed ? 's' : 'reps'}`;
+    const nextTxt = nt.zones && nt.timed ? `${nt.targetReps.join('-')} s (centre et côtés)` : nt.kind === 'load' ? `${nt.sets} × ${nt.goalReps} à ${coachFmt(nt.load)} kg` : nt.kind === 'assisted' ? `${nt.sets} × ${nt.goalReps}, ${assistText(nt.assist)}` : `${nt.sets} × ${nt.goalReps} ${nt.timed ? 's' : 'reps'}`;
     rows.push({
       name: nq.name, icon: nq.icon, pr,
       summary: `${(entry.setDetails || []).join(' - ')} ${isTimedQuest(nq) ? 's' : 'reps'}${kind === 'load' ? ` à ${fmtLoads(entryLoads(entry))}` : kind === 'assisted' ? ` · aide ${fmtLoads(entryAssists(entry))}` : ''}`,
@@ -233,7 +234,8 @@ export function coachBalance(state, today, opts = {}) {
     const a = arenaOf(e.quest);
     const n = Array.isArray(e.setDetails) ? e.setDetails.length : Number(e.sets) || 0;
     if (sets[a] === undefined) return;
-    arenasOf(e.quest).forEach((x, i) => { if (sets[x] === undefined) return; sets[x] += i === 0 ? n : n / 2; days[x].add(e.date); });
+    // 4.72 : planche avec les côtés : le centre pour les abdominaux, les côtés pour les obliques
+    zoneParts(e.quest, e).forEach(p => arenasOf(p.quest).forEach((x, i) => { if (sets[x] === undefined) return; sets[x] += i === 0 ? p.n : p.n / 2; days[x].add(e.date); }));
     const side = pushPullSide(a, e.quest.name);
     if (side === 'pull') pull += n;
     else if (side === 'push') push += n;

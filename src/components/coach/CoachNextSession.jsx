@@ -17,7 +17,8 @@ import { CustomSetsEditor } from './CustomSetsEditor';
 import { HomeOnceToggle } from './CoachPlace';
 import { DayThemePicker } from './DayTheme';
 import { EX_STYLE_IDS, exStylesOf, styleInfo } from '../../coach/contraction';
-import { ZONES, canUnilateral, canZones, isUnilateral, sideWord, zonesOf } from '../../lib/unilateral';
+import { ZONES, canUnilateral, canZones, defaultZones, isPlank, isUnilateral, sideWord, withZones, zonesOf } from '../../lib/unilateral';
+import { PlankSidesToggle } from '../PlankSides';
 import { sportInfo } from '../../data/sports';
 import { hasArena } from '../../data/muscles';
 import { perfOf } from '../../data/perfMeasure';
@@ -186,6 +187,10 @@ export function CoachNextSession({
                       {e.manual && <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400" title="Modifié par toi" />}
                     </button>}
                   </div>
+                  {/* 4.72 : planche : au centre seulement, ou aussi sur chaque bras (obliques) */}
+                  {!preview && !e.repeat && setGameState && e.method !== 'max_test' && isPlank(e) && (
+                    <PlankSidesToggle className="mt-1.5" checked={!!e.zones} onChange={on => setGameState(prev => withZones(prev, e.questId, on ? defaultZones(e) : null))} />
+                  )}
                   {/* 4.59 : 2e (3e…) passage d'un exercice, mis par le coach : sa raison, et on peut le retirer */}
                   {!preview && openEx[e.questId] && e.repeat && (
                     <div className="mt-2 space-y-2" data-testid="repeat-panel">
@@ -299,15 +304,17 @@ export function CoachNextSession({
                         {/* 4.60.6 : machine à obliques : séries réparties centre / oblique droit / oblique gauche */}
                         {setGameState && canZones(q) && (() => {
                           const z = zonesOf(q);
-                          const setZ = next => setGameState(prev => ({ ...prev, quests: prev.quests.map(x => (x.id === e.questId ? { ...x, zones: next } : x)) }));
+                          const plank = isPlank(q);
+                          if (plank && !z) return null; // la case est déjà sous le nom de l'exercice
+                          const setZ = next => setGameState(prev => withZones(prev, e.questId, next));
                           return (
                             <div className="space-y-1.5" data-testid="ex-zones">
-                              <label className="flex items-center gap-2 text-xs font-bold text-slate-300">
-                                <input type="checkbox" checked={!!z} data-testid="ex-zones-on" onChange={ev => setZ(ev.target.checked ? { center: 2, right: 2, left: 2 } : null)} />
+                              {!plank && <label className="flex items-center gap-2 text-xs font-bold text-slate-300">
+                                <input type="checkbox" checked={!!z} data-testid="ex-zones-on" onChange={ev => setZ(ev.target.checked ? defaultZones(q) : null)} />
                                 Répartir les séries : centre, oblique droit, oblique gauche
-                              </label>
-                              {z && ZONES.map(({ id, label }) => stepper(label.replace(' (grand droit, transverse)', ''), z[id], () => setZ({ ...z, [id]: Math.max(0, z[id] - 1) }), () => setZ({ ...z, [id]: Math.min(6, z[id] + 1) }), `zone-${id}`))}
-                              {z && <p className="text-[11px] text-slate-500">Centre : grand droit et transverse, buste face à l’avant. Obliques : siège ou buste tourné de chaque côté.</p>}
+                              </label>}
+                              {z && ZONES.map(({ id, label }) => stepper(plank ? { center: 'Séries centre', right: 'Bras droit', left: 'Bras gauche' }[id] : label.replace(' (grand droit, transverse)', ''), z[id], () => setZ({ ...z, [id]: Math.max(0, z[id] - 1) }), () => setZ({ ...z, [id]: Math.min(6, z[id] + 1) }), `zone-${id}`))}
+                              {z && <p className="text-[11px] text-slate-500">{plank ? 'Appui sur le bras droit = oblique droit ; sur le bras gauche = oblique gauche.' : 'Centre : grand droit et transverse, buste face à l’avant. Obliques : siège ou buste tourné de chaque côté.'}</p>}
                             </div>
                           );
                         })()}

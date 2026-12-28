@@ -147,7 +147,7 @@ export function exerciseLabel(o, state) {
   if (o.record) bits.push(o.record.kg ? `record ${o.record.kg} kg` : o.record.extraKg !== undefined ? `record lesté +${o.record.extraKg} kg` : `record avec ${o.record.assistKg} kg d’aide`);
   if (has(o, 'maxTestLoad')) bits.push(o.maxTestLoad === null ? 'test de max : charge du coach' : `test de max à ${o.maxTestLoad} kg`);
   if (has(o, 'unilateral')) bits.push(o.unilateral ? 'un côté puis l’autre à chaque série' : 'les deux côtés en même temps');
-  if (has(o, 'zones')) bits.push(o.zones ? `${o.zones.center} séries centre, ${o.zones.right} oblique droit, ${o.zones.left} oblique gauche` : 'séries sans répartition par zone');
+  if (has(o, 'zones')) bits.push(o.zones ? `séries : ${o.zones.center} au centre, ${o.zones.right} oblique droit, ${o.zones.left} oblique gauche` : 'séries sans répartition par zone');
   if (has(o, 'maxTestReps')) bits.push(o.maxTestReps === null ? 'test de max : type choisi par le coach' : `test de max en ${o.maxTestReps}RM`);
   if (has(o, 'maxTestAssist')) bits.push(o.maxTestAssist === null ? 'test de max : aide du coach' : o.maxTestAssist > 0 ? `test de max avec ${o.maxTestAssist} kg d’aide` : o.maxTestAssist < 0 ? `test de max lesté +${-o.maxTestAssist} kg` : 'test de max sans aide');
   return `${q.name} : ${bits.join(', ')}`.slice(0, 160);

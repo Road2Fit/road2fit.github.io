@@ -1,6 +1,7 @@
 import { calculateCardioCalories, cardioHasElevation, calculateStrengthCalories } from './calories';
 import { countValidatedSets, formatSetsBreakdown, getSetDetailsArray, isTimedQuest } from './quests';
 import { fmtLoads, isMixed } from './setLoads';
+import { cleanZones, zoneNote } from './unilateral';
 
 // Correction d'une séance déjà enregistrée (onglet Journal) : on reconstruit l'entrée à partir des valeurs corrigées
 // et on remet l'exercice à jour comme si la séance corrigée avait été saisie telle quelle.
@@ -81,10 +82,20 @@ export function rebuildEntry(q, entry, patch, userWeightKg) {
     };
     if (setLoads) rebuilt.setLoads = setLoads;
     if (setAssists) rebuilt.setAssists = setAssists;
+    // 4.72 : centre / bras droit / bras gauche, corrigés aussi dans la note automatique
+    const zones = cleanZones(q, e.setZones, setDetails.length);
+    if (zones) rebuilt.setZones = zones; else delete rebuilt.setZones;
   }
   // Note : si elle était générée automatiquement et que l'utilisateur ne l'a pas réécrite, on la régénère.
   const noteUntouched = patch.note === undefined || patch.note === entry.note;
   if (noteUntouched && entry.note === defaultEntryNote(q, entry)) rebuilt.note = defaultEntryNote(q, rebuilt);
+  const before = zoneNote(entry.setZones, entry.setDetails);
+  const after = zoneNote(rebuilt.setZones, rebuilt.setDetails);
+  if (noteUntouched && before !== after) {
+    const note = String(rebuilt.note || '');
+    if (before && note.includes(before)) rebuilt.note = after ? note.replace(before, after) : note.replace(` • ${before}`, '').replace(before, '');
+    else if (after) rebuilt.note = note ? `${note} • ${after}` : after;
+  }
   return rebuilt;
 }
 

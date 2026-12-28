@@ -7,6 +7,7 @@ import { getAllEntries } from '../lib/quests';
 import { addDaysISO } from '../lib/dates';
 import { EXERCISE_CATALOG } from '../data/catalog';
 import { doable } from './equipment';
+import { zoneParts } from '../lib/unilateral';
 
 const r1 = x => Math.round(x * 10) / 10;
 
@@ -15,8 +16,7 @@ export function proBalance(state, today) {
   const from = addDaysISO(today, -27);
   const sets = Object.fromEntries(PRO_MUSCLES.map(m => [m.id, 0]));
   getAllEntries(state).filter(e => e.quest.type === 'strength' && !noVolume(e.quest.catalogId) && e.date >= from && e.date <= today).forEach(e => {
-    const n = Array.isArray(e.setDetails) ? e.setDetails.length : Number(e.sets) || 0;
-    proMusclesOf(e.quest).forEach(m => { sets[m.id] += n * m.w; });
+    zoneParts(e.quest, e).forEach(({ quest, n }) => proMusclesOf(quest).forEach(m => { sets[m.id] += n * m.w; }));
   });
   const rows = PRO_MUSCLES.map(m => ({ id: m.id, label: m.label, short: m.short, parent: m.parent, avg: r1(sets[m.id] / 4) }));
   const byParent = {};

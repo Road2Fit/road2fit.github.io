@@ -73,6 +73,7 @@ export function recordSpokenSession(prev, items, entryDate, { source = 'Dictée'
         ...(item.setLoads ? { setLoads: item.setLoads } : {}),
         ...(item.setAssists ? { setAssists: item.setAssists } : {}),
         ...(item.setKinds ? { setKinds: item.setKinds } : {}),
+        ...(item.setZones ? { setZones: item.setZones } : {}),
         ...(item.method ? { method: item.method } : {}),
         rpe: item.rpe || 7, rpeSet: !!item.rpe, calories: item.calories, goalBeaten: false,
         note: `${source} : ${item.summary}${item.aiNote ? ` • ${item.aiNote}` : ''}`,
