@@ -25,7 +25,7 @@ beforeAll(async () => {
 beforeEach(() => {
   uid = UID; rows = []; quotaCalls = 0; quotaMax = 60; searchBodies = [];
   env = { ANTHROPIC_API_KEY: 'x', SUPABASE_URL: 'https://base.test', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'service-secret' };
-  answer = { title: 'Tir', summary: 'Ok.', caution: '', exercises: [{ catalogId: 'squat', role: 'strength', why: 'Force.', exercise: {} }, { catalogId: '', role: 'speed', why: 'Geste.', exercise: NEW }],
+  answer = { title: 'Tir', summary: 'Ok.', caution: '', exercises: [{ catalogId: 'squat', role: 'strength', why: 'Force.', exercise: {} }, { catalogId: '', role: 'speed', why: 'Geste.', exercise: NEW }, ...['rdl', 'lunge'].map(catalogId => ({ catalogId, role: 'control', why: 'Appui.', exercise: {} }))],
     sources: [{ title: 'Vraie', url: 'http://pubmed.ncbi.nlm.nih.gov/123', finding: 'Vu.' }, { title: 'Inventée', url: 'https://pubmed.ncbi.nlm.nih.gov/999/', finding: 'Faux.' }] };
   globalThis.__ai = async (r, kind) => {
     if (kind === 'search') { searchBodies.push(JSON.stringify(r.messages)); return { stop_reason: 'end_turn', content: [{ type: 'web_search_tool_result', content: [{ type: 'web_search_result', url: PAGE, title: 'P' }] }, { type: 'text', text: 'Compte rendu.' }] }; }
@@ -46,7 +46,7 @@ beforeEach(() => {
   };
 });
 const call = async body => { const r = await handler(new Request('https://f.test', { method: 'POST', headers: { Authorization: 'Bearer t', apikey: 'anon' }, body: JSON.stringify(body) })); return { status: r.status, ...(await r.json()) }; };
-const ASK = { task: 'research', activity: 'football', gesture: 'tir puissant', details: '', profile: 'douleurs à ménager : Genou droit', catalog: 'squat | Squat', library: '' };
+const ASK = { task: 'research', activity: 'football', gesture: 'tir puissant', details: '', profile: 'douleurs à ménager : Genou droit', catalog: 'squat | Squat\nrdl | Roumain\nlunge | Fente', library: 'x_pullup_neutral | Tractions' };
 
 describe('fonction coach-ai : recherche d’un geste', () => {
   it('sources réellement trouvées seulement, brouillon signé, rien d’écrit, profil absent de la recherche web, 5 demandes comptées', async () => {
@@ -78,6 +78,25 @@ describe('fonction coach-ai : recherche d’un geste', () => {
     expect(final).toContain('Premier tour.');
     globalThis.__ai = async () => { throw new Error('Request timed out.'); };
     expect(await call(ASK)).toMatchObject({ status: 504, error: 'research_timeout' });
+  });
+  it('liste ratée (essai réel du tennis : un seul exercice « je le retire ») : refaite une fois sans nouvelle recherche, sinon erreur claire', async () => {
+    const good = JSON.stringify(answer); let finals = 0; let second = good;
+    const bad = JSON.stringify({ ...answer, exercises: [{ catalogId: 'x_pullup_neutral', role: 'control', why: 'Ce mouvement n’est pas dans la liste retenue, je le retire.', exercise: {} }, { catalogId: 'inconnu', role: 'control', why: 'x', exercise: {} }] });
+    const ai = globalThis.__ai;
+    globalThis.__ai = async (r, kind) => {
+      if (kind === 'search') return ai(r, kind);
+      finals += 1;
+      return { stop_reason: 'end_turn', content: [{ type: 'text', text: finals === 1 ? bad : second }], usage: {}, model: 'm' };
+    };
+    const r = await call(ASK);
+    expect(r.data.exercises.map(e => e.catalogId || 'nouveau')).toEqual(['squat', 'nouveau', 'rdl', 'lunge']);
+    expect([finals, searchBodies.length]).toEqual([2, 1]);
+    finals = 0; second = bad;
+    expect(await call(ASK)).toMatchObject({ status: 502, error: 'bad_output' });
+    expect(finals).toBe(2);
+    finals = 1; second = JSON.stringify({ ...answer, exercises: [], summary: 'Ce n’est pas un sport.' });
+    expect((await call(ASK)).data).toMatchObject({ exercises: [], summary: 'Ce n’est pas un sport.' });
+    expect(finals).toBe(2);
   });
   it('brouillon de plus de 48 h refusé ; base illisible : rien d’écrit', async () => {
     const d = (await call(ASK)).data.exercises[1];

@@ -26,6 +26,7 @@ const MESSAGES = {
   quota: 'Tu as beaucoup sollicité le coach intelligent aujourd’hui : réessaie demain.',
   exercise_limit: 'Tu as déjà ajouté 10 exercices au catalogue aujourd’hui : réessaie demain.',
   research_timeout: 'La recherche a pris trop de temps : réessaie dans un moment, ou précise le geste.',
+  bad_output: 'La réponse du coach était incomplète : rien n’a été changé. Réessaie.',
   research_empty: 'La recherche n’a rien donné cette fois : réessaie, ou précise le geste.',
   budget: 'Le coach intelligent a atteint son budget du mois pendant la phase de test : il revient le 1er du mois. Tout le reste de l’appli fonctionne.',
   auth: 'Session expirée : reconnecte-toi à ton compte.',
