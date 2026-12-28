@@ -3,7 +3,7 @@
 export const PATCH_NOTES = [
   {
     version: '4.75',
-    date: '2026-12-28',
+    date: '2026-12-29',
     title: 'Des durées de séance réglées sur ton rythme',
     items: [
       'Pendant la séance guidée, l’appli mesure le temps que tu prends vraiment : séries et repos, changement d’exercice, mise en route.',
@@ -14,10 +14,10 @@ export const PATCH_NOTES = [
   },
   {
     version: '4.74',
-    date: '2026-12-28',
+    date: '2026-12-29',
     title: 'Le coach cherche les meilleurs exercices pour ton geste',
     items: [
-      'Demande par exemple « trouve-moi les meilleurs exercices pour le tir au foot » : le coach IA cherche sur internet (1 à 2 minutes) et te montre les pages consultées.',
+      'Demande par exemple « trouve-moi les meilleurs exercices pour le tir au foot » : le coach IA cherche sur internet (environ une minute) et te montre les pages consultées.',
       'Il propose un programme et l’effet sur ta prochaine séance. Rien ne change tant que tu n’as pas touché « Appliquer », et tu peux annuler.',
       'Les exercices retenus passent en priorité dans les séances où ils ont leur place.',
       'S’il manque un exercice, il est ajouté et son animation est demandée. En attendant, l’appli montre un mouvement proche.',
