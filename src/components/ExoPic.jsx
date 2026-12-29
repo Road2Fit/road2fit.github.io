@@ -22,6 +22,11 @@ export function ExoPic({ catalogId, name, avatar = null, play = false, bare = fa
   );
 }
 
+/** Mon personnage dans une posture (anim/cardPoses.js). */
+export function PosePic({ posture, className = '' }) {
+  return <span className={`block ${className}`} aria-hidden="true"><Suspense fallback={null}><Fig posture={posture} /></Suspense></span>;
+}
+
 /** Personnage debout (face et dos, ou un seul côté) avec les muscles travaillés : `main` pleins, `second` plus clairs. */
 export function BodyPic({ main, second = [], side = null, avatar = null, className = '' }) {
   return <span className={`block ${className}`} data-testid="body-pic"><Suspense fallback={null}><Fig body main={main} second={second} side={side} avatar={avatar} /></Suspense></span>;

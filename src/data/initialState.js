@@ -27,6 +27,7 @@ export const INITIAL_STATE = {
   avatar: null, // avatar des animations (4.39, anim/avatar.js) : null = personnage par défaut
   avatarOwned: [],
   bodyHero: false,                              // 4.80 : personnage dans le grand rond de l'accueil (option, éteinte par défaut)
+  cardPose: 'base',                             // 4.85 : posture du personnage sur « Ma carte » (anim/cardPoses.js)
   bodyHeroNoAsk: false,                         // « Ne plus me demander » après la personnalisation du personnage
   privacyConsent: null, // 4.47 : { version, at } : accord sur la politique de confidentialité (comptes en ligne) // objets achetés dans la boutique de l'avatar (4.40, anim/shop.js)
   animFlags: [],                                // animations signalées comme fausses : { id, animId, view, name, at }

@@ -20,6 +20,13 @@ describe('4.80 : la route', () => {
     await advance(h, 300);
     expect(q(h, 'player-card')).toBeTruthy();
     expect(q(h, 'player-card-share')).toBeTruthy();
+    // 4.85 : la posture se choisit sous la carte et reste enregistrée
+    expect(h.doc.querySelectorAll('[data-testid^="card-pose-"]')).toHaveLength(11);
+    expect(q(h, 'card-pose-base').getAttribute('aria-checked')).toBe('true');
+    await clickEl(h, q(h, 'card-pose-biceps'));
+    await advance(h, 1000);
+    expect(q(h, 'card-pose-biceps').getAttribute('aria-checked')).toBe('true');
+    expect(saved(h).cardPose).toBe('biceps');
     await clickEl(h, q(h, 'player-card-help'));
     expect(q(h, 'player-card-help-text')).toBeTruthy();
     await clickEl(h, q(h, 'player-card-close'));

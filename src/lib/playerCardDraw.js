@@ -4,7 +4,7 @@ export const CARD_H = 940;
 
 const round = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
 
-/** `data` = { level, rank, name, scores } ; `C` = couleurs du thème (readColors) ; `body` = image du personnage (ou null). JAMAIS le poids. */
+/** `data` = { level, rank, name, scores } ; `C` = couleurs du thème (readColors) ; `body` = { image, box } du personnage (ou null). JAMAIS le poids. */
 export function drawPlayerCard(g, data, C, body, k = 1) {
   const disp = C.display ? `${C.display}, ${C.font}` : C.font;
   const big = size => `${C.display ? 400 : 900} ${size}px ${disp}`;
@@ -24,7 +24,10 @@ export function drawPlayerCard(g, data, C, body, k = 1) {
   halo.addColorStop(0, C.accent); halo.addColorStop(1, '#111111');
   g.fillStyle = halo; g.fillRect(0, 0, CARD_W, CARD_H);
   g.globalAlpha = 1;
-  if (body) { const h = 620; const w = (h * body.width) / body.height; g.drawImage(body, 424 - w / 2, 74, w, h); }
+  if (body) { // les pieds restent à la même hauteur, au-dessus de « MA CARTE ROAD2FIT » ; une posture large est un peu réduite pour tenir dans la carte
+    const z = Math.min(585 / 194, 384 / body.box[2]); const w = body.box[2] * z; const h = body.box[3] * z;
+    g.drawImage(body.image, Math.min(424, 608 - w / 2) - w / 2, 638 - h, w, h);
+  }
   g.textBaseline = 'alphabetic'; g.textAlign = 'left';
   g.fillStyle = C.accent; g.font = big(170); g.fillText(String(data.level), 62, 196);
   g.fillStyle = C.key; fit(data.rank, 52, 230); g.fillText(data.rank, 64, 254);

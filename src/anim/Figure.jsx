@@ -148,7 +148,7 @@ function sideHtml({ scene, pose, tr, muscles, ghost, L, effort, br }) {
   const d = drawSide({ L, j, pose, supine: !!scene.supine, act: actsOf(muscles, effort), br, hand: atFist ? 'fist' : hand, fist: j.fist, farHandMode: atFist ? 'none' : farMode, farHand, armSign: armSignOf(scene, j), round: pose.round || 0, shut: false });
   const low = [j.hip, j.shoulder, j.knee, j.ankle, j.toe, j.farAnkle].filter(Boolean); const x0 = Math.min(...low.map(p => p[0])); const x1 = Math.max(...low.map(p => p[0])); const hgt = 200 - Math.max(...low.map(p => p[1]));
   let s = '';
-  if (!ghost) s += groundShadow((x0 + x1) / 2, Math.max(26, (x1 - x0) / 2 + 12) * (1 - Math.min(0.35, hgt / 300)), Math.max(0.35, 0.95 - hgt / 130)) + (scene.equip || []).filter(e => !e.front).map(fixed).join('');
+  if (!ghost) s += (scene.noFloor ? '' : groundShadow((x0 + x1) / 2, Math.max(26, (x1 - x0) / 2 + 12) * (1 - Math.min(0.35, hgt / 300)), Math.max(0.35, 0.95 - hgt / 130))) + (scene.equip || []).filter(e => !e.front).map(fixed).join('');
   s += traceSvg(tr) + (ghost ? '' : aura(L, [(j.hip[0] + j.shoulder[0]) / 2, (j.hip[1] + j.shoulder[1]) / 2], 62)) + d.back;
   s += fol.filter(isBehind).map(e => follow(e, j)).join('') + d.arm;
   const front = fol.filter(e => !isBehind(e)); const covers = front.some(e => ['plate', 'db', 'ball'].includes(e.k));

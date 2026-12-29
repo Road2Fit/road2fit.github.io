@@ -215,9 +215,10 @@ export function solveFront(p) {
     const own = side === -1 ? { hand: p.handL, foot: p.footL, knee: p.kneeL } : {};
     const hand = own.hand ? own.hand : p.hand ? [c + side * (p.hand[0] - c), p.hand[1]] : [shoulder[0] + side * 4, shoulder[1] + 54];
     let a;
-    if (p.arm && !own.hand) { // angles du bras droit ; la gauche est le miroir (0° = vers l'extérieur, 90° = vers le bas)
-      const el = [shoulder[0] + side * Math.cos(rad(p.arm[0])) * SEG.uarm, shoulder[1] + Math.sin(rad(p.arm[0])) * SEG.uarm];
-      a = { mid: el, end: [el[0] + side * Math.cos(rad(p.arm[1])) * SEG.farm * (p.foreK || 1), el[1] + Math.sin(rad(p.arm[1])) * SEG.farm * (p.foreK || 1)] };
+    const ang = side === -1 && p.armL ? p.armL : p.arm; // armL (4.85) : bras gauche avec ses propres angles
+    if (ang && !own.hand) { // angles du bras droit ; la gauche est le miroir (0° = vers l'extérieur, 90° = vers le bas)
+      const el = [shoulder[0] + side * Math.cos(rad(ang[0])) * SEG.uarm, shoulder[1] + Math.sin(rad(ang[0])) * SEG.uarm];
+      a = { mid: el, end: [el[0] + side * Math.cos(rad(ang[1])) * SEG.farm * (p.foreK || 1), el[1] + Math.sin(rad(ang[1])) * SEG.farm * (p.foreK || 1)] };
     } else {
       a = ik(shoulder, hand, SEG.uarm, SEG.farm, side * (p.handBend === undefined ? 1 : p.handBend));
       const line = [(shoulder[0] + a.end[0]) / 2, (shoulder[1] + a.end[1]) / 2];

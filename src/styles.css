@@ -385,3 +385,16 @@ body:has(.msg-card[data-front]) .fab-stack { bottom: calc(var(--bnav-h, 64px) + 
 .bravo { position: absolute; z-index: 3; left: 0.9rem; bottom: 0.75rem; display: flex; align-items: center; gap: 0.35rem; min-height: 2.4rem; padding: 0 1rem; border-radius: 99px; font-size: 0.85rem; font-weight: 900; color: #fff; background: #2b2b2b; }
 .bravo[data-on] { background: var(--neon, rgb(var(--pink-600))); }
 :root[data-theme="neon"] .bravo[data-on], :root[data-theme="neon"] .bravo[data-on] svg.art, :root[data-theme="neon"] .bravo[data-on] svg.art * { color: #0d0d0d !important; }
+
+/* « Ma carte » : choix de la posture (4.85), une rangée à faire glisser */
+.pose-row { display: flex; gap: 0.5rem; overflow-x: auto; margin: 0 -1rem; padding: 0.15rem 1rem; scroll-padding: 1rem; }
+.pose-btn { flex: 0 0 5.2rem; padding: 0.4rem 0.2rem 0.35rem; border-radius: 0.9rem; background: #171717; border: 2px solid #333; color: #cfcfcf; font-size: 0.68rem; font-weight: 700; line-height: 1.1; text-align: center; overflow: hidden; }
+.pose-btn > span:last-child { display: block; margin-top: 0.25rem; white-space: nowrap; }
+.pose-btn[aria-checked="true"] { border-color: var(--neon, rgb(var(--pink-400))); color: var(--neon, #fff); }
+
+/* accueil comme une vraie appli (4.85, demande de Gabin) : un appui long ne sélectionne plus le texte (en-tête, page Séance,
+   barres, boutons). Les champs de saisie et les fenêtres (réponses du coach…) restent copiables. */
+header, nav, .seance-page, .coach-tabs, .fab-stack, .msg-zone, button, [role="button"] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.seance-page .fixed.inset-0 { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+.seance-page .fixed.inset-0 button { -webkit-user-select: none; user-select: none; }
+input, textarea, [contenteditable="true"] { -webkit-user-select: text !important; user-select: text !important; }

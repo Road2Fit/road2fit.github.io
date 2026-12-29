@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Art } from '../Art';
-import { BodyPic } from '../ExoPic';
+import { PosePic } from '../ExoPic';
+import { CARD_POSES, cleanPose } from '../../anim/cardPoses';
 import { readColors } from '../DayCard';
 import { getTodayISODate } from '../../lib/dates';
 import { CARD_HELP, cardScores } from '../../lib/playerCard';
@@ -13,17 +14,19 @@ const K = 2; // 1 280 px de large : net une fois envoyé
 function svgToImage(svg) {
   const copy = svg.cloneNode(true);
   copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-  copy.setAttribute('width', '430'); copy.setAttribute('height', '970');
+  const box = svg.getAttribute('viewBox').split(' ').map(Number);
+  copy.setAttribute('width', String(box[2] * 6)); copy.setAttribute('height', String(box[3] * 6));
   copy.removeAttribute('class');
   return new Promise(ok => {
     const i = new Image();
-    i.onload = () => ok(i); i.onerror = () => ok(null);
+    i.onload = () => ok({ image: i, box }); i.onerror = () => ok(null);
     i.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
   });
 }
 
-/** « Ma carte » : carte à partager (niveau, rang, personnage, quatre notes). */
-export function PlayerCard({ gameState, levelInfo, name, onClose }) {
+/** « Ma carte » : carte à partager (niveau, rang, personnage, quatre notes). La posture du personnage se choisit dessous. */
+export function PlayerCard({ gameState, levelInfo, name, onClose, onPose }) {
+  const posture = cleanPose(gameState.cardPose);
   const canvas = useRef(null);
   const hidden = useRef(null);
   const image = useRef(null);
@@ -46,13 +49,13 @@ export function PlayerCard({ gameState, levelInfo, name, onClose }) {
     let obs;
     fonts.then(() => {
       if (!on) return;
-      paint(null);
       if (look()) { draw(); return; }
+      paint(null);
       obs = new MutationObserver(() => { if (look()) { obs.disconnect(); draw(); } });
       if (hidden.current) obs.observe(hidden.current, { childList: true, subtree: true });
     });
     return () => { on = false; if (obs) obs.disconnect(); };
-  }, [data]);
+  }, [data, posture]);
 
   const share = async () => {
     setMsg('');
@@ -70,9 +73,17 @@ export function PlayerCard({ gameState, levelInfo, name, onClose }) {
           <button type="button" onClick={() => setHelp(v => !v)} aria-expanded={help} data-testid="player-card-help" className="text-xs font-bold text-slate-400 underline px-2 py-2">D’où viennent ces notes ?</button>
         </div>
         {help && <ul className="text-xs text-slate-300 bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-1.5" data-testid="player-card-help-text">{CARD_HELP.map(([t, x]) => <li key={t}><b className="text-white">{t}</b> : {x}</li>)}</ul>}
-        <canvas ref={canvas} width={CARD_W * K} height={CARD_H * K} role="img" data-testid="player-card-image" className="block mx-auto" style={{ height: 'min(calc(100dvh - 11rem), 36rem)', width: 'auto', maxWidth: '100%', objectFit: 'contain' }}
+        <canvas ref={canvas} width={CARD_W * K} height={CARD_H * K} role="img" data-testid="player-card-image" className="block mx-auto" style={{ height: 'min(calc(100dvh - 17.5rem), 36rem)', width: 'auto', maxWidth: '100%', objectFit: 'contain' }}
           aria-label={`Carte Road2Fit de ${data.name} : niveau ${data.level}, ${data.rank}, ${data.scores.map(s => `${s.label} ${s.value === null ? 'non mesurée' : s.value}`).join(', ')}`} />
-        <div ref={hidden} aria-hidden="true" className="absolute w-px h-px overflow-hidden opacity-0 pointer-events-none"><BodyPic main={[]} side="front" className="h-24" /></div>
+        <div ref={hidden} aria-hidden="true" className="absolute w-px h-px overflow-hidden opacity-0 pointer-events-none"><PosePic posture={posture} className="h-24" /></div>
+        <div className="pose-row no-scrollbar" role="radiogroup" aria-label="Posture de mon personnage" data-testid="card-poses">
+          {CARD_POSES.map(p => (
+            <button key={p.id} type="button" role="radio" aria-checked={p.id === posture} data-testid={`card-pose-${p.id}`} onClick={() => { setMsg(''); onPose(p.id); }} className="pose-btn">
+              <PosePic posture={p.id} className="h-16 w-full" />
+              <span>{p.label}</span>
+            </button>
+          ))}
+        </div>
         {msg && <p className="text-xs text-center text-slate-300" role="status">{msg}</p>}
         <button type="button" onClick={share} data-hero data-key data-testid="player-card-share" className="w-full py-3.5 rounded-2xl bg-pink-600 text-white font-black text-lg"><Art name="friends" size={20} />Partager ma carte</button>
       </div>

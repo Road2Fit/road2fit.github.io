@@ -39,7 +39,7 @@ function AvatarRing({ gameState, hero, pct, size = 52, locked = false }) {
 // Toucher l'icône ouvre le profil : niveau, EXP, rang, épreuve, série et bonus, poids, muscles, récompenses.
 export function HeaderProfile({
   currentStreak, gameState, levelInfo, lifetimeStats, onOpenMore, onOpenRewards, onOpenSync, onOpenTrial,
-  onRetrySync, setActiveTab, streakBonusPct, syncStatus, trialRank, renderWeight,
+  onRetrySync, setActiveTab, streakBonusPct, syncStatus, trialRank, renderWeight, onPose,
 }) {
   const unreadNotes = useUnreadNotes();
   const [open, setOpen] = useState(false);
@@ -155,7 +155,7 @@ export function HeaderProfile({
           </div>
         </div>
       )}
-      {card && <PlayerCard gameState={gameState} levelInfo={levelInfo} name={hero || pick('Rondoudou', 'Moi')} onClose={() => setCard(false)} />}
+      {card && <PlayerCard gameState={gameState} levelInfo={levelInfo} name={hero || pick('Rondoudou', 'Moi')} onClose={() => setCard(false)} onPose={onPose} />}
     </>
   );
 }

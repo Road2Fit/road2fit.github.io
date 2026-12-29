@@ -3,6 +3,7 @@ import { Figure } from '../anim/Figure';
 import { animationIdFor, movementFor } from '../anim/resolve';
 import { effortAt, poseAt, tempoU } from '../anim/skeleton';
 import { musclesOf } from '../anim/muscles';
+import { poseScene } from '../anim/cardPoses';
 import { joinTurn } from '../lib/turns';
 
 // 4.80 : le personnage des animations, utilisé comme IMAGE (tuiles d'exercices, affiches du Journal, repos, accueil).
@@ -53,6 +54,13 @@ function Move({ catalogId, name, avatar, play, bare, fit, fallback }) {
   );
 }
 
-export default function ExoFigure({ body = false, ...p }) {
+/** Personnage dans une posture choisie (« Ma carte », 4.85). */
+function Posed({ posture }) {
+  const s = poseScene(posture);
+  return <Figure scene={s} pose={s.pose} bare fit="xMidYMax meet" />;
+}
+
+export default function ExoFigure({ body = false, posture = null, ...p }) {
+  if (posture) return <Posed posture={posture} />;
   return body ? <Body {...p} /> : <Move {...p} />;
 }

@@ -325,6 +325,7 @@ export function App() {
         streakBonusPct={xpBonusPct}
         syncStatus={sync.status}
         trialRank={trialRank}
+        onPose={cardPose => setGameState(prev => ({ ...prev, cardPose }))}
         renderWeight={() => <WeightTab gameState={gameState} setGameState={setGameState} {...weight} />}
       />
 

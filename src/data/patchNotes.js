@@ -2,6 +2,16 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.85',
+    date: '2026-12-29',
+    title: 'Prends la pose',
+    items: [
+      'Ma carte : choisis la posture de ton personnage parmi 10 (double biceps, bras croisés, victoire, garde de boxe, barre levée…).',
+      'Ta posture est gardée, et c’est elle qui part sur l’image partagée.',
+      'Accueil : un appui long ne sélectionne plus le texte.',
+    ],
+  },
+  {
     version: '4.84',
     date: '2026-12-29',
     title: 'Le grand rond réagit à nouveau',
