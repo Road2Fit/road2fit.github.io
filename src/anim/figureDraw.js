@@ -246,10 +246,11 @@ function shoeFront(C, L, a, f, back, hang) {
   return P(curve([[-9, -8], [9, -8], [12.6, 0], [15.6, 10], [-11.6, 10], [-10.6, 0]].map(z)), C.shoe) + P(curve([[-12.4, 8.4], [16.4, 8.4], [16.6, 14], [-12.4, 14]].map(z), true, 0.08), sole) + (lift ? S(curve([[-10, 0], [1, 3], [12, 0]].map(z), false), lift.c2, 5) : [-3, 1.6].map(y => S(curve([[-5, y], [1.6, y + 1.6], [8, y]].map(z), false), '#8a90a0', 1.5)).join(''));
 }
 
-function legFront(C, L, SHP, h, k, a, f, back, act, hang) {
+function legFront(C, L, SHP, h, k, a, f, back, act, hang, evert = 0) {
+  const shoe = shoeFront(C, L, a, f, back, hang); // evert : pied droit incliné (− = plante du pied vers l'extérieur)
   const ft = bone(h, k, f); const fs = bone(k, a, f); const TH = SHP.thighF; const SH = SHP.shinF; const short = len(sub(k, h)) < 62; const cl = clothLeg(C, L, ft, fs, TH, SH, false); const cov = L.bottom === 'leggings' || L.bottom === 'joggers';
   const SK = cov ? slice(SH, 0.72, 1.05) : SH;
-  let s = P(outline(fs, SK), C.skin, `stroke="${C.line}" stroke-opacity=".3" stroke-width="1.2"`) + P(shade(fs, SK, 0.3), C.skinS, 'opacity=".7"') + shoeFront(C, L, a, f, back, hang) + cl.low;
+  let s = P(outline(fs, SK), C.skin, `stroke="${C.line}" stroke-opacity=".3" stroke-width="1.2"`) + P(shade(fs, SK, 0.3), C.skinS, 'opacity=".7"') + (evert ? `<g transform="rotate(${r(evert)} ${r(a[0])} ${r(a[1])})">${shoe}</g>` : shoe) + cl.low;
   if (!cov) s += P(outline(ft, slice(TH, 0.4, 1.04)), C.skin) + P(shade(ft, slice(TH, 0.4, 1.04), 0.35), C.skinS, 'opacity=".7"');
   if (!cov && !back) s += S(curve([fs(0.02, 7), fs(0.1, 4), fs(0.1, -4), fs(0.02, -7)], false), C.line, 1.3, 'opacity=".35"');
   if (!cov && back) s += S(curve([fs(0.02, 6), fs(0.03, 0), fs(0.02, -6)], false), C.line, 1.3, 'opacity=".35"');
@@ -301,7 +302,7 @@ export function drawFront({ L, f, pose, back, act, br, hand, noLegs, shorts, noH
   const p = (x, v) => [X(x, v), Y(v)]; const q = (x, dy) => [X(x, 116), shY + dy]; // q : repéré par rapport à la ligne d'épaules
   const both = fn => [1, -1].map(fn).join(''); const mir = a => curve([...a.map(o => p(o[0], o[1])), ...[...a].reverse().filter(o => o[0]).map(o => p(-o[0], o[1]))]);
   const flare = 3 * act.lat + 1.8 * br.lung; const sx = B.shz; const top = L.top || 'tee';
-  const legs = noLegs && !shorts ? '' : both(d => { const s = d === 1 ? f.R : f.L; const h = [cx + B.hipJ * d, hipY]; return legFront(C, L, SHP, h, [s.knee[0] * U, s.knee[1] * U], [s.ankle[0] * U, s.ankle[1] * U], d, back, act, hang); });
+  const legs = noLegs && !shorts ? '' : both(d => { const s = d === 1 ? f.R : f.L; const h = [cx + B.hipJ * d, hipY]; return legFront(C, L, SHP, h, [s.knee[0] * U, s.knee[1] * U], [s.ankle[0] * U, s.ankle[1] * U], d, back, act, hang, d === 1 ? pose.evert || 0 : 0); });
   // buste : contour (épaules comprises), puis haut
   const trunk = [[13, -15], [30, -10], [B.hip, 8], [B.hip2, 26], [B.waist, 42], [B.rib + flare * 0.4, 62], [B.chest + flare, 84]];
   const R = [...trunk.map(o => p(...o)), q(sx + 1, 16), q(sx + 6 * K, 2), q(sx - 1, -12 * K), [X(B.trap, 116), mix(shY - 13 * K, ny - 17, 0.6)], ...(noHead ? [[X(B.neck, 116), ny - 17]] : [[X(B.neck, 116), ny - 24], [X(B.neck2, 116), ny - 34]])];

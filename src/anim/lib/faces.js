@@ -4,7 +4,7 @@
 import { lyingFlyFront } from '../scenes-alt';
 import { cable, db, handle, mat, pad, plates, line } from '../kit';
 import { curtsy } from './legs';
-import { ANKLE_Y, F, FL, G, chainF, front, hbar, smooth, stoolF, trx } from './base';
+import { ANKLE_Y, F, FL, G, band, chainF, front, post, hbar, smooth, stoolF, trx } from './base';
 
 const A = ANKLE_Y;
 const f = (o, hy = 112) => F(160, hy, { handBend: 1, ...o });
@@ -27,7 +27,28 @@ const mid = F(160, 112, { foot: [171, A], knee: [171, 153], footL: [149, A], kne
 const D = { hand: [186, 117], elbowDy: 27, elbowLat: 3 }; const LAT = { hand: [233, 66], elbowDy: 0, elbowLat: 27 }; const FR = { hand: [178, 65], elbowDy: 0, elbowLat: 1 };
 const onBench = (keys, follow) => face('Vue de face', front(keys, { hands: 'grip', noLegs: true, box: [50, 40, 220, 165], equip: [pad([136, 154], [184, 154], 10), line([146, 160], [146, G], 3), line([174, 160], [174, G], 3)], follow }));
 
+// ---- à quatre pattes, vu de devant : le buste tourne autour de son axe (lean), la main d'appui reste au sol ----
+// Les mains sont données à leur place réelle, puis ramenées dans le repère du buste qui tourne.
+const inTurn = ([x, y], deg) => { const a = (-deg * Math.PI) / 180; const u = x - 160; const v = y - 150; return [160 + u * Math.cos(a) - v * Math.sin(a), 150 + u * Math.sin(a) + v * Math.cos(a)]; };
+const allFours = (lean, o = {}) => F(160, 150, { bend: 1, knee: [174, 190], foot: [174, 190], handBend: 1, freeL: true, lean, handL: inTurn(o.support || [138, 193], lean), ...o.pose });
+const quadTurn = t => allFours(18 - 63 * t, { pose: { lift: 9 * t, hand: [170 + 6 * t, 129 - 5 * t], elbowDy: 14 - 16 * t, elbowLat: 26 * t } });
+const NEEDLE = {
+  mid: allFours(0, { pose: { hand: [181, 193] } }),
+  low: allFours(34, { support: [128, 193], pose: { bend: 1.5, hand: inTurn([124, 188], 34) } }),
+  out: allFours(-14, { pose: { lift: 3, hand: inTurn([231, 142], -14) } }),
+  up: allFours(-48, { pose: { lift: 9, hand: inTurn([169, 72], -48) } }),
+};
+const { mid: N0, low: N1, out: N2, up: N3 } = NEEDLE;
+
+// ---- curl Zottman : paumes vers le haut en montant, vers le bas en descendant ----
+const zot = (hand, turn) => f({ hand, turn, elbowDy: 28, elbowLat: 3 });
+const LOW = [186, 117]; const TOP = [193, 71];
+
 export const FACES = {
+  x_curl_zottman: face('Vue de face', front(chainF([[zot(LOW, 0), 0], [zot(LOW, 0), 0.2], [zot(TOP, 0), 0.9], [zot(TOP, 180), 0.6], [zot(LOW, 180), 1.5], [zot(LOW, 0), 0.6]], 90), { loop: 'cycle', hands: 'grip', follow: [{ k: 'dbYaw', at: 'wrist' }] })),
+  x_mob_quad_rotation: face('Vue de face', front(smooth([0, 0.2, 0.4, 0.6, 0.8, 1].map(quadTurn)), { headOver: true, trace: false, hands: 'open', equip: [mat(96, 128)] })),
+  x_mob_needle: face('Vue de face', front(chainF([[N0, 0], [N1, 0.9], [N1, 0.7], [N0, 0.8], [N2, 0.5], [N3, 0.5], [N3, 0.6], [N2, 0.5], [N0, 0.5]], 100), { loop: 'cycle', trace: false, hands: 'open', box: [56, 58, 208, 151], equip: [mat(96, 128)] })),
+  x_mob_ankle_eversion: face('Vue de face', front([18, -26].map(evert => F(160, 150, { knee: [184, 151], foot: [188, 183], footL: [134, A], kneeL: [136, 151], hand: [190, 150], handBend: 1, evert })), { trace: false, hands: 'open', box: [82, 122, 130, 80], equip: [...stoolF, ...post(84, 150)], follow: [{ ...band([84, 188], { at: 'ankle', dy: 7 }), side: 'R' }] })),
   x_pronation: face('Vue de face', front([4, 176].map(turn => F(160, 150, { knee: [182, 152], hand: [184, 143], elbowDy: 26, elbowLat: 5, freeL: true, handL: [139, 144], handBend: 1, turn })), { trace: false, hands: 'grip', equip: stoolF, follow: [{ k: 'dbSpin', at: 'wrist', side: 'R', dy: 2 }] })),
   x_trx_y: facing([START, { hand: [217, 25], elbowDy: -20, elbowLat: 19 }]),
   x_trx_t: facing([START, { hand: [233, 66], elbowDy: 0, elbowLat: 27 }]),

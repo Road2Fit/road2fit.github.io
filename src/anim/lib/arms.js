@@ -4,7 +4,7 @@ import { curlFront } from '../scenes-alt';
 import { farmersCarry } from '../scenes-oly';
 import { pullUp } from '../scenes-pull';
 import { cable, db, flatBench, handle, line, mat, pad, plate, pt, pulley, shoulderOf } from '../kit';
-import { ANKLE_Y, F, FL, FOOT, G, HIP, P, S, TBF, back, benchAt, benchSeat, chair, col, dbH, each, footBand, front, gear, hbar, kb, prone, side, still, trx } from './base';
+import { chain, ANKLE_Y, F, FL, FOOT, G, HIP, P, S, TBF, back, benchAt, benchSeat, chair, col, dbH, each, footBand, front, gear, hbar, kb, prone, side, still, trx } from './base';
 
 const A = ANKLE_Y;
 const SH = shoulderOf(HIP, -90);
@@ -50,7 +50,7 @@ export const BICEPS = {
   x_curl_goblet: S(gear(C, [dbH({ r: 8 })]), 'Un seul haltère tenu à la verticale, à deux mains.'),
   x_curl_seated: S(seatedCurl(), 'Assis, dos droit : pas d’élan possible.'),
   x_curl_spider: S(side([pr.mk({ hand: undefined, arm: [90, 84] }), pr.mk({ hand: undefined, arm: [88, -44] })], { equip: pr.equip, follow: [db('wrist', 8)] }), 'Poitrine sur un banc incliné, bras à la verticale : le haut du bras ne bouge pas.'),
-  x_curl_zottman: S(gear(C, [db('wrist', 8)]), 'Monte paumes vers le haut, tourne les mains en haut, redescends lentement paumes vers le bas.'),
+  x_curl_zottman: S({ ...gear(C, [db('wrist', 8)]), loop: 'cycle', keys: chain([[C.keys[0], 0], [C.keys[0], 0.2], [C.keys[1], 0.9], [C.keys[1], 0.6], [C.keys[0], 1.5], [C.keys[0], 0.6]]) }, 'Monte paumes vers le haut, tourne les mains en haut, redescends lentement paumes vers le bas.'),
   x_curl_towel_iso: S(still(side([0, 1].map(i => P([150, 150], -90, { foot: [186, 178 - i * 0.6], footBend: -1, farFoot: [192, A], arm: [84, -12 - i] })), { equip: chair(134, 160), follow: [{ k: 'towel', fromAt: 'ankle', at: 'wrist' }] })), 'Assis, une serviette passée sous le pied : tire vers le haut comme pour un curl, le pied résiste.'),
   x_trx_curl: S(trxCurl(), 'Face au point d’accroche, paumes vers le haut, coudes à hauteur d’épaules.'),
   x_trx_curl_single: S(trxCurl(farHip), 'Une seule poignée, paume vers le haut.'),

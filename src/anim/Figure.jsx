@@ -189,8 +189,9 @@ function frontHtml({ scene, pose, traces, muscles, ghost, L, effort, br }) {
   if (scene.rear) return s + traces.map(traceSvg).join('') + d.arms + d.hands + d.head + d.body + d.legs;
   s += (lean || scene.leans ? '' : traces.map(traceSvg).join('')) + (ghost ? '' : aura(L, [f.c + f.shift, (f.sy + f.hy) / 2], 68)) + (barBehind ? g0 + barS + g1 : '') + d.legs + g0;
   s += others.filter(e => e.under && isBehind(e)).map(e => each(e, follow)).join(''); // under : câble ou élastique accroché derrière la personne
-  if (back) s += d.head + d.body; else s += d.body + d.head;
-  s += (barBehind ? '' : barS) + behind + d.arms + front.filter(e => !covers(e)).map(e => each(e, follow)).join('') + d.hands + front.filter(covers).map(e => each(e, follow)).join('');
+  const headOver = scene.headOver ? d.head : ''; // main derrière la tête (4.79) : la tête passe devant le bras
+  if (back) s += d.head + d.body; else s += d.body + (headOver ? '' : d.head);
+  s += (barBehind ? '' : barS) + behind + d.arms + front.filter(e => !covers(e)).map(e => each(e, follow)).join('') + d.hands + headOver + front.filter(covers).map(e => each(e, follow)).join('');
   return s + g1 + (ghost ? '' : (scene.equip || []).filter(e => e.front).map(fixed).join(''));
 }
 

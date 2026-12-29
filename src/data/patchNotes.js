@@ -2,6 +2,16 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.79',
+    date: '2026-12-29',
+    title: 'Quatre nouvelles vues de face',
+    items: [
+      'Curl Zottman : on voit les mains tourner en haut du mouvement, puis la descente paumes vers le bas.',
+      'Rotation du dos à quatre pattes et Enfiler l’aiguille : vue de face, le buste tourne vraiment.',
+      'Rotation de cheville vers l’extérieur : vue de face sur le pied, exercice montré assis sur une chaise.',
+    ],
+  },
+  {
     version: '4.78',
     date: '2026-12-29',
     title: 'Animations plus claires, noms plus courts, moins de doublons',
