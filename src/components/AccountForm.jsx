@@ -88,8 +88,8 @@ export function AccountForm({ sync, recovery = null, onDone }) {
     });
   };
   return (
-    <form className="space-y-3" onSubmit={submit} data-testid={signup ? 'account-signup' : 'account-signin'}>
-      <div className="flex gap-2">
+    <form className="space-y-3" onSubmit={submit} data-testid={signup ? 'account-signup' : 'account-signin'} data-swipe="account">
+      <div className="flex gap-2" data-swipe-tabs="account">
         <button type="button" onClick={() => { setMode('signup'); setMsg(null); }} aria-pressed={signup} data-testid="tab-signup" className={`flex-1 px-3 py-2 rounded-xl border text-sm font-bold ${signup ? 'bg-sky-600 border-sky-400 text-white' : 'bg-slate-950 border-slate-700 text-slate-300'}`}>Créer un compte</button>
         <button type="button" onClick={() => { setMode('signin'); setMsg(null); }} aria-pressed={!signup} data-testid="tab-signin" className={`flex-1 px-3 py-2 rounded-xl border text-sm font-bold ${!signup ? 'bg-sky-600 border-sky-400 text-white' : 'bg-slate-950 border-slate-700 text-slate-300'}`}>J’ai déjà un compte</button>
       </div>

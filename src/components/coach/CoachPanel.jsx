@@ -467,7 +467,7 @@ export function CoachPanel({
   const dayShort = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
 
   const coachTabs = (
-    <nav aria-label="Pages du Coach" className="coach-tabs flex justify-between md:justify-start gap-1.5" role="tablist">
+    <nav aria-label="Pages du Coach" className="coach-tabs flex justify-between md:justify-start gap-1.5" role="tablist" data-swipe-tabs="coach">
       {COACH_PAGES.map(([id, label, art]) => (
         <button key={id} type="button" role="tab" aria-selected={page === id} data-testid={`coach-page-${id}`} onClick={() => { setPage(id); try { window.scrollTo({ top: 0 }); } catch (e) { /* rien */ } }}
           title={label} className={`tab-dot h-11 rounded-full border-2 flex items-center justify-center gap-1.5 whitespace-nowrap ${page === id ? 'px-4 tab-dot-on' : 'flex-1 max-w-[4.5rem] bg-slate-900 border-slate-800 text-slate-300'}`}><Art name={art} size={21} bare /><span className={page === id ? 'disp text-lg leading-none' : 'sr-only'}>{label}</span></button>
@@ -475,7 +475,7 @@ export function CoachPanel({
     </nav>
   );
   return (
-    <div className="space-y-3" data-testid="coach-panel">
+    <div className="space-y-3" data-testid="coach-panel" data-swipe="coach">
       {/* PAGES DU COACH : un bouton = une page, rien d'autre à l'écran */}
       {isPhone && typeof document !== 'undefined' ? createPortal(coachTabs, document.body) : coachTabs}
       {page === 'seance' && (

@@ -156,7 +156,7 @@ export function QuestsTab({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-swipe="muscles">
       {gameState.quests.length > 0 && (
         <button type="button" onClick={() => setShowTable(true)} data-testid="maxima-open"
           className="tap-free w-full flex items-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 px-4 py-2.5 text-left">
@@ -169,10 +169,11 @@ export function QuestsTab({
         </button>
       )}
       {showTable && !openQuest && <MaximaTable gameState={gameState} questFilter={questFilter} onClose={() => setShowTable(false)} onOpen={id => { setOpenIdRaw(id); setShowChart(false); setShowMax(true); }} />}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-4 px-4 pb-1 md:flex-wrap md:overflow-visible md:mx-0 md:px-0" role="group" aria-label="Filtrer par muscle" data-testid="muscle-filters">
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-4 px-4 pb-1 md:flex-wrap md:overflow-visible md:mx-0 md:px-0" role="group" aria-label="Filtrer par muscle" data-testid="muscle-filters" data-swipe-tabs="muscles">
         <button
           onClick={() => setQuestFilter('all')}
-          className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+          aria-pressed={questFilter === 'all'}
+          className={`scroll-mt-3 shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-bold transition ${
             questFilter === 'all'
               ? 'bg-pink-600 text-white'
               : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
@@ -184,7 +185,8 @@ export function QuestsTab({
           <button
             key={g.id}
             onClick={() => setQuestFilter(g.id)}
-            className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+            aria-pressed={questFilter === g.id}
+            className={`scroll-mt-3 shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-bold transition ${
               questFilter === g.id
                 ? 'bg-pink-600 text-white'
                 : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
@@ -220,7 +222,7 @@ export function QuestsTab({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5" data-testid="quest-list">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5" data-testid="quest-list" data-swipe-move>
           {filteredQuests.map(quest => {
             const done = evaluateQuestProgress(quest).isBossDefeated;
             const cur = currentText(quest);

@@ -606,3 +606,7 @@ nav[aria-label="Navigation"] button { letter-spacing: -0.02em; }
 }
 /* 4.93 (P16D) : icônes au repos en gris, seule la page ouverte s'allume */
 :root[data-theme="neon"] :is(nav[aria-label="Navigation"] button:not(.text-pink-300), .tab-dot:not(.tab-dot-on)) svg.art { color: #9a9ea2; }
+
+/* 4.95 : glisser d'un onglet à l'autre (lib/swipeTabs.js). Le défilement vertical et le zoom restent au navigateur. */
+#root, [data-swipe], [data-swipe-tabs], [data-swipe-move] { touch-action: pan-y pinch-zoom; }
+.swiping #root, .swiping .fixed.inset-0 { overflow-x: clip; }

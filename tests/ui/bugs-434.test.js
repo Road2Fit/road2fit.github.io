@@ -4,7 +4,8 @@
 // 2. la caméra (chargée à la demande) qui ne peut pas se charger faisait planter tout l'écran (« Oups ») ;
 // 3. « Lancer l'analyse du coach » ne faisait plus rien après avoir réduit puis rouvert la séance (ou rechargé l'appli).
 import { afterEach, describe, expect, it } from 'vitest';
-import { SUPABASE_URL, advance, clickEl, clickText, fakeSupabase, findByText, launch, sleep } from './harness';
+import { SUPABASE_URL, advance, clickEl, clickText, fakeSupabase, findByText, launch, sleep, fingerSwipe } from './harness';
+import { startSwipeTabs } from '../../src/lib/swipeTabs';
 import { DEMO_STATE } from './demo';
 import { patternFor } from '../../src/form/patterns';
 import { timeline, makeFrames, squatBody, curlBody, pushUpBody, pullUpBody } from '../../src/form/synth';
@@ -104,6 +105,10 @@ describe('4.34', () => {
     expect(q(h, 'guided')).toBeNull();
     await clickEl(h, q(h, 'resume-guided') || findByText(h, 'Reprendre')[0]);
     expect(await waitFor(h, () => q(h, 'form-tab-ai'))).toBe(true);
+    // 4.95 : glisser sur l'analyse passe à l'onglet du coach IA
+    startSwipeTabs(h.doc, h.w);
+    await fingerSwipe(h, q(h, 'form-tab-algo'), -120);
+    expect(q(h, 'form-tab-ai').getAttribute('aria-selected')).toBe('true');
     await clickEl(h, q(h, 'form-tab-ai'));
     await clickEl(h, q(h, 'form-ai-run'));
     expect(await waitFor(h, () => sent)).toBe(true);

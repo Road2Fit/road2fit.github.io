@@ -187,7 +187,7 @@ export function AvatarEditor({ avatar, pose = 'base', onChange, onClose, level =
           <span className="cabin-fig"><Figure scene={scene} pose={scene.pose} bare fit="xMidYMax meet" showMuscles={false} avatar={shown} /></span>
           <span className="cabin-turn" aria-hidden="true"><Art name="repeat" size={20} bare />Tourner</span>
         </button>
-        <div className="cabin-drawer">
+        <div className="cabin-drawer" data-swipe="avatar"><div data-swipe-move>
           {panel('body', <>
             <Row title="Personnage"><Thumbs k="body" list={BODIES} a={a} set={set} scene={FULL} big /></Row>
             <Row title="Peau"><Swatches k="skin" list={SKINS} value={a.skin} set={set} /></Row>
@@ -200,8 +200,8 @@ export function AvatarEditor({ avatar, pose = 'base', onChange, onClose, level =
             <Row title="Chaussures"><Swatches k="shoeColor" list={CLOTH_COLORS} value={a.shoeColor} set={set} /></Row>
           </>)}
           {tab === 'shop' && onBuy && <Shop a={a} level={level} owned={owned} tryOn={tryOn} setTryOn={setTryOn} onBuy={buy} onWear={wear} onNumber={v => onChange({ ...a, number: v })} />}
-        </div>
-        <div className="cabin-tabs" role="tablist">
+        </div></div>
+        <div className="cabin-tabs" role="tablist" data-swipe-tabs="avatar">
           {TABS.filter(t => t[0] !== 'shop' || onBuy).map(([id, label, art]) => (
             <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} data-testid={`avatar-tab-${id}`}><Art name={art} size={24} bare />{label}</button>
           ))}

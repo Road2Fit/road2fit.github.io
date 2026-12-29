@@ -136,11 +136,12 @@ export function FormReport({ form, onFixReps, onAskAi, onChinCal, onFlag = null,
         </div>
       )}
       {ai && (
-        <div className="flex gap-1 bg-slate-950 rounded-xl p-1" role="tablist" aria-label="Type d’analyse">
+        <div className="flex gap-1 bg-slate-950 rounded-xl p-1" role="tablist" aria-label="Type d’analyse" data-swipe-tabs="form">
           {tabBtn('algo', 'Algorithme')}
           {tabBtn('ai', 'Coach IA', aiReady && tab !== 'ai' ? <span className="w-1.5 h-1.5 rounded-full bg-pink-400" aria-hidden="true" /> : null)}
         </div>
       )}
+      <div className="space-y-2" data-swipe={ai ? 'form' : undefined}>
       {showAi ? (
         <div className="space-y-2" data-testid="form-ai">
           {ai.idle && (
@@ -173,6 +174,7 @@ export function FormReport({ form, onFixReps, onAskAi, onChinCal, onFlag = null,
         )}
         {!all && extra > 0 && <button type="button" onClick={() => setAll(true)} className="text-xs font-bold text-slate-400 underline underline-offset-2" data-testid="form-more">{extra > 1 ? `Voir les ${extra} autres points` : 'Voir l’autre point'}</button>}
       </>)}
+      </div>
       {clip && (
         <div className="pt-1 space-y-1" data-testid="form-video">
           <div className="flex gap-2">

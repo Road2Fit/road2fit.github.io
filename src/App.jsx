@@ -369,6 +369,7 @@ onPlankSides={setPlankSides}
           <SubTabs activeTab={activeTab} setActiveTab={setActiveTab} badges={tabBadges} />
         </div>
 
+        <div data-swipe={activeTab === 'photos' || activeTab === 'friends' ? 'community' : undefined}>
         <div key={activeTab} className="tab-in space-y-4 sm:space-y-6">
         {activeTab === 'coach' && (
           <CoachPanel
@@ -432,6 +433,7 @@ setGameState={setGameState}
         {activeTab === 'trophies' && (
           <TrophiesTab achStats={achStats} gameState={gameState} onClaimWeekly={handleClaimWeekly} />
         )}
+        </div>
         </div>
       </main>
 

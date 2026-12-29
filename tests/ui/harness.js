@@ -528,3 +528,18 @@ export async function openCoachDetails(h) {
   const b = h.doc.querySelector('[data-testid="coach-rating"] button[aria-expanded="false"]');
   if (b) await clickEl(h, b);
 }
+
+/** Un doigt qui glisse sur le côté (4.95) ; `startSwipeTabs(h.doc, h.w)` doit être lancé (dans l'appli : main.jsx). */
+export async function fingerSwipe(h, el, dx) {
+  const fire = (type, x, at, n = 1) => {
+    const e = new h.w.Event(type, { bubbles: true, cancelable: true });
+    Object.defineProperty(e, 'touches', { value: n ? [{ clientX: x, clientY: 300 }] : [] });
+    Object.defineProperty(e, 'timeStamp', { value: at });
+    el.dispatchEvent(e);
+  };
+  fire('touchstart', 200, 0);
+  fire('touchmove', 200 + dx / 2, 60);
+  fire('touchmove', 200 + dx, 120);
+  fire('touchend', 0, 150, 0);
+  await sleep(80);
+}

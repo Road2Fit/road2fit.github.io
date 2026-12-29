@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from '../icons';
+import { isSwipe } from '../lib/swipe';
 
 // Messages de l'appli (4.80, choix de Gabin) : une carte en bas, près du pouce, qu'on GLISSE sur le côté pour la fermer.
 // Une seule à la fois ; les autres attendent derrière. Ordre : `rank` le plus petit d'abord.
@@ -11,8 +12,7 @@ const subscribe = f => { subs.add(f); return () => subs.delete(f); };
 const read = () => cards;
 let seq = 0;
 
-/** Glissé assez loin (ou assez vite) pour fermer ? */
-export const isSwipe = (dx, ms) => Math.abs(dx) > 90 || (Math.abs(dx) > 35 && Math.abs(dx) / Math.max(1, ms) > 0.5);
+export { isSwipe };
 
 export function BottomCard({ rank = 5, icon, title, children = null, action = null, extra = null, onClose, autoMs = 0, more = 0, testId, role = 'status', closeLabel = 'Fermer', z = 69, tone = 'good' }) {
   const [id] = useState(() => { seq += 1; return seq; });

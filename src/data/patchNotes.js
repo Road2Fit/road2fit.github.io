@@ -2,6 +2,15 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.95',
+    date: '2026-12-29',
+    title: 'Glisse d’un onglet à l’autre',
+    items: [
+      'Sur les pages à plusieurs onglets, glisse le doigt à gauche ou à droite pour passer à l’onglet voisin : Coach, Souvenirs / Amis, « Parle à ton coach », personnage, dictée, analyse vidéo.',
+      'Dans Exercices, glisser passe d’un groupe de muscles au suivant.',
+    ],
+  },
+  {
     version: '4.94',
     date: '2026-12-29',
     title: 'Le résumé de ta séance fait peau neuve',

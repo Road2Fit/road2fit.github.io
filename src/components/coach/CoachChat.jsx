@@ -110,13 +110,13 @@ function CoachChatBody({ gameState, setGameState, overview, duo = null, ask = ''
   const memory = getCoachSettings(gameState).memory || [];
 
   const card = (children, { hello = '', foot = null, tabs = null } = {}) => (
-    <section data-testid="coach-chat" className="talk h-full flex flex-col sm:rounded-2xl">
+    <section data-testid="coach-chat" className="talk h-full flex flex-col sm:rounded-2xl" data-swipe="talk">
       <div className="flex items-center justify-between gap-3 px-4 pt-3 pb-2">
         <h3 className="disp text-3xl leading-none text-white">Ton coach</h3>
         <button type="button" onClick={onClose} aria-label="Fermer" className="w-11 h-11 rounded-xl bg-slate-800 text-slate-200 font-black">✕</button>
       </div>
       {tabs}
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-2">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-2" data-swipe-move>
         {hello ? <CoachHero text={hello} alive={speech.listening || loading} /> : children}
       </div>
       {(foot || hello) && <div className="px-4 pt-2 pb-4 space-y-3">{hello && !foot ? children : foot}</div>}
@@ -375,7 +375,7 @@ function CoachChatBody({ gameState, setGameState, overview, duo = null, ask = ''
   return card(view === 'road' ? <DecisionRoad log={log} waiting={waiting} canUndo={canUndo} onUndo={undoChange} onOpen={() => { setHome(false); setView('talk'); }} /> : view === 'memory' ? memoryPage : talk, {
     hello: greet ? helloText(gameState, today) : '',
     foot,
-    tabs: <div className="flex gap-1.5 px-4 pb-2">{tab('talk', 'Discuter', 'coach-talk-open')}{tab('road', 'Changements', 'coach-changes-open', log.length)}{tab('memory', 'Mémoire', 'coach-memory-open', memory.length)}</div>,
+    tabs: <div className="flex gap-1.5 px-4 pb-2" data-swipe-tabs="talk">{tab('talk', 'Discuter', 'coach-talk-open')}{tab('road', 'Changements', 'coach-changes-open', log.length)}{tab('memory', 'Mémoire', 'coach-memory-open', memory.length)}</div>,
   });
 }
 

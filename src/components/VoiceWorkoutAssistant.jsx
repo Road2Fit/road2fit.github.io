@@ -299,7 +299,7 @@ export function VoiceWorkoutAssistant({ gameState, setGameState, selectedDate, t
     <>
       {isOpen && (
         <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex px-4 pt-14 sm:py-4 overflow-y-auto">
-          <div className="m-auto bg-slate-900 border border-pink-500/40 rounded-2xl max-w-2xl w-full p-4 sm:p-5 shadow-2xl space-y-3">
+          <div className="m-auto bg-slate-900 border border-pink-500/40 rounded-2xl max-w-2xl w-full p-4 sm:p-5 shadow-2xl space-y-3" data-swipe="voice">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <span className="text-2xl">🎤</span>
@@ -319,7 +319,7 @@ export function VoiceWorkoutAssistant({ gameState, setGameState, selectedDate, t
                 ✕
               </button>
             </div>
-            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-950 border border-slate-800" role="tablist" aria-label="Que veux-tu dicter ?">
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-950 border border-slate-800" role="tablist" aria-label="Que veux-tu dicter ?" data-swipe-tabs="voice">
               {[['done', 'Séance faite', 'check'], ['next', 'Prochaine séance', 'calendar']].map(([id, label, art]) => (
                 <button key={id} type="button" role="tab" aria-selected={mode === id} onClick={() => chooseMode(id)} data-testid={`voice-mode-${id}`}
                   className={`relative py-2 rounded-lg text-xs font-black ${mode === id ? 'bg-pink-600 text-white' : 'text-slate-300'}`}>
@@ -328,7 +328,7 @@ export function VoiceWorkoutAssistant({ gameState, setGameState, selectedDate, t
                 </button>
               ))}
             </div>
-            <div className="space-y-3">
+            <div className="space-y-3" data-swipe-move>
           <div className="flex flex-col sm:flex-row gap-2">
             <textarea
               ref={inputRef}

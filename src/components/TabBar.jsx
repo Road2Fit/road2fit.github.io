@@ -47,12 +47,13 @@ export function SubTabs({ activeTab, setActiveTab, badges = null }) {
   const group = SUIVI_TABS.some(t => t.id === activeTab) ? SUIVI_TABS : PLUS_TABS.some(t => t.id === activeTab) ? PLUS_TABS : null;
   if (!group) return null;
   return (
-    <div className="md:hidden flex gap-1.5" role="group" aria-label="Sous-onglets">
+    <div className="md:hidden flex gap-1.5 scroll-mt-3" role="group" aria-label="Sous-onglets" data-swipe-tabs="community">
       {group.map(t => (
         <button
           key={t.id}
           onClick={() => setActiveTab(t.id)}
-          className={`relative flex-1 px-2 py-2 rounded-xl text-xs font-bold border ${activeTab === t.id ? 'bg-pink-600 border-pink-400 text-white' : 'bg-slate-900 border-slate-800 text-slate-300'}`}
+          aria-current={activeTab === t.id ? 'page' : undefined}
+          className={`relative flex-1 scroll-mt-3 px-2 py-2 rounded-xl text-xs font-bold border ${activeTab === t.id ? 'bg-pink-600 border-pink-400 text-white' : 'bg-slate-900 border-slate-800 text-slate-300'}`}
         >
           <Art name={t.art} size={15} className="mr-1" />{t.label}
           {badges && badges[t.id] > 0 && <span className="absolute -top-1 -right-1 min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-rose-500 text-[10px] leading-[1.1rem] font-black text-white text-center" data-testid={`badge-${t.id}`}>{badges[t.id]}</span>}
