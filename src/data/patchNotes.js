@@ -2,6 +2,18 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.80',
+    date: '2026-12-29',
+    title: 'Ta route, en images',
+    items: [
+      'La route partout : ta semaine, ton mois (Souvenirs), tes objectifs et tes trophées s’allument au fur et à mesure que tu avances.',
+      'Pendant la séance : grande animation, « étape franchie » après chaque série, ressenti sur un compteur de vitesse (fais glisser l’aiguille puis Valider).',
+      'Profil : ton personnage sur sa route, et « Mon permis », une carte à partager. Tu peux aussi le mettre sur l’accueil (⚙️).',
+      'Amis : leurs dernières séances en affiches, avec un bouton « Bravo ».',
+      'Plus lisible : exercices et Journal en images, muscles du plus oublié au plus travaillé, calories en une barre, pesée sur une règle, messages en bas à glisser sur le côté.',
+    ],
+  },
+  {
     version: '4.79',
     date: '2026-12-29',
     title: 'Quatre nouvelles vues de face',

@@ -4,6 +4,9 @@ import { cleanText } from '../edition';
 import { RPG_RANKS } from '../data/gamification';
 import { FRIEND_CODE_LENGTH, normalizeFriendCode } from '../sync/supabase';
 import { DuoCards, DuoInvite } from '../components/DuoCards';
+import { FriendPoster } from '../components/FriendPoster';
+import { friendPoster } from '../lib/friendPoster';
+import { getTodayISODate } from '../lib/dates';
 
 const card = 'bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3';
 const chip = 'px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200';
@@ -26,6 +29,11 @@ export function FriendsTab({ friends, duo = null, onOpenAccount, fphotos = null,
   const [openId, setOpenId] = useState(null);
   const [copied, setCopied] = useState(false);
   const current = useMemo(() => friends.list.find(f => f.user_id === openId) || null, [friends.list, openId]);
+
+  const today = getTodayISODate();
+  // le fil : la séance la plus récente d'abord, les amis sans séance à la fin
+  const feed = useMemo(() => friends.list.map(f => ({ f, p: friendPoster(f.summary, today) })).sort((a, b) => String((b.p && b.p.day) || '').localeCompare(String((a.p && a.p.day) || ''))), [friends.list, today]);
+  const mineBravo = (friends.bravos || []).find(b => b.user_id === friends.myId);
 
   if (!friends.available) {
     return (
@@ -66,6 +74,20 @@ export function FriendsTab({ friends, duo = null, onOpenAccount, fphotos = null,
   return (
     <div className="space-y-4" data-testid="friends-tab">
       <DuoCards duo={duo} />
+      <section className="space-y-3">
+        <div className="flex items-end justify-between px-1">
+          <h3 className="disp text-3xl leading-none text-white">Tes amis</h3>
+          <button type="button" onClick={friends.refresh} className="text-xs underline text-slate-400 p-1">{friends.loading ? 'Mise à jour…' : 'Actualiser'}</button>
+        </div>
+        {mineBravo && mineBravo.total > 0 && <p className="rounded-2xl border border-slate-800 bg-slate-900 px-4 py-3 text-sm font-bold text-white" data-testid="my-bravos"><span className="disp text-2xl leading-none c-neon mr-1.5">{mineBravo.total}</span>bravo{mineBravo.total > 1 ? 's' : ''} pour ta dernière séance</p>}
+        {friends.list.length === 0 && <p className="text-sm text-slate-400 px-1">Pas encore d’ami. Saisis le code d’un ami ci-dessous, ou donne-lui le tien.</p>}
+        {friends.error && <p className="text-xs text-amber-300 px-1" data-testid="friends-error">{friends.error}</p>}
+        {feed.map(({ f, p }) => {
+          const b = friends.bravos && ((friends.bravos.find(x => x.user_id === f.user_id && p && x.day === p.day)) || { total: 0, mine: false });
+          return <FriendPoster key={f.user_id} id={f.user_id} name={nameOf(f)} rank={rankOf(f)} summary={f.summary || {}} poster={p} bravo={b} onOpen={() => setOpenId(f.user_id)} onBravo={() => friends.bravo(f.user_id, p.day, !b.mine)} />;
+        })}
+      </section>
+
       <section className={card}>
         <h3 className="font-black text-white"><Art name="friends" />Mon code d’ami</h3>
         <div className="flex items-center gap-3 flex-wrap">
@@ -104,30 +126,8 @@ export function FriendsTab({ friends, duo = null, onOpenAccount, fphotos = null,
           <button type="submit" disabled={busy || input.length !== FRIEND_CODE_LENGTH} data-testid="friend-add" className="px-4 py-2 rounded-xl bg-pink-600 disabled:bg-slate-800 disabled:text-slate-500 text-white text-sm font-black">Ajouter</button>
         </form>
         {msg && <p data-testid="friend-msg" className={`text-xs ${msg.ok ? 'text-emerald-300' : 'text-rose-300'}`}>{msg.text}</p>}
-        {friends.error && <p className="text-xs text-amber-300" data-testid="friends-error">{friends.error}</p>}
       </section>
 
-      <section className={card}>
-        <div className="flex items-center justify-between">
-          <h3 className="font-black text-white"><Art name="friends" />Mes amis ({friends.list.length})</h3>
-          <button type="button" onClick={friends.refresh} className="text-xs underline text-slate-400">{friends.loading ? 'Mise à jour…' : 'Actualiser'}</button>
-        </div>
-        {friends.list.length === 0 && <p className="text-sm text-slate-400">Pas encore d’ami. Saisis le code d’un ami ci-dessus, ou donne-lui le tien.</p>}
-        <div className="space-y-2">
-          {friends.list.map(f => {
-            const s = f.summary || {};
-            return (
-              <button key={f.user_id} type="button" onClick={() => setOpenId(f.user_id)} data-testid={`friend-${f.user_id}`} className="w-full text-left bg-slate-950 border border-slate-800 hover:border-slate-600 rounded-xl p-3 flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="font-black text-white truncate">{nameOf(f)}{rankOf(f) && <span data-testid="friend-rank" className="ml-1.5 text-pink-300">{rankOf(f)}</span>}</div>
-                  <div className="text-xs text-slate-400">{s.lastSession ? `Dernière séance : ${dateFr(s.lastSession.date)}` : 'Pas encore de séance'}</div>
-                </div>
-                <div className="flex gap-1.5 shrink-0"><span className={chip}>Niv. {s.level || 1}</span>{s.streak > 0 && <span className={chip}>{s.streak} j</span>}{s.gameBest > 0 && <span className={chip} title="Record au jeu du repos" data-testid="friend-row-game"><Art name="gamepad" />{s.gameBest}</span>}</div>
-              </button>
-            );
-          })}
-        </div>
-      </section>
     </div>
   );
 }

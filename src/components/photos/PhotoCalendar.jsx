@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react';
 import { PhotoAddButton } from './PhotoAddButton';
 import { getTodayISODate } from '../../lib/dates';
 import { PhotoDB, usePhotos } from '../../lib/photos';
-import { isStartEntry } from '../../lib/quests';
+import { isStartEntry, isVolleyQuest } from '../../lib/quests';
+import { weekStreak } from '../../lib/xp';
+import { MonthRoad } from './MonthRoad';
 import { Art } from '../Art';
 
 // Onglet « Souvenirs » : calendrier mensuel de photos
@@ -30,11 +32,14 @@ export function PhotoCalendar({ gameState, fphotos = null, friendsList = [] }) {
     Object.values(m).forEach(a => a.sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0)));
     return m;
   }, [photos]);
-  const sessionDays = useMemo(() => {
-    const set = new Set();
-    (gameState.quests || []).forEach(q => (q.history || []).forEach(h => { if (!isStartEntry(h)) set.add(h.date); }));
-    return set;
+  // logo de chaque jour de séance : la musculation d'abord, sinon le sport
+  const kinds = useMemo(() => {
+    const m = {};
+    (gameState.quests || []).forEach(q => { const k = q.type !== 'cardio' ? 'dumbbell' : isVolleyQuest(q) ? 'volley' : 'runner'; (q.history || []).forEach(h => { if (!isStartEntry(h) && m[h.date] !== 'dumbbell') m[h.date] = k; }); });
+    return m;
   }, [gameState.quests]);
+  const sessionDays = useMemo(() => new Set(Object.keys(kinds)), [kinds]);
+  const streak = useMemo(() => weekStreak(gameState, today), [gameState.quests, today]);
   const [y, mo] = month.split('-').map(Number);
   const first = new Date(y, mo - 1, 1);
   const lead = (first.getDay() + 6) % 7;
@@ -46,7 +51,6 @@ export function PhotoCalendar({ gameState, fphotos = null, friendsList = [] }) {
   const monthName = first.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
   const monthPhotos = Object.keys(byDay).filter(k => k.startsWith(month)).length;
   const monthSessions = [...sessionDays].filter(k => k.startsWith(month)).length;
-  const total = own.length;
   const recentTagged = taggedPhotos.slice().sort((a, b) => b.createdAt - a.createdAt).slice(0, 3);
 
   const exportPng = async () => {
@@ -117,34 +121,15 @@ export function PhotoCalendar({ gameState, fphotos = null, friendsList = [] }) {
       )}
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <button onClick={() => shift(-1)} className="px-3 py-1.5 rounded-lg bg-slate-800 text-white font-black">‹</button>
+          <button type="button" onClick={() => shift(-1)} aria-label="Mois précédent" className="px-3 py-1.5 rounded-lg bg-slate-800 text-white font-black">‹</button>
           <div className="text-center">
-            <p className="text-base font-black text-white capitalize">{monthName}</p>
-            <p className="text-xs text-slate-400">{monthSessions} séance(s) · {monthPhotos} souvenir(s) ce mois · {total} au total</p>
+            <p className="disp text-3xl leading-none text-white capitalize">{monthName}</p>
+            <p className="disp text-xl leading-none c-neon mt-1">{monthSessions} séance{monthSessions > 1 ? 's' : ''}{monthPhotos ? ` · ${monthPhotos} photo${monthPhotos > 1 ? 's' : ''}` : ''}</p>
           </div>
-          <button onClick={() => shift(1)} className="px-3 py-1.5 rounded-lg bg-slate-800 text-white font-black">›</button>
+          <button type="button" onClick={() => shift(1)} aria-label="Mois suivant" className="px-3 py-1.5 rounded-lg bg-slate-800 text-white font-black">›</button>
         </div>
-        <div className="grid grid-cols-7 gap-1 text-center text-xs font-bold text-slate-500">
-          {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, i) => <div key={i}>{d}</div>)}
-        </div>
-        <div className="grid grid-cols-7 gap-1" data-testid="photo-grid">
-          {cells.map((date, i) => {
-            if (!date) return <div key={i} />;
-            const ph = (byDay[date] || [])[0];
-            const n = (byDay[date] || []).length;
-            const sess = sessionDays.has(date);
-            return (
-              <button key={i} onClick={() => setOpenDay(date)} data-day={date}
-                className={`relative aspect-square rounded-lg overflow-hidden border text-left ${date === today ? 'border-pink-500' : sess ? 'border-pink-500/40' : 'border-slate-800'} bg-slate-950`}>
-                {ph && <img src={ph.img} alt="" className="absolute inset-0 w-full h-full object-cover" />}
-                <span className={`absolute top-0.5 left-1 text-xs font-black ${ph ? 'text-white drop-shadow' : 'text-slate-400'}`}>{Number(date.slice(8))}</span>
-                {!ph && sess && <span className="absolute bottom-1 right-1 w-2 h-2 rounded-full bg-pink-500" />}
-                {n > 1 && <span className="absolute bottom-0.5 right-0.5 px-1 rounded bg-black/70 text-[9px] font-bold text-white">{n}</span>}
-              </button>
-            );
-          })}
-        </div>
-        <p className="text-xs text-slate-500">🔴 = séance sans photo</p>
+        <MonthRoad days={cells.filter(Boolean)} today={today} kinds={kinds} byDay={byDay} onOpen={setOpenDay} />
+        {streak > 1 && <p className="flex items-center justify-between rounded-2xl border border-slate-800 bg-slate-950 px-4 py-2.5 text-sm font-bold text-slate-200" data-testid="month-streak">Sans t’arrêter depuis <span className="disp text-2xl leading-none c-neon">{streak} semaines</span></p>}
         <div className="flex flex-wrap gap-2">
           <button onClick={exportPng} className="px-3 py-2 rounded-lg bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold">🖼️ Télécharger le calendrier du mois</button>
           <button onClick={exportJson} className="px-3 py-2 rounded-lg bg-slate-800 text-slate-200 text-xs font-bold">💾 Sauvegarder les photos</button>

@@ -2,6 +2,8 @@ import { Art } from '../Art';
 import { assistText } from '../../lib/assist';
 import { coachDateFR, coachFmt } from '../../coach/labels';
 import { coachSuggestExercises } from '../../coach/suggest';
+import { GoalBar } from '../GoalBar';
+import { goalSpan } from '../../lib/goalSpan';
 import { card } from './ui';
 
 export function CoachObjectives({ gameState, onAddExercise, questRows }) {
@@ -19,13 +21,8 @@ export function CoachObjectives({ gameState, onAddExercise, questRows }) {
           const sugg = r.plateau ? coachSuggestExercises(gameState, r.arena, 2) : [];
           return (
             <div key={r.q.id} className="bg-slate-950 border border-slate-800 rounded-xl p-3">
-              <div className="flex items-center justify-between gap-2">
-                <p className="font-extrabold text-white text-sm truncate">{r.q.icon} {r.q.name}</p>
-                <span className="text-xs font-black text-pink-300">{r.progress}%</span>
-              </div>
-              <div className="h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1.5">
-                <div className="h-full bg-pink-500" style={{ width: `${r.progress}%` }} />
-              </div>
+              <p className="font-extrabold text-white text-sm truncate">{r.q.icon} {r.q.name}</p>
+              <GoalBar span={goalSpan(r.q)} />
               <p className="text-xs text-slate-300 mt-1.5">Prochaine cible : <b>{next}</b></p>
               {eta && <p className="text-xs text-slate-400">Objectif final : {eta}</p>}
               {r.plateau && (

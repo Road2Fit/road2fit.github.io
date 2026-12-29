@@ -1,4 +1,5 @@
 import { Art } from '../components/Art';
+import { WeightRuler } from '../components/WeightRuler';
 import { cleanText } from '../edition';
 import { Scale, Trash2 } from '../icons';
 
@@ -9,53 +10,11 @@ export function WeightTab({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
       <div className="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-5">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-lg font-black text-white flex items-center gap-2">
-              <Scale className="w-5 h-5 text-pink-400" />
-              <span><Art name="scale" />Nouvelle pesée</span>
-            </h3>
-            <p className="text-xs text-slate-400">
-              Suis l’évolution de ton poids (+25 EXP par pesée).
-            </p>
-          </div>
-        </div>
+        <h3 className="disp text-3xl leading-none text-white text-center">Ton poids</h3>
 
         <form onSubmit={handleAddWeightEntry} className="space-y-4">
-          <div className="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
-            <label className="block text-xs font-bold text-slate-300">
-              Poids du jour (kg)
-            </label>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  setNewWeightInput(w => +(Math.max(35, Number(w) - 0.5)).toFixed(1))
-                }
-                className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white"
-              >
-                -0.5
-              </button>
-              <input
-                type="number"
-                step="0.1"
-                min="35"
-                max="250"
-                value={newWeightInput}
-                onChange={e => setNewWeightInput(e.target.value)}
-                className="flex-1 bg-slate-900 border border-pink-500/40 rounded-xl py-2 text-center text-lg font-black text-white"
-              />
-              <button
-                type="button"
-                onClick={() =>
-                  setNewWeightInput(w => +(Number(w) + 0.5).toFixed(1))
-                }
-                className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white"
-              >
-                +0.5
-              </button>
-            </div>
-          </div>
+          <WeightRuler value={newWeightInput} onChange={setNewWeightInput} />
+          <button type="submit" data-hero data-key data-testid="weight-save" className="w-full py-3.5 rounded-2xl font-black text-lg bg-pink-600 text-white">Enregistrer</button>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="bg-slate-950 border border-slate-800 rounded-xl p-3">
@@ -99,12 +58,6 @@ export function WeightTab({
             className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white"
           />
 
-          <button
-            type="submit"
-            className="w-full py-2.5 rounded-xl font-black text-xs bg-pink-600 hover:bg-pink-500 text-white shadow-lg"
-          >
-            Enregistrer la pesée (+25 EXP)
-          </button>
         </form>
       </div>
 

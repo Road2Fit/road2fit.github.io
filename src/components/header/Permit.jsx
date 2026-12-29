@@ -1,0 +1,81 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Art } from '../Art';
+import { BodyPic } from '../ExoPic';
+import { readColors } from '../DayCard';
+import { getTodayISODate } from '../../lib/dates';
+import { PERMIT_HELP, permitScores } from '../../lib/permit';
+import { drawPermit, PERMIT_H, PERMIT_W } from '../../lib/permitDraw';
+import { shareImage } from '../../lib/shareImage';
+
+const K = 2; // 1 280 px de large : net une fois envoyé
+
+/** Le personnage (dessin SVG, caché) transformé en image pour le permis. */
+function svgToImage(svg) {
+  const copy = svg.cloneNode(true);
+  copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  copy.setAttribute('width', '430'); copy.setAttribute('height', '970');
+  copy.removeAttribute('class');
+  return new Promise(ok => {
+    const i = new Image();
+    i.onload = () => ok(i); i.onerror = () => ok(null);
+    i.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
+  });
+}
+
+/** « Ton permis » : carte à partager (niveau, rang, personnage, quatre notes). */
+export function Permit({ gameState, levelInfo, name, onClose }) {
+  const canvas = useRef(null);
+  const hidden = useRef(null);
+  const image = useRef(null);
+  const [help, setHelp] = useState(false);
+  const [msg, setMsg] = useState('');
+  const data = useMemo(() => ({ level: levelInfo.level, rank: levelInfo.rank.title, name, scores: permitScores(gameState, getTodayISODate()) }), [gameState, levelInfo, name]);
+
+  useEffect(() => {
+    let on = true;
+    image.current = null;
+    const paint = async body => {
+      const g = canvas.current && canvas.current.getContext && canvas.current.getContext('2d');
+      if (!g || !on) return;
+      drawPermit(g, data, readColors(), body, K);
+      if (body) canvas.current.toBlob(b => { if (on) image.current = b; }, 'image/png'); // prête d'avance : le menu de partage s'ouvre tout de suite
+    };
+    const look = () => (hidden.current ? hidden.current.querySelector('svg') : null);
+    const draw = async () => { const s = look(); if (s) { const body = await svgToImage(s); await paint(body); } };
+    const fonts = document.fonts && document.fonts.load ? document.fonts.load('400 40px "Bebas Neue"').catch(() => {}) : Promise.resolve();
+    let obs;
+    fonts.then(() => {
+      if (!on) return;
+      paint(null);
+      if (look()) { draw(); return; }
+      obs = new MutationObserver(() => { if (look()) { obs.disconnect(); draw(); } });
+      if (hidden.current) obs.observe(hidden.current, { childList: true, subtree: true });
+    });
+    return () => { on = false; if (obs) obs.disconnect(); };
+  }, [data]);
+
+  const share = async () => {
+    setMsg('');
+    try {
+      const blob = image.current || await new Promise((ok, ko) => canvas.current.toBlob(b => (b ? ok(b) : ko(new Error('vide'))), 'image/png'));
+      setMsg(await shareImage(blob, 'permis-road2fit.png'));
+    } catch (e) { setMsg('Image impossible à créer : fais une capture d’écran.'); }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[70] bg-slate-950 overflow-y-auto overscroll-contain" style={{ margin: 0 }} role="dialog" aria-label="Mon permis" data-testid="permit">
+      <div className="min-h-full max-w-md mx-auto px-4 pt-3 pb-4 flex flex-col justify-center gap-3">
+        <div className="flex items-center justify-between">
+          <button type="button" onClick={onClose} aria-label="Fermer le permis" data-testid="permit-close" className="nav-btn">✕</button>
+          <button type="button" onClick={() => setHelp(v => !v)} aria-expanded={help} data-testid="permit-help" className="text-xs font-bold text-slate-400 underline px-2 py-2">D’où viennent ces notes ?</button>
+        </div>
+        {help && <ul className="text-xs text-slate-300 bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-1.5" data-testid="permit-help-text">{PERMIT_HELP.map(([t, x]) => <li key={t}><b className="text-white">{t}</b> : {x}</li>)}</ul>}
+        <canvas ref={canvas} width={PERMIT_W * K} height={PERMIT_H * K} role="img" data-testid="permit-card" className="block mx-auto" style={{ height: 'min(calc(100dvh - 11rem), 36rem)', width: 'auto', maxWidth: '100%', objectFit: 'contain' }}
+          aria-label={`Permis Road2Fit de ${data.name} : niveau ${data.level}, ${data.rank}, ${data.scores.map(s => `${s.label} ${s.value === null ? 'non mesurée' : s.value}`).join(', ')}`} />
+        <div ref={hidden} aria-hidden="true" className="absolute w-px h-px overflow-hidden opacity-0 pointer-events-none"><BodyPic main={[]} side="front" className="h-24" /></div>
+        {msg && <p className="text-xs text-center text-slate-300" role="status">{msg}</p>}
+        <button type="button" onClick={share} data-hero data-key data-testid="permit-share" className="w-full py-3.5 rounded-2xl bg-pink-600 text-white font-black text-lg"><Art name="friends" size={20} />Partager mon permis</button>
+      </div>
+    </div>
+  );
+}

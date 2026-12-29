@@ -50,7 +50,7 @@ describe('nouveautés', () => {
     expect(b.textContent).toContain('Une nouvelle version est disponible');
     expect(b.textContent).toContain('Super nouveauté');
     expect(b.textContent).toContain('Rafraîchir');
-    await clickText(h, 'Plus tard');
+    await clickEl(h, b.querySelector('[aria-label="Plus tard"]'));
     expect(h.doc.querySelector('[data-testid="update-banner"]')).toBeNull();
   }, T);
 });

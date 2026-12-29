@@ -44,6 +44,7 @@ import { CoachBody } from './CoachBody';
 import { sportInfo } from '../../data/sports';
 import { arenaOf, fineGroupOf, isPro, secondGroupOf } from '../../data/muscles';
 import { MuscleBodyMap } from './MuscleBodyMap';
+import { BodyPic } from '../ExoPic';
 import { proMainOf } from '../../data/proMuscles';
 import { applyCardioSession, cardioPlanWeek, heartBalance } from '../../coach/cardio';
 import { CardioInvite, CoachCardio, CoachHeart } from './CoachCardio';
@@ -55,6 +56,12 @@ import { playGameSound } from '../../lib/sound';
 import { perfOf } from '../../data/perfMeasure';
 
 // muscles allumés dans le grand rond pour une séance de cardio : le cœur, plus les jambes (et le dos au rameur)
+/** Muscles d'une séance pour le personnage (4.80) : principaux, puis ceux qui aident. */
+export const bodyOf = (exercises, state) => {
+  const qs = (exercises || []).map(e => (e.questId ? (state.quests || []).find(x => x.id === (e.baseId || e.questId)) : e)).filter(Boolean);
+  const main = [...new Set([...qs.map(fineGroupOf), ...((exercises || []).some(e => hasSides(e.zones)) ? ['Obliques'] : [])])];
+  return { main, second: [...new Set(qs.map(secondGroupOf))].filter(m => m && !main.includes(m)) };
+};
 const cardioWorked = s => ['Cœur', 'Quadriceps', 'Ischio-jambiers', 'Fessiers', 'Mollets', 'Jambes', ...(s.kind === 'rower' ? ['Dos'] : [])];
 
 const COACH_PAGES = [['seance', 'Séance', 'dumbbell'], ['semaine', 'Semaine', 'calendar'], ['objectifs', 'Objectifs', 'target'], ['equilibre', 'Équilibre', 'scale'], ['reglages', 'Réglages', 'gear']];
@@ -466,10 +473,10 @@ export function CoachPanel({
   const dayShort = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
 
   const coachTabs = (
-    <nav aria-label="Pages du Coach" className="coach-tabs flex gap-1.5 overflow-x-auto no-scrollbar -mx-4 px-4" role="tablist">
+    <nav aria-label="Pages du Coach" className="coach-tabs flex justify-between md:justify-start gap-1.5" role="tablist">
       {COACH_PAGES.map(([id, label, art]) => (
         <button key={id} type="button" role="tab" aria-selected={page === id} data-testid={`coach-page-${id}`} onClick={() => { setPage(id); try { window.scrollTo({ top: 0 }); } catch (e) { /* rien */ } }}
-          className={`shrink-0 px-3 py-1.5 rounded-full border text-xs font-bold whitespace-nowrap ${page === id ? 'bg-pink-600 border-pink-400 text-white' : 'bg-slate-900 border-slate-800 text-slate-300 hover:text-white'}`}><Art name={art} size={15} className="mr-1" />{label}</button>
+          title={label} className={`tab-dot h-11 rounded-full border-2 flex items-center justify-center gap-1.5 whitespace-nowrap ${page === id ? 'px-4 tab-dot-on' : 'flex-1 max-w-[4.5rem] bg-slate-900 border-slate-800 text-slate-300'}`}><Art name={art} size={21} bare /><span className={page === id ? 'disp text-lg leading-none' : 'sr-only'}>{label}</span></button>
       ))}
     </nav>
   );
@@ -573,7 +580,7 @@ export function CoachPanel({
         <div className="hero-zone"><section data-hero data-testid="cardio-hero" className={`hero-round bg-pink-600 text-white shadow-xl ${heroPress ? 'hero-press' : ''}`}>
           <p className="text-xs font-black uppercase tracking-widest opacity-80">Cardio du jour<br />{cardioToday.minutes} min{cardioToday.distanceText ? ` · ${cardioToday.distanceText}` : ''}</p>
           <h2 className="text-3xl font-black leading-none">{cardioToday.title.split(' · ')[0]}</h2>
-          <div className="w-36 max-w-full"><MuscleBodyMap worked={cardioWorked(cardioToday)} /></div>
+          {gameState.bodyHero ? <BodyPic main={cardioWorked(cardioToday)} className="hero-body" /> : <div className="w-36 max-w-full"><MuscleBodyMap worked={cardioWorked(cardioToday)} /></div>}
           <button type="button" onClick={() => heroGo(() => setCardioRun({ session: cardioToday }))} data-testid="cardio-start"
             className="hero-cta mt-1 px-7 py-3 rounded-full bg-slate-950 text-pink-400 text-xl font-black inline-flex items-center justify-center gap-2">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4.5v15l12-7.5Z" fill="currentColor" /></svg>Lancer
@@ -589,9 +596,9 @@ export function CoachPanel({
             <p className="text-xs font-black uppercase tracking-widest opacity-80">{isToday ? 'Séance du jour' : <>Prochaine séance<br />{formatDayFr(shownDate)}</>}<br />{shownSession.estMin} min</p>
             <h2 className="text-4xl font-black leading-none">{title}</h2>
             {/* schéma du corps : les muscles travaillés pendant la séance (même dessin que la page Équilibre) */}
-            <div className="w-36 max-w-full">
+            {gameState.bodyHero ? <BodyPic {...bodyOf(shownSession.exercises, gameState)} className="hero-body" /> : <div className="w-36 max-w-full">
               <MuscleBodyMap pro={isPro()} worked={shownSession.exercises.flatMap(e => { const q = (gameState.quests || []).find(x => x.id === e.questId); const sides = hasSides(e.zones); return !q ? [] : isPro() ? [...proMainOf(q), ...(sides ? ['obliques'] : [])] : [fineGroupOf(q), secondGroupOf(q), sides && 'Obliques'].filter(Boolean); })} />
-            </div>
+            </div>}
             <button type="button" onClick={() => heroGo(() => onStartGuided(sessionToStart))} data-testid={isToday ? 'start-today' : 'start-early'}
               className="hero-cta mt-1 px-7 py-3 rounded-full bg-slate-950 text-pink-400 text-xl font-black inline-flex items-center justify-center gap-2">
               <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4.5v15l12-7.5Z" fill="currentColor" /></svg>
@@ -710,6 +717,9 @@ export function CoachPanel({
         plan={plan}
         plannedMap={plannedMap}
         cardioWeeks={cardioWeeks}
+        shownSession={shownSession}
+        shownDate={shownDate}
+        bodyOf={bodyOf}
         today={today}
       />
 

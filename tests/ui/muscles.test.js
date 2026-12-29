@@ -114,7 +114,6 @@ describe('bilan du coach en mode optimisé', () => {
     await clickEl(h, h.doc.querySelector('[data-tab="coach"]'));
     await advance(h, 1000);
     await clickEl(h, h.doc.querySelector('[data-testid="coach-page-equilibre"]'));
-    expect(byTest(h, 'muscle-map')).toBeTruthy();
     expect(pageText(h)).toContain('Équilibre des groupes musculaires');
     expect(byTest(h, 'toggle-sources')).toBeNull(); // replié : le schéma seul
     await clickEl(h, byTest(h, 'balance-details'));
@@ -131,6 +130,7 @@ describe('bilan du coach en mode optimisé', () => {
     await clickEl(h, h.doc.querySelector('[data-tab="coach"]'));
     await advance(h, 1000);
     await clickEl(h, h.doc.querySelector('[data-testid="coach-page-equilibre"]'));
+    await clickEl(h, byTest(h, 'balance-details'));
     const map = byTest(h, 'muscle-map');
     expect(map).toBeTruthy();
     const titles = [...map.querySelectorAll('ellipse title')].map(t => t.textContent);

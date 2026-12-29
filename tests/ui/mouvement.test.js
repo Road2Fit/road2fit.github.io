@@ -94,6 +94,7 @@ describe('voir le mouvement', () => {
     const h = await start();
     h.w.dispatchEvent(new h.w.CustomEvent('rondoufit-movement', { detail: { catalogId: 'squat' } }));
     await advance(h, 300);
+    for (let i = 0; i < 20 && !dialog(h); i++) await advance(h, 200); // fenêtre chargée à la demande
     const d = dialog(h);
     expect(d.querySelector('[data-testid="breath"]').textContent).toMatch(/Expire|Inspire/);
     expect(d.querySelectorAll('svg[aria-hidden="true"]').length).toBe(0); // pas de fantôme par défaut

@@ -47,6 +47,7 @@ describe('coach cardio', () => {
     // le cœur, comme un muscle, sur la page Équilibre
     await clickEl(h, q(h, 'coach-page-equilibre'));
     await advance(h, 200);
+    await clickEl(h, q(h, 'balance-details'));
     expect(q(h, 'coach-heart')).toBeTruthy();
     expect(q(h, 'map-heart')).toBeTruthy();
     expect(h.errors).toEqual([]);

@@ -1,8 +1,10 @@
-export function UndoBar({ handleUndo, undoInfo }) {
+import { Art } from './Art';
+import { BottomCard, CardButton } from './BottomCard';
+
+// en premier dans la pile : « Annuler » n'est possible que quelques secondes
+export function UndoBar({ handleUndo, undoInfo, onClose }) {
   return (
-    <div className="fixed bottom-4 left-4 z-50 bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 shadow-2xl flex items-center gap-3 text-sm">
-      <span className="text-slate-200">{undoInfo.label}</span>
-      <button onClick={handleUndo} className="font-black text-pink-300 hover:text-pink-200 underline">Annuler</button>
-    </div>
+    <BottomCard key={undoInfo.id} rank={1} onClose={onClose} testId="undo-card" icon={<Art name="trash" size={26} bare />} title={undoInfo.label}
+      action={<CardButton onClick={handleUndo}>Annuler</CardButton>} />
   );
 }

@@ -53,7 +53,7 @@ describe('raccourcis vers le Coach', () => {
     await clickEl(h, h.doc.querySelector('[data-testid="profile-button"]'));
     await clickEl(h, h.doc.querySelector('[data-testid="profile-balance"]'));
     expect(h.doc.querySelector('[data-testid="coach-page-equilibre"]').getAttribute('aria-selected')).toBe('true');
-    expect(h.doc.querySelector('[data-testid="muscle-map"]')).toBeTruthy();
+    expect(h.doc.querySelector('[data-testid="muscle-bars"]')).toBeTruthy();
     // depuis le Coach déjà ouvert, sur une autre page
     await clickEl(h, h.doc.querySelector('[data-testid="coach-page-semaine"]'));
     await clickEl(h, h.doc.querySelector('[data-testid="profile-button"]'));

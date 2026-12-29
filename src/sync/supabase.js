@@ -226,6 +226,7 @@ const FRIEND_ERRORS = {
   FRIEND_SELF: 'C’est ton propre code : donne-le plutôt à quelqu’un d’autre.',
   FRIEND_LOCKED: 'Trop d’essais ratés. Réessaie dans un quart d’heure.',
   FRIEND_FULL: 'Tu as atteint la limite de 100 amis.',
+  BRAVO_NOT_FOUND: 'Cette séance n’est plus sa dernière : actualise la liste.',
 };
 function friendError(e) {
   if (!(e instanceof AccountError)) return e;
@@ -274,6 +275,15 @@ export const friends = {
   async remove(cfg, userId) {
     const s = await freshSession(cfg);
     try { await call(cfg, 'POST', '/rest/v1/rpc/friend_remove', { token: s.access_token, body: { p_user: userId } }); } catch (e) { throw friendError(e); }
+  },
+  /** Bravos des dernières séances (docs/supabase-bravo.sql) : [{ user_id, day, total, mine }] ; seulement un nombre, jamais qui. */
+  async bravos(cfg) {
+    const s = await freshSession(cfg);
+    try { const rows = await call(cfg, 'POST', '/rest/v1/rpc/friend_bravos', { token: s.access_token, body: {} }); return Array.isArray(rows) ? rows : []; } catch (e) { throw friendError(e); }
+  },
+  async bravo(cfg, userId, day, on) {
+    const s = await freshSession(cfg);
+    try { await call(cfg, 'POST', '/rest/v1/rpc/friend_bravo', { token: s.access_token, body: { p_user: userId, p_day: day, p_on: !!on } }); } catch (e) { throw friendError(e); }
   },
   /** Nouveau code ; retire aussi tous ceux qui m'avaient ajouté. Renvoie le nouveau code. */
   async regenerateCode(cfg) {

@@ -7,6 +7,10 @@ import { getTodayISODate } from '../../lib/dates';
 import { activeCosmetics } from '../../data/rewards';
 import { JigglypuffAvatar } from '../JigglypuffAvatar';
 import { NeutralAvatar } from '../NeutralAvatar';
+import { getAllEntries } from '../../lib/quests';
+import { weekStreak } from '../../lib/xp';
+import { Permit } from './Permit';
+import { RoadHero } from './RoadHero';
 import { NEUTRAL, pick } from '../../edition';
 
 const chip = 'px-2.5 py-1 rounded-full text-xs font-bold border flex items-center gap-1';
@@ -39,6 +43,7 @@ export function HeaderProfile({
   const unreadNotes = useUnreadNotes();
   const [open, setOpen] = useState(false);
   const [showWeight, setShowWeight] = useState(false);
+  const [permit, setPermit] = useState(false);
   // ouvrir directement le suivi du poids depuis ailleurs (événement rondoufit-open-weight)
   useEffect(() => {
     const h = () => { setOpen(true); setShowWeight(true); };
@@ -48,6 +53,8 @@ export function HeaderProfile({
   const { theme, title } = activeCosmetics(gameState.cosmetics, levelInfo.level);
   const hero = /^Dresseur/i.test(gameState.heroName || '') ? '' : gameState.heroName || ''; // le nom par défaut de l'édition Rondoudou n'est pas un prénom
   const balanceRows = useMemo(() => (open ? coachBalance(gameState, getTodayISODate()).rows : null), [open, gameState.muscleMode, gameState.quests]);
+  const sessions = useMemo(() => (open ? new Set(getAllEntries(gameState).map(e => e.date)).size : 0), [open, gameState.quests]);
+  const weeks = useMemo(() => (open ? weekStreak(gameState, getTodayISODate()) : 0), [open, gameState.quests]);
   const locked = !!levelInfo.locked;
   const syncProblem = syncStatus === 'off' || syncStatus === 'error';
   const go = tab => { setOpen(false); setActiveTab(tab); };
@@ -81,37 +88,43 @@ export function HeaderProfile({
 
       {open && (
         <div className="fixed inset-0 z-[65] bg-slate-950/85 backdrop-blur-sm flex items-start justify-center px-3 pt-14 pb-6 overflow-y-auto" onClick={() => setOpen(false)}>
-          <div className="relative w-full max-w-md bg-slate-900 border border-slate-700 rounded-3xl p-5 space-y-4" onClick={e => e.stopPropagation()} role="dialog" aria-label="Mon profil" data-testid="profile-sheet">
-            <button type="button" onClick={() => setOpen(false)} aria-label="Fermer" className="absolute top-3 right-3 w-9 h-9 rounded-lg bg-slate-800 text-slate-300 font-black">✕</button>
-            <div className="flex items-center gap-4">
-              <AvatarRing gameState={gameState} hero={hero} pct={levelInfo.progressPct} locked={locked} size={84} />
-              <div className="min-w-0">
-                <p className="text-xl font-black text-white truncate">{hero || pick('Rondoudou', 'Moi')}</p>
-                <p className="text-sm font-black text-pink-300">Niv. {levelInfo.level}</p>
-                <div className="flex flex-wrap gap-1 mt-1">
-                  <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-pink-500/20 text-pink-300 border border-pink-500/40">{levelInfo.rank.badge} {levelInfo.rank.title}</span>
-                  {title.id && <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-violet-500/20 text-violet-200 border border-violet-400/40">{title.label}</span>}
-                </div>
-              </div>
-            </div>
-
+          <div className="relative w-full max-w-md bg-slate-900 border border-slate-700 rounded-3xl p-5 space-y-4 overflow-hidden" onClick={e => e.stopPropagation()} role="dialog" aria-label="Mon profil" data-testid="profile-sheet">
+            <button type="button" onClick={() => setOpen(false)} aria-label="Fermer" className="absolute top-3 right-3 z-10 w-9 h-9 rounded-lg bg-slate-800 text-slate-300 font-black">✕</button>
+            <RoadHero level={levelInfo.level} locked={locked} />
             <div>
-              <div className="flex justify-between text-xs font-semibold text-slate-400 mb-1">
-                <span>EXP ({gameState.xp})</span>
-                <span className="text-pink-300">{levelInfo.currentLevelXp} / {levelInfo.nextLevelXp}</span>
+              <div className="flex items-end justify-between gap-3">
+                <p className="disp text-4xl leading-none text-white truncate min-w-0">{hero || pick('Rondoudou', 'Moi')}</p>
+                <p className="disp text-2xl leading-none c-key shrink-0" data-testid="profile-rank">{levelInfo.rank.title}</p>
               </div>
-              <div className="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-700">
+              {title.id && <p className="mt-1.5 text-xs font-bold text-slate-300">{title.label}</p>}
+              <div className="mt-2.5 w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
                 <div className={`h-full rounded-full bg-gradient-to-r ${theme.bar}`} style={{ width: `${levelInfo.progressPct}%` }} />
+              </div>
+              <div className="mt-1 flex justify-between text-xs font-bold text-slate-400">
+                <span>Niveau {levelInfo.level}</span>
+                <span>{levelInfo.currentLevelXp} / {levelInfo.nextLevelXp} EXP</span>
+                <span>Niveau {levelInfo.level + 1}</span>
               </div>
               {locked ? (
                 <p className="mt-2 text-xs text-amber-300">🔒 Niveau bloqué : réussis l’épreuve pour devenir {levelInfo.locked.badge} {levelInfo.locked.title}. Ton EXP en réserve : {levelInfo.reserve}.</p>
               ) : levelInfo.nextRank && (
-                <p className="mt-2 text-xs text-slate-400">Prochain rang : {levelInfo.nextRank.badge} {levelInfo.nextRank.title} (niv. {levelInfo.nextRank.minLevel}, encore {levelInfo.xpToNextRank} EXP)</p>
+                <p className="mt-2 text-xs text-slate-400">Prochain rang : {levelInfo.nextRank.badge} {levelInfo.nextRank.title} (niveau {levelInfo.nextRank.minLevel}, encore {levelInfo.xpToNextRank} EXP)</p>
               )}
             </div>
 
+            <div className="grid grid-cols-3 gap-2" data-testid="profile-figures">
+              {[[sessions, 'séance'], [weeks, 'semaine', 'd’affilée'], [(gameState.unlockedAchievements || []).length, 'trophée']].map(([v, t, more]) => (
+                <div key={t} className="rounded-2xl bg-slate-950 border border-slate-800 py-2.5 text-center">
+                  <p className="disp text-3xl leading-none c-neon">{v}</p>
+                  <p className="text-xs text-slate-400 mt-0.5">{t}{v > 1 ? 's' : ''}{more ? ` ${more}` : ''}</p>
+                </div>
+              ))}
+            </div>
+
+            <button type="button" onClick={() => setPermit(true)} data-testid="profile-permit" data-hero className="w-full py-3 rounded-2xl bg-pink-600 text-white font-black"><Art name="friends" size={18} />Mon permis</button>
+
             <div className="flex flex-wrap gap-1.5">
-              <span className={`${chip} bg-amber-500/15 text-amber-300 border-amber-500/30`}><Art name="flame" size={15} bare /> Série : {currentStreak} j</span>
+              {currentStreak > 1 && <span className={`${chip} bg-amber-500/15 text-amber-300 border-amber-500/30`}><Art name="flame" size={15} bare /> {currentStreak} jours de suite</span>}
               {streakBonusPct > 0 && <span className={`${chip} bg-slate-800 text-amber-200 border-slate-700`}><Art name="bolt" size={14} bare />+{streakBonusPct} % d’EXP</span>}
               <span className={`${chip} bg-slate-800 text-slate-200 border-slate-700`}>{lifetimeStats.totalKcal} kcal au total</span>
               <button type="button" onClick={() => setShowWeight(v => !v)} aria-pressed={showWeight} data-testid="profile-weight-toggle" className={`${chip} ${showWeight ? 'bg-pink-600 text-white border-pink-400' : 'bg-slate-800 text-slate-200 border-slate-600'}`}><Art name="scale" size={15} bare /> {gameState.userWeightKg} kg ➔ {gameState.targetWeightKg} kg</button>
@@ -141,6 +154,7 @@ export function HeaderProfile({
           </div>
         </div>
       )}
+      {permit && <Permit gameState={gameState} levelInfo={levelInfo} name={hero || pick('Rondoudou', 'Moi')} onClose={() => setPermit(false)} />}
     </>
   );
 }

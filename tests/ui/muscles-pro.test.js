@@ -23,8 +23,8 @@ describe('mode Pro des muscles', () => {
     await advance(h, 300);
     await clickEl(h, byTest(h, 'coach-page-equilibre'));
     await advance(h, 300);
-    expect(h.doc.querySelector('[data-testid="muscle-map"] [data-pro="delt_lat"]')).not.toBeNull();
     await clickEl(h, byTest(h, 'balance-details'));
+    expect(h.doc.querySelector('[data-testid="muscle-map"] [data-pro="delt_lat"]')).not.toBeNull();
     expect(byTest(h, 'pro-row-pec_haut')).not.toBeNull();
     expect(byTest(h, 'pro-Dos').textContent).toMatch(/Grand dorsal/);
     expect(h.errors).toEqual([]);

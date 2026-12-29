@@ -1,26 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 
+// Messages courts : un seul affiché, les suivants attendent leur tour. La fermeture automatique est dans la carte
+// (BottomCard), qui ne compte le temps que lorsqu'elle est vraiment visible.
 export function useToast() {
-  // Toast RPG Pokémon
-  const [toast, setToast] = useState(null);
-
-  const toastQueueRef = useRef([]);
-
+  const [queue, setQueue] = useState([]);
   const triggerToast = (title, subtitle, xpGain = 0, badge = '🎵') => {
     const t = { title, subtitle, xpGain, badge, id: Date.now() + Math.random() };
-    setToast(cur => {
-      if (cur) { toastQueueRef.current.push(t); return cur; }
-      return t;
-    });
+    setQueue(q => [...q, t]);
   };
-
-  const dismissToast = () => setToast(toastQueueRef.current.shift() || null);
-
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(dismissToast, 4500);
-    return () => clearTimeout(t);
-  }, [toast]);
-
-  return { toast, triggerToast, dismissToast };
+  const dismissToast = () => setQueue(q => q.slice(1));
+  return { toast: queue[0] || null, triggerToast, dismissToast, toastsWaiting: Math.max(0, queue.length - 1) };
 }

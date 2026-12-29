@@ -1,11 +1,14 @@
 import { getTodayISODate } from '../lib/dates';
 import { playGameSound } from '../lib/sound';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { computeXp } from '../lib/xp';
 
 export function useWeightLog({ gameState, registerUndo, setGameState, triggerToast }) {
   // États pour l'onglet "⚖️ Suivi du Poids"
   const [newWeightInput, setNewWeightInput] = useState(() => gameState.userWeightKg || 82);
+
+  // sauvegarde en ligne lue après l'ouverture, ou pesée supprimée : la règle repart du poids actuel
+  useEffect(() => { if (gameState.userWeightKg) setNewWeightInput(gameState.userWeightKg); }, [gameState.userWeightKg]);
 
   const [newWeightDate, setNewWeightDate] = useState(getTodayISODate());
 

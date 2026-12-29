@@ -36,7 +36,7 @@ describe('niveaux', () => {
     // l'en-tête ne montre que l'icône et sa jauge ; le détail est dans le profil
     expect(pageText(h)).not.toContain('Niv. 5');
     await clickEl(h, h.doc.querySelector('[data-testid="profile-button"]'));
-    expect(pageText(h)).toContain('Niv. 5');
+    expect(pageText(h)).toContain('Niveau 5');
     expect(pageText(h)).toContain('Prochain rang');
     expect(pageText(h)).not.toContain('Nouveau rang débloqué');
     expect(h.errors).toEqual([]);
@@ -57,7 +57,7 @@ describe('épreuve de rang', () => {
     // assez d'EXP pour le niveau 4 (rang Apprenti), 3 jours d'entraînement : l'épreuve est réalisable
     const h = await start(save(xpForLevel(4) + 50, { quests: [quest(['2026-10-12', '2026-10-14', '2026-10-16'])] }));
     await clickEl(h, h.doc.querySelector('[data-testid="profile-button"]'));
-    expect(pageText(h)).toContain('Niv. 3');
+    expect(pageText(h)).toContain('Niveau 3');
     expect(pageText(h)).toContain('Niveau bloqué');
     await clickText(h, 'Épreuve de rang');
     expect(pageText(h)).toContain('Rondoudou Apprenti');

@@ -68,6 +68,11 @@ export function MoreSheet({ badges = null, activeTab, gameState, importInputRef,
               <span className="block mt-1 text-xs font-semibold text-slate-400" data-testid="muscle-mode-help">{(MUSCLE_MODES.find(m => m.id === (gameState.muscleMode || 'simple')) || MUSCLE_MODES[0]).help}</span>
             </span>
           </div>
+          <button type="button" role="switch" aria-checked={!!gameState.bodyHero} onClick={() => setGameState(prev => ({ ...prev, bodyHero: !prev.bodyHero }))} className={row} data-testid="toggle-body-hero">
+            <Art name="friends" size={22} bare />
+            <span className="flex-1">Mon personnage sur l’accueil</span>
+            <span className={`w-11 h-6 rounded-full p-0.5 ${gameState.bodyHero ? 'switch-on' : 'bg-slate-700'}`} aria-hidden="true"><span className={`block w-5 h-5 rounded-full bg-white transition-transform ${gameState.bodyHero ? 'translate-x-5' : ''}`} /></span>
+          </button>
           <button onClick={toggleTheme} className={row} data-testid="toggle-theme">
             <Art name="bolt" size={22} bare />
             <span>Style : {prefs.theme === 'neon' ? 'néon de salle' : 'classique'}</span>

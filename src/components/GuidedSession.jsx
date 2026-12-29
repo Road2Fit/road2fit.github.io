@@ -26,8 +26,17 @@ import { clearClip } from '../form/clip';
 import { applyChinCal, chinCalToPassAll } from '../form/analyze';
 import { setChinCal } from '../form/calibration';
 import { SIDE_PLANK, canUnilateral, isPlank, isUnilateral, sideLabel, sideWord, zoneLabel } from '../lib/unilateral';
+import { ExoPic } from './ExoPic';
+import { RpeGauge } from './RpeGauge';
+import { StepDone } from './StepDone';
 import { PlankSetZones, PlankSidesToggle } from './PlankSides';
 
+/** Rappel de la suite en deux morceaux (petit au-dessus, gros dessous) ; mis bout à bout = le texte d'origine. */
+export function splitNext(text) {
+  const t = String(text || '');
+  const m = t.match(/^(.*?)( · )(\d.*)$/) || t.match(/^(Ensuite)( : )(.*)$/);
+  return m ? { head: m[1], sep: m[2], main: m[3] } : { head: '', sep: '', main: t };
+}
 const MiniMovement = safeLazy(() => import('./MiniMovement'));
 // analyse vidéo d'une série (4.19) : chargée à la demande (préchargée dès l'ouverture de la séance, 4.34). Si elle ne
 // peut pas se charger (pas de réseau, nouvelle version publiée), message à la place de l'écran « Oups ».
@@ -115,6 +124,7 @@ const chevron = deg => (
 export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEnabled = true, aiForm = null, onFormFlag = null, heightCm = 0, pains = [], onTogglePain = null, swapChoices = () => [], onSwap = () => {}, onUndoSwap = () => {}, liveCoach = null, onPlankSides = null }) {
   const [now, setNow] = useState(Date.now());
   const [menu, setMenu] = useState(false);
+  const [flash, setFlash] = useState(null); // 4.80 : étape franchie
   const [liveOpen, setLiveOpen] = useState(false); // 4.63 : le coach pendant la séance
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [sw, setSw] = useState(null); // chrono d'une tenue : { start }
@@ -271,6 +281,8 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
     const prX = pr ? { pr: { questId: it.questId, text: pr } } : {};
     const data = { ...g.data, [it.questId]: { ...d, reps, done, best, sides, side1: null } };
     setSw(null);
+    // 4.80 : « l'étape franchie » : le chiffre s'allume une seconde, la route avance (rien pour une série à zéro)
+    if (nr > 0) { setFlash({ key: Date.now(), value: nr, timed: !!it.timed, step: done.filter(Boolean).length, over: done.every(Boolean), reps, done }); if (!pr) try { navigator.vibrate && navigator.vibrate(35); } catch (e) {} }
     // séance finie : résumé
     if (items.every(x => (data[x.questId].done || []).every(Boolean))) {
       stopRestEvent();
@@ -394,7 +406,7 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
 
   const RPE_LABELS = { 6: 'Facile', 7: 'Modéré', 8: 'Dur', 9: 'Très dur', 10: 'Max' };
   const big = 'w-full py-4 rounded-2xl text-lg font-black text-white bg-pink-600 active:bg-pink-500';
-  const pm = 'w-14 h-14 rounded-2xl bg-slate-800 text-white text-2xl font-black active:bg-slate-700';
+  const pm = 'shrink-0 w-11 h-14 rounded-xl bg-slate-800 text-white text-2xl font-black active:bg-slate-700';
 
   // ressenti (1 à 10) de l'exercice qui vient de se terminer : une rangée de boutons, sans explication
   const rpeRow = () => (rpeQ && rpeD ? (
@@ -411,20 +423,21 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
 
   // valeur réglable en grand : − valeur +
   const tune = ({ label, value, unit, onMinus, onPlus, onSet, testId }) => (
-    <div className="flex items-center justify-between gap-2 bg-slate-900 border border-slate-800 rounded-2xl p-2">
+    <div className="flex-1 min-w-0 flex items-center justify-between gap-0.5 bg-slate-900 border border-slate-800 rounded-2xl p-1.5">
       <button type="button" onClick={onMinus} aria-label={`${label} moins`} className={pm}>−</button>
-      <div className="text-center min-w-0">
-        <p className="text-4xl font-black text-white leading-none" data-testid={testId}><TapNumber value={value} label={label} testId={testId} onSet={onSet} /></p>
-        <p className="text-xs font-bold text-slate-400 mt-1">{unit}</p>
+      <div className="flex-1 text-center min-w-0">
+        <p className="disp text-4xl text-white leading-none" data-testid={testId}><TapNumber value={value} label={label} testId={testId} onSet={onSet} /></p>
+        <p className="text-[11px] leading-tight font-bold text-slate-400 mt-1">{unit}</p>
       </div>
       <button type="button" onClick={onPlus} aria-label={`${label} plus`} className={pm}>+</button>
     </div>
   );
 
   // animation de l'exercice en cours, en boucle pendant la série (touchée : grande fenêtre) ; exercice sans animation : rien
+  const soon = restLeft > 0 && restLeft <= 10;
   const animEl = (it ? (
-    <div className="shrink min-h-0 h-[28dvh] flex justify-center [&_button]:h-full [&_button]:w-auto [&_button]:border-0 [&_svg]:h-full [&_svg]:w-auto" data-testid="guided-anim">
-      <Suspense fallback={null}><MiniMovement catalogId={shownIt(j).catalogId} name={shownIt(j).name} /></Suspense>
+    <div className="guided-fig" data-testid="guided-anim">
+      <Suspense fallback={null}><MiniMovement fill catalogId={shownIt(j).catalogId} name={shownIt(j).name} fallback={<span className="w-full h-full flex items-center justify-center text-8xl">{it.icon}</span>} /></Suspense>
     </div>
   ) : null);
 
@@ -615,6 +628,7 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
           </div>
         );
       })()}
+      <StepDone flash={flash} onEnd={() => setFlash(null)} />
       <div key={screenKey} className={`screen-in flex-1 min-h-0 flex flex-col px-4 pt-3 pb-4 max-w-md w-full mx-auto${peekOn ? ' hidden' : ''}`}>
         {/* COMMENT TE SENS-TU ? (1re page) */}
         {screen === 'feel' && (
@@ -637,17 +651,8 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
             <p className="text-center text-sm font-bold text-slate-400" data-testid="rpe-rest-left">{rest ? <>Repos · <span className="text-white font-black">{fmtT(restLeft)}</span></> : 'Repos terminé'}</p>
             {g.pr && <div className="num-pop text-center mt-2" data-testid="guided-pr"><p className="text-lg font-black text-amber-300"><Art name="trophy" size={22} />Nouveau record !</p><p className="text-xs text-slate-400">{(items.find(x => x.questId === g.pr.questId) || {}).name} · {g.pr.text}</p></div>}
             <div className="flex-1 flex flex-col justify-center gap-4" data-testid="guided-rpe">
-              <div className="text-center">
-                <p className="text-sm font-black text-pink-300 uppercase tracking-wider">Exercice terminé</p>
-                <h2 className="text-2xl font-black text-white mt-1">Ressenti sur {askQ.name} ?</h2>
-                <p className="text-xs text-slate-400 mt-1">1 = très facile · 10 = impossible d’en faire une de plus</p>
-              </div>
-              <div className="grid grid-cols-5 gap-2">
-                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => (
-                  <button key={n} type="button" onClick={() => answerRpe(n)} aria-label={`Ressenti ${n} sur 10`} data-testid={`rpe-${n}`}
-                    className="h-16 rounded-2xl text-2xl font-black border bg-slate-900 border-slate-700 text-slate-100 active:bg-slate-700">{n}</button>
-                ))}
-              </div>
+              <h2 className="text-2xl font-black text-white text-center">{askQ.name} : ressenti ?</h2>
+              <RpeGauge key={askQ.questId} timed={!!askQ.timed} onSubmit={answerRpe} />
             </div>
             <button type="button" onClick={skipRpe} className="w-full py-3 text-sm font-bold text-slate-400" data-testid="rpe-skip">Passer</button>
           </div>
@@ -655,8 +660,8 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
 
         {/* REPOS */}
         {screen === 'rest' && (
-          <div className="flex-1 flex flex-col" data-testid="guided-rest">
-            <div className="flex-1 flex flex-col items-center justify-center gap-3">
+          <div className="flex-1 min-h-0 flex flex-col gap-3" data-testid="guided-rest">
+            <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col items-center gap-3 [&>*:not(.rest-ring-box)]:shrink-0" style={{ justifyContent: 'safe center' }}>
               {g.pr && <div className="num-pop text-center" data-testid="guided-pr"><p className="text-lg font-black text-amber-300"><Art name="trophy" size={22} />Nouveau record !</p><p className="text-xs text-slate-400">{(items.find(x => x.questId === g.pr.questId) || {}).name} · {g.pr.text}</p></div>}
               {gameOpen ? (
                 <>
@@ -675,13 +680,13 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
               ) : (<>
               <div className="w-full flex items-center justify-between">
                 <span className="w-11" />
-                <p className="text-sm font-black text-emerald-300 uppercase tracking-wider">Repos</p>
+                <p className={`disp uppercase ${soon ? 'c-key text-3xl' : 'c-neon text-xl'}`} data-testid="rest-title">{soon ? 'Prépare-toi' : 'Repos'}</p>
                 <button type="button" onClick={() => setGameOpen(true)} aria-label="Jouer pendant le repos" title="Jouer pendant le repos" data-testid="rest-game-open" className="nav-btn"><Art name="gamepad" size={22} bare /></button>
               </div>
-              <div className="relative w-64 h-64 max-w-[70vw] max-h-[70vw]">
+              <div className="rest-ring-box">
                 <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
-                  <circle cx="50" cy="50" r="45" fill="none" stroke="#1e293b" strokeWidth="6" />
-                  <circle cx="50" cy="50" r="45" fill="none" stroke="#10b981" strokeWidth="6" strokeLinecap="round"
+                  <circle cx="50" cy="50" r="45" fill="none" stroke="#242424" strokeWidth="6" />
+                  <circle cx="50" cy="50" r="45" fill="none" className={soon ? 'rest-ring rest-soon' : 'rest-ring'} strokeWidth="6" strokeLinecap="round"
                     strokeDasharray={2 * Math.PI * 45} strokeDashoffset={2 * Math.PI * 45 * (1 - restLeft / Math.max(1, rest.total))} />
                 </svg>
                 <p className="absolute inset-0 flex items-center justify-center text-7xl font-black text-white" data-testid="rest-left">{fmtT(restLeft)}</p>
@@ -695,7 +700,20 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
                   <button type="button" onClick={() => fixLastReps(lastVal + lastStep)} aria-label={lastIt.timed ? 'Cinq secondes de plus' : 'Une rep de plus'} data-testid="last-set-plus" className="tap-free w-8 h-8 rounded-lg bg-slate-800 text-white text-lg font-black">+</button>
                 </div>
               )}
-              {rest.next && <p className="text-base font-bold text-slate-200 text-center" data-testid="rest-next">{rest.next}</p>}
+              {rest.next && (() => {
+                const nx = splitNext(rest.next);
+                return (
+                  <div className="w-full flex items-center gap-3 rounded-2xl bg-slate-900 border border-slate-800 p-2.5" data-testid="rest-card">
+                    {it && <ExoPic catalogId={shownIt(j).catalogId} name={shownIt(j).name} className="shrink-0 w-24 h-[4.5rem] rounded-xl bg-slate-950" fallback={<span className="w-full h-full flex items-center justify-center text-4xl">{it.icon}</span>} />}
+                    <div className="flex-1 min-w-0">
+                      {!/^(Ensuite|Superset)/.test(rest.next) && <span className="text-xs font-black uppercase tracking-wide text-slate-400">Ensuite · </span>}
+                      <p className="inline" data-testid="rest-next">
+                        {nx.head && <span className="text-xs font-black uppercase tracking-wide text-slate-400">{nx.head}</span>}<span className="sr-only">{nx.sep}</span><span className="block disp text-white text-3xl leading-none mt-1">{nx.main}</span>
+                      </p>
+                    </div>
+                  </div>
+                );
+              })()}
               {restPlates && <PlatesDiagram total={restPlates} testId="rest-plates" className="w-full" />}
               {adapt && (
                 <div className="w-full bg-slate-900 border border-amber-500/50 rounded-2xl p-3 space-y-2" data-testid="guided-adapt">
@@ -748,9 +766,13 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
         {screen === 'set' && it && d && j >= 0 && (
           <div className="flex-1 min-h-0 flex flex-col gap-3" data-testid="guided-set">
             {animEl}
-            <div className="text-center">
-              <h2 className="text-2xl font-black text-white leading-tight">{it.name}</h2>
-              <p className="text-base font-black text-pink-300 mt-1" data-testid="set-label">{setLabel(j)} · {j + 1}/{d.reps.length}</p>
+            <div className="text-center relative z-[1] -mt-9 pointer-events-none [&_button]:pointer-events-auto [&_input]:pointer-events-auto [&_label]:pointer-events-auto">
+              <h2 className="disp text-4xl text-white leading-none line-clamp-2">{it.name}</h2>
+              <p className="text-sm font-black text-pink-300 mt-1.5" data-testid="set-label">{setLabel(j)} · {j + 1}/{d.reps.length}</p>
+              {/* toutes les séries d'un coup d'œil : faites, celle-ci, à venir */}
+              <div className="flex gap-1.5 mt-2" data-testid="set-pills" aria-hidden="true">
+                {d.reps.map((r, i) => <span key={i} className={`set-pill ${d.done[i] ? 'set-pill-done' : i === j ? 'set-pill-now' : ''} ${d.reps.length > 6 ? 'text-xs' : 'text-base'}`}>{r}{d.done[i] && d.reps.length <= 6 ? ' ✓' : ''}</span>)}
+              </div>
               <div className="flex flex-wrap items-center justify-center gap-1.5 mt-1.5">
                 {plan && <span className="px-2 py-0.5 rounded-full bg-violet-900/60 border border-violet-500/50 text-xs font-bold text-violet-200" data-testid="guided-method">{(METHODS[it.method] || {}).label}</span>}
                 {it.superset && <span className="px-2 py-0.5 rounded-full bg-sky-900/60 border border-sky-500/50 text-xs font-bold text-sky-200">Superset avec {(items[partnerIdx] || {}).name}</span>}
@@ -771,9 +793,10 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
                   className="mt-1 text-xs font-bold text-slate-400 underline underline-offset-2">{uniOn ? 'Les deux côtés en même temps' : (sideWord(it) === 'jambe' ? 'Une jambe puis l’autre' : sideWord(it) === 'côté' ? 'Un côté puis l’autre' : 'Une main puis l’autre')}</button>
               )}
             </div>
-            <div className="flex-1 flex flex-col justify-center gap-3">
+            <div className="flex flex-col gap-2.5">
+              <div className="flex flex-row-reverse gap-2">
               {it.timed && sw ? (
-                <p className="text-center text-7xl font-black text-white" data-testid="timed-chrono">{Math.min(holdStop || Infinity, Math.max(0, Math.floor((now - sw.start) / 1000)))} s{holdTarget > 0 && <span className="block text-xl text-slate-400 mt-1">{openHold ? `record à battre : ${holdTarget} s, tiens tant que tu peux` : `sur ${holdTarget} s`}</span>}</p>
+                <p className="flex-1 text-center text-7xl font-black text-white" data-testid="timed-chrono">{Math.min(holdStop || Infinity, Math.max(0, Math.floor((now - sw.start) / 1000)))} s{holdTarget > 0 && <span className="block text-xl text-slate-400 mt-1">{openHold ? `record à battre : ${holdTarget} s, tiens tant que tu peux` : `sur ${holdTarget} s`}</span>}</p>
               ) : (
                 tune({ label: 'Répétitions', testId: 'set-reps', value: d.reps[j], unit: it.timed ? 'secondes' : 'répétitions',
                   onMinus: () => setReps(j, (Number(d.reps[j]) || 0) - (it.timed ? 5 : 1)), onPlus: () => setReps(j, (Number(d.reps[j]) || 0) + (it.timed ? 5 : 1)) })
@@ -794,6 +817,7 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
                 onMinus: () => setAssist(d.assist + 2.5), onPlus: () => setAssist(d.assist - 2.5),
                 // valeur tapée = lest (négatif = aide élastique), comme affichée
                 onSet: v => setAssist(Math.round(((Number(d.assist) || 0) + (-v - (Number(assistsOf(d)[j]) || 0))) * 100) / 100) })}
+              </div>
               {it.kind === 'load' && !sw && isBarbell(it.name) && platesText(loadsOf(d)[j]) && (
                 <PlatesDiagram total={loadsOf(d)[j]} testId="set-plates" className="-mt-1" />
               )}
@@ -817,7 +841,7 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
               })()}
             </div>
             {!sw && (
-              <button type="button" onClick={() => { if (beepOn()) unlockBeep(); setCamOpen(true); }} className="tap-free w-full py-1.5 text-sm font-bold text-slate-300 flex items-center justify-center gap-1" data-testid="form-cam-open">
+              <button type="button" onClick={() => { if (beepOn()) unlockBeep(); setCamOpen(true); }} className="tap-free mt-auto w-full py-1.5 text-sm font-bold text-slate-300 flex items-center justify-center gap-1" data-testid="form-cam-open">
                 <Art name="camera" />Me filmer : le coach analyse ma série
               </button>
             )}

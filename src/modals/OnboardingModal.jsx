@@ -90,7 +90,7 @@ export function OnboardingModal({ sync, setGameState, onDone, triggerToast }) {
     const ce = cleanExperience(a.level, a.experience);
     setGameState(prev => applyOnboarding(prev, { ...a, exercises, experience: ce }, today));
     triggerToast('C’est prêt !', 'Ton coach est réglé. Tu peux tout modifier plus tard.', 0, '✅');
-    onDone();
+    onDone(!!a.avatar);
   };
   const skip = () => { setGameState(prev => ({ ...prev, onboarded: true })); onDone(); };
 

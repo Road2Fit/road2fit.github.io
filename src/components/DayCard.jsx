@@ -4,11 +4,12 @@ import { Art } from './Art';
 import { BACK, FRONT } from './coach/MuscleBodyMap';
 import { CARD_W, dayCardData, drawDayCard, fontOf, layoutDayCard } from '../lib/dayCard';
 import { formatDayFr } from '../lib/dates';
+import { shareImage } from '../lib/shareImage';
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
 /** Couleurs du thème en cours (néon choisi, ou ancien style), en valeurs fixes : l'image n'a pas accès aux variables de la page. */
-function readColors() {
+export function readColors() {
   const cs = getComputedStyle(document.documentElement);
   const v = (name, fb) => { const x = cs.getPropertyValue(name).trim(); return !x ? fb : /^[\d.]+[ ,]/.test(x) ? `rgb(${x.split(/[ ,]+/).join(', ')})` : x; };
   const neon = document.documentElement.dataset.theme === 'neon';
@@ -95,16 +96,7 @@ export function DayCard({ day, fill = false, actions = null }) {
     setMsg('');
     try {
       const blob = image.current || await makeImage(card, C);
-      const name = `road2fit-${day.date}.png`;
-      const file = new File([blob], name, { type: 'image/png' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file] }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
-      }
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a'); a.href = url; a.download = name;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-      setMsg('Image enregistrée dans tes téléchargements.');
+      setMsg(await shareImage(blob, `road2fit-${day.date}.png`));
     } catch (e) { setMsg('Image impossible à créer : fais une capture d’écran.'); }
   };
 

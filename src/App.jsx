@@ -13,7 +13,7 @@ import { PhotoReminder } from './components/photos/PhotoReminder';
 import { RestTimer } from './components/RestTimer';
 import { CoachBanner } from './components/CoachBanner';
 
-import { getTodayISODate } from './lib/dates';
+import { getTodayISODate, getWeekStart } from './lib/dates';
 import { DailySummary } from './components/DailySummary';
 import { BottomNav, SubTabs, TabBar } from './components/TabBar';
 import { useFriendPhotos } from './hooks/useFriendPhotos';
@@ -23,6 +23,7 @@ import { UpdateBanner } from './components/UpdateBanner';
 import { PatchNotes } from './components/PatchNotes';
 import { MovementHost } from './components/MovementHost';
 import { playGameSound } from './lib/sound';
+import { BodyHeroAsk } from './components/BodyHeroAsk';
 import { ToastBanner } from './components/ToastBanner';
 import { UndoBar } from './components/UndoBar';
 import { AppHeader } from './components/header/AppHeader';
@@ -131,7 +132,7 @@ export function App() {
     () => gameState.quests[0]?.id || ''
   );
 
-  const { toast, triggerToast, dismissToast } = useToast();
+  const { toast, triggerToast, dismissToast, toastsWaiting } = useToast();
   // stockage du téléphone plein ou presque : on le dit (sinon les dernières séances pourraient ne pas être gardées)
   useEffect(() => {
     const on = e => (e.detail && e.detail.full
@@ -194,7 +195,7 @@ export function App() {
   }, [gameState.gameBest, setGameState]);
 
   const {
-    paidAchievementsRef, skipPRRef, undoInfo, registerUndo, handleUndo, weekData, records, achStats,
+    paidAchievementsRef, skipPRRef, undoInfo, registerUndo, handleUndo, dismissUndo, weekData, records, achStats,
   } = useRewards({
     syncStatus: sync.status, gameState, isLoaded, setGameState, setGameStateAuto, triggerToast,
   });
@@ -225,6 +226,14 @@ export function App() {
   const [rewardsOpen, setRewardsOpen] = useState(false);
   // « Mon avatar » (4.39) : ouvert depuis le profil par l'événement rondoufit-avatar
   const [avatarOpen, setAvatarOpen] = useState(false);
+  const [askBody, setAskBody] = useState(false);
+  const avatarBefore = useRef(null);
+  const wantsAsk = () => !gameState.bodyHero && !gameState.bodyHeroNoAsk;
+  const closeAvatar = () => {
+    setAvatarOpen(false);
+    if (wantsAsk() && JSON.stringify(gameState.avatar || null) !== avatarBefore.current) setAskBody(true);
+  };
+  useEffect(() => { if (avatarOpen) avatarBefore.current = JSON.stringify(gameState.avatar || null); }, [avatarOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   // 4.47 : confidentialité (rondoufit-privacy), « Signaler un problème » (rondoufit-feedback), accord des comptes existants
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -290,11 +299,15 @@ export function App() {
     <div className="min-h-screen bg-slate-950 text-slate-100 font-sans selection:bg-pink-500 selection:text-white pb-24 md:pb-16">
       {/* TOAST NOTIFICATION POKÉMON RONDOUDOU */}
       {toast && (
-        <ToastBanner dismissToast={dismissToast} toast={toast} />
+        <ToastBanner dismissToast={dismissToast} toast={toast} waiting={toastsWaiting} />
       )}
 
       {undoInfo && (
-        <UndoBar handleUndo={handleUndo} undoInfo={undoInfo} />
+        <UndoBar handleUndo={handleUndo} undoInfo={undoInfo} onClose={dismissUndo} />
+      )}
+      {/* 4.80 : personnage terminé → le montrer dans le grand rond de l'accueil ? */}
+      {askBody && !avatarOpen && !obOpen && (
+        <BodyHeroAsk onAnswer={(yes, never) => { setAskBody(false); if (yes || never) setGameState(prev => ({ ...prev, ...(yes ? { bodyHero: true } : {}), ...(never ? { bodyHeroNoAsk: true } : {}) })); }} />
       )}
 
       {/* EN-TÊTE : AVATAR RONDOUDOU NATUREL EN HAUT À GAUCHE */}
@@ -393,7 +406,7 @@ setGameState={setGameState}
 
         {/* ONGLET 2 : 📅 JOURNAL DES SÉANCES */}
         {activeTab === 'journal' && (
-          <DailySummary dailySummary={dailySummary} handleDeleteSessionEntry={handleDeleteSessionEntry} selectedDate={selectedDate} setSelectedDate={setSelectedDate} />
+          <DailySummary dailySummary={dailySummary} handleDeleteSessionEntry={handleDeleteSessionEntry} selectedDate={selectedDate} setSelectedDate={setSelectedDate} weekKcal={dailyJournalList.reduce((s, d) => s + (getWeekStart(d.date) === getWeekStart(selectedDate) ? d.totalKcal : 0), 0)} />
         )}
         {activeTab === 'journal' && (
           <JournalTab activeJournalDayObj={activeJournalDayObj} dailyJournalList={dailyJournalList} handleDeleteSessionEntry={handleDeleteSessionEntry} handleEditSessionEntry={handleEditSessionEntry} setSelectedJournalDay={setSelectedJournalDay} />
@@ -445,7 +458,7 @@ setGameState={setGameState}
 
       {/* MODALE 7 : RÉCOMPENSES DE NIVEAU */}
       {avatarOpen && (
-        <AvatarEditor avatar={gameState.avatar} onChange={a => setGameState(prev => ({ ...prev, avatar: a }))} onClose={() => setAvatarOpen(false)}
+        <AvatarEditor avatar={gameState.avatar} onChange={a => setGameState(prev => ({ ...prev, avatar: a }))} onClose={closeAvatar}
           level={levelInfo.level} owned={gameState.avatarOwned || []}
           onBuy={it => setGameState(prev => {
             const own = prev.avatarOwned || [];
@@ -506,7 +519,7 @@ setGameState={setGameState}
       {lexOpen && <LexiconModal start={lexOpen === 'basics' ? 'basics' : ''} onClose={() => setLexOpen(false)} />}
       {csvOpen && <ImportCsvModal gameState={gameState} setGameState={setGameState} triggerToast={triggerToast} onClose={() => setCsvOpen(false)} />}
       {(obOpen || (NEUTRAL && isLoaded && needsOnboarding(gameState))) && (
-        <OnboardingModal sync={sync} setGameState={setGameState} triggerToast={triggerToast} onDone={() => setObOpen(false)} />
+        <OnboardingModal sync={sync} setGameState={setGameState} triggerToast={triggerToast} onDone={avatarMade => { setObOpen(false); if (avatarMade && wantsAsk()) setAskBody(true); }} />
       )}
       <UpdateBanner />
       <PatchNotes />

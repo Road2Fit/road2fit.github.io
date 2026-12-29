@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { SUPABASE, supabaseReady } from '../config';
 import { getTodayISODate } from '../lib/dates';
 import { buildFriendProfile } from '../lib/friendProfile';
+import { cleanSummary } from '../lib/friendPoster';
 import { friends as api } from '../sync/supabase';
 
 const PUBLISH_DEBOUNCE_MS = 2000; // mon profil part 2 s après un changement
 const LIVE_REFRESH_MS = 8000; // la liste d'amis est relue toutes les 8 s quand l'onglet Amis est ouvert
+const readList = async cfg => (await api.list(cfg)).map(f => ({ ...f, summary: cleanSummary(f.summary) }));
 const msg = e => (e && e.message) || 'Erreur du service d’amis.';
 
 /**
@@ -29,23 +31,32 @@ export function useFriends({ gameState, setGameState, user, active = false, isLo
   const [code, setCode] = useState('');
   const [share, setShareState] = useState(true);
   const [list, setList] = useState([]);
+  const [bravos, setBravos] = useState(null); // null = pas lus (ou serveur sans « bravo ») : le bouton ne s'affiche pas
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const lastSent = useRef('');
+  const bravoTurn = useRef(0);
+  const bravoWait = useRef({ n: 0, queue: Promise.resolve() }); // envois en cours, l'un après l'autre
   const serverName = useRef(''); // prénom déjà publié : jamais remplacé par un prénom vide
   const stateRef = useRef(gameState);
   stateRef.current = gameState;
   const shareRef = useRef(true);
   shareRef.current = share;
 
+  const readBravos = () => {
+    if (bravoWait.current.n) return undefined; // relu à la fin des envois
+    const turn = ++bravoTurn.current; // une réponse plus ancienne que mon dernier « bravo » ne doit pas l'annuler à l'écran
+    return api.bravos(cfg).then(rows => { if (turn === bravoTurn.current) setBravos(prev => (JSON.stringify(prev) === JSON.stringify(rows) ? prev : rows)); }).catch(() => { /* pas de réseau ou fonction absente : on garde l'affichage */ });
+  };
   // `silent` : mise à jour automatique en arrière-plan (pas de « Mise à jour… », pas d'erreur affichée, pas de changement si rien de neuf)
   const refresh = useCallback(async (silent = false) => {
     if (!on) return;
     if (silent !== true) setLoading(true);
     try {
-      const next = await api.list(cfg);
+      const next = await readList(cfg);
       setList(prev => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
       setError('');
+      readBravos();
     } catch (e) { if (silent !== true) setError(msg(e)); } finally { if (silent !== true) setLoading(false); }
   }, [on, cfg]);
 
@@ -63,7 +74,7 @@ export function useFriends({ gameState, setGameState, user, active = false, isLo
   // Première ouverture : profil (crée mon code) puis liste
   const userId = user && user.id;
   useEffect(() => {
-    if (!on) { setCode(''); setList([]); return undefined; }
+    if (!on) { setCode(''); setList([]); setBravos(null); bravoTurn.current++; return undefined; }
     let alive = true;
     (async () => {
       try {
@@ -75,8 +86,8 @@ export function useFriends({ gameState, setGameState, user, active = false, isLo
           setShareState(mine.share !== false);
           serverName.current = String((mine.summary && mine.summary.name) || '');
         }
-        const l = await api.list(cfg);
-        if (alive) { setList(l); setError(''); }
+        const l = await readList(cfg);
+        if (alive) { setList(l); setError(''); readBravos(); }
       } catch (e) { if (alive) setError(msg(e)); }
     })();
     return () => { alive = false; };
@@ -125,6 +136,23 @@ export function useFriends({ gameState, setGameState, user, active = false, isLo
   const removeFriend = async id => {
     try { await api.remove(cfg, id); setList(l => l.filter(f => f.user_id !== id)); } catch (e) { setError(msg(e)); }
   };
+  const showBravo = (id, day, yes) => setBravos(prev => {
+    const old = (prev || []).find(b => b.user_id === id && b.day === day) || { user_id: id, day, total: 0, mine: false };
+    if (old.mine === yes) return prev;
+    return [...(prev || []).filter(b => b.user_id !== id), { ...old, mine: yes, total: Math.max(0, old.total + (yes ? 1 : -1)) }];
+  });
+  const bravo = (id, day, yes) => {
+    const w = bravoWait.current;
+    bravoTurn.current++;
+    w.n++;
+    showBravo(id, day, yes);
+    w.queue = w.queue.then(async () => {
+      try { await api.bravo(cfg, id, day, yes); setError(''); } catch (e) { setError(msg(e)); if (w.n === 1) showBravo(id, day, !yes); }
+      w.n--;
+      await readBravos();
+    });
+    return w.queue;
+  };
   const setShare = async v => {
     setShareState(v);
     try { await api.publish(cfg, buildFriendProfile(gameState, getTodayISODate()), v); lastSent.current = ''; } catch (e) { setError(msg(e)); setShareState(!v); }
@@ -133,5 +161,5 @@ export function useFriends({ gameState, setGameState, user, active = false, isLo
     try { setCode(await api.regenerateCode(cfg)); setError(''); return true; } catch (e) { setError(msg(e)); return false; }
   };
 
-  return { available: connected, enabled, enable, code, share, list, loading, error, refresh, addFriend, removeFriend, setShare, regenerateCode };
+  return { bravos, bravo, myId: userId, available: connected, enabled, enable, code, share, list, loading, error, refresh, addFriend, removeFriend, setShare, regenerateCode };
 }

@@ -30,7 +30,10 @@ describe('ressenti par exercice', () => {
         rpeScreens++;
         expect(q(h, 'guided-rest')).toBeNull(); // écran à lui
         if (asked < 2) {
+          expect(q(h, 'rpe-ok').disabled).toBe(true); // rien d'enregistré sans avoir choisi
           await clickEl(h, q(h, `rpe-${asked === 0 ? 9 : 4}`));
+          expect(q(h, 'rpe-value').textContent).toContain(asked === 0 ? '9 Très dur' : '4 Facile');
+          await clickEl(h, q(h, 'rpe-ok'));
           asked++;
           // une fois noté : retour au repos, chrono en grand, plus de question
           expect(q(h, 'guided-rpe-screen')).toBeNull();

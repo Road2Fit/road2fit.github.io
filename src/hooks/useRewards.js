@@ -101,5 +101,5 @@ export function useRewards({ syncStatus, gameState, isLoaded, setGameState, setG
 
   const achStats = useMemo(() => computeAchievementStats(gameState), [gameState]);
 
-  return { paidAchievementsRef, skipPRRef, undoInfo, registerUndo, handleUndo, weekData, records, achStats };
+  return { paidAchievementsRef, skipPRRef, undoInfo, registerUndo, handleUndo, dismissUndo: () => setUndoInfo(null), weekData, records, achStats };
 }

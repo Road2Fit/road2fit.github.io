@@ -57,6 +57,7 @@ export function normalizeSettings(x, state, today) {
   if (typeof x.adaptDuration === 'boolean') o.adaptDuration = x.adaptDuration; // 4.75 : durée estimée d'après le rythme réel
   if (typeof x.evenReps === 'boolean') o.evenReps = x.evenReps; // 4.60.3 : même nombre de reps à chaque série
   if (typeof x.sound === 'boolean') o.sound = x.sound;
+  if (typeof x.bodyHero === 'boolean') o.bodyHero = x.bodyHero; // 4.80 : personnage dans le rond de l'accueil
   if (typeof x.name === 'string') { const n = x.name.replace(/\s+/g, ' ').trim().slice(0, 30); if (n) o.name = n; }
   return Object.keys(o).length ? o : null;
 }
@@ -77,6 +78,7 @@ export function applySettings(state, o) {
   if (o.adaptDuration !== undefined) coach.paceOff = !o.adaptDuration;
   if (o.evenReps !== undefined) coach.evenReps = o.evenReps;
   if (o.sound !== undefined) top.soundEnabled = o.sound;
+  if (o.bodyHero !== undefined) top.bodyHero = o.bodyHero;
   if (o.name) top.heroName = o.name;
   return { ...state, ...top, coach };
 }
@@ -95,6 +97,7 @@ export function settingsLabel(o) {
   if (o.evenReps !== undefined) bits.push(o.evenReps ? 'même nombre de reps à chaque série' : 'reps différentes selon la série possibles');
   if (o.maxTest1rm !== undefined) bits.push(o.maxTest1rm ? 'vrai 1RM au test de max, même si c’est tôt' : 'test de max prudent (5 reps au début)');
   if (o.sound !== undefined) bits.push(o.sound ? 'son activé' : 'son coupé');
+  if (o.bodyHero !== undefined) bits.push(o.bodyHero ? 'personnage sur l’accueil' : 'schéma des muscles sur l’accueil');
   if (o.name) bits.push(`pseudo : ${o.name}`);
   return `Réglages : ${bits.join(' ; ')}`.slice(0, 160);
 }
@@ -160,5 +163,5 @@ export function exerciseLabel(o, state) {
 export function settingsLine(state) {
   const c = getCoachSettings(state);
   const slots = Object.entries(c.gymSlots || {}).map(([d, v]) => `${Number(d) === 0 ? 7 : d} ${v.start}-${v.end}`).join(', ');
-  return `Réglages modifiables (action settings) : lieu ${c.place || 'gym'} ; matériel ${(c.equipment || []).join(', ') || 'aucun'} ; séances à la maison ${(c.homeDays || []).join(', ') || 'aucune'} ; semaines allégées ${(c.deloadWeeks || []).join(', ') || 'aucune'} ; cycle ${Number(c.cycleWeeks) ? `${c.cycleWeeks} semaines (${(c.cycleProfiles || []).join(' puis ') || 'semaine allégée'})` : 'aucun'} ; créneaux ${slots || 'aucun'} ; vrai 1RM forcé au test de max : ${c.maxTest1rm ? 'oui' : 'non'} ; même nombre de reps à chaque série (evenReps) : ${c.evenReps ? 'oui' : 'non'} ; son ${state.soundEnabled === false ? 'coupé' : 'activé'}.`;
+  return `Réglages modifiables (action settings) : lieu ${c.place || 'gym'} ; matériel ${(c.equipment || []).join(', ') || 'aucun'} ; séances à la maison ${(c.homeDays || []).join(', ') || 'aucune'} ; semaines allégées ${(c.deloadWeeks || []).join(', ') || 'aucune'} ; cycle ${Number(c.cycleWeeks) ? `${c.cycleWeeks} semaines (${(c.cycleProfiles || []).join(' puis ') || 'semaine allégée'})` : 'aucun'} ; créneaux ${slots || 'aucun'} ; vrai 1RM forcé au test de max : ${c.maxTest1rm ? 'oui' : 'non'} ; même nombre de reps à chaque série (evenReps) : ${c.evenReps ? 'oui' : 'non'} ; son ${state.soundEnabled === false ? 'coupé' : 'activé'} ; personnage sur l’accueil (bodyHero) : ${state.bodyHero ? 'oui' : 'non'}.`;
 }

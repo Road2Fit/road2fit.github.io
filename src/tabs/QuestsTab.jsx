@@ -8,6 +8,9 @@ import { estimateQuestMax } from '../lib/maxima';
 import { coachStep } from '../coach/settings';
 import { getTodayISODate } from '../lib/dates';
 import { Art } from '../components/Art';
+import { ExoPic } from '../components/ExoPic';
+import { GoalBar, Spark } from '../components/GoalBar';
+import { currentText, goalSpan, sparkValues } from '../lib/goalSpan';
 import { assistText } from '../lib/assist';
 import { ARENA_GROUPS } from '../data/arenas';
 import { openMovement } from '../lib/movement';
@@ -79,11 +82,8 @@ export function QuestsTab({
                 <div className="mt-3">
                   <div className="flex justify-between items-center text-xs font-bold mb-1">
                     <span className="text-slate-400">Vers le niveau {questLevel + 1}</span>
-                    <span className={evalState.isBossDefeated ? 'text-amber-300' : 'text-pink-300'}>{evalState.percent} %</span>
                   </div>
-                  <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
-                    <div className={`h-full rounded-full transition-all duration-500 ${evalState.isBossDefeated ? 'bg-amber-400' : quest.type === 'cardio' ? 'bg-emerald-500' : 'bg-pink-500'}`} style={{ width: `${evalState.percent}%` }} />
-                  </div>
+                  <GoalBar span={goalSpan(quest)} />
                 </div>
 
                 {evalState.isBossDefeated && (
@@ -401,15 +401,22 @@ export function QuestsTab({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2" data-testid="quest-list">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5" data-testid="quest-list">
           {filteredQuests.map(quest => {
             const done = evaluateQuestProgress(quest).isBossDefeated;
+            const cur = currentText(quest);
             return (
               <div key={quest.id} className="relative">
                 <button type="button" onClick={() => setOpenId(quest.id)} data-testid="quest-tile" aria-label={quest.name}
-                  className={`w-full h-full flex flex-col items-center justify-center gap-1.5 rounded-2xl border p-3 min-h-[6.5rem] text-center ${done ? 'bg-slate-900 border-amber-400/70' : 'bg-slate-900/90 border-slate-800 hover:border-slate-600'}`}>
-                  <span className="w-12 h-12 rounded-xl bg-slate-800 flex items-center justify-center text-2xl">{quest.icon}</span>
-                  <span className="text-sm font-bold text-white leading-tight line-clamp-2">{quest.name}</span>
+                  className={`w-full h-full flex flex-col rounded-2xl border overflow-hidden text-left ${done ? 'bg-slate-900 border-amber-400/70' : 'bg-slate-900/90 border-slate-800 hover:border-slate-600'}`}>
+                  <ExoPic catalogId={quest.catalogId} name={quest.name} play className="w-full h-28 bg-slate-950" fallback={<span className="w-full h-full flex items-center justify-center text-5xl">{quest.icon}</span>} />
+                  <span className="flex-1 w-full px-2.5 pt-1.5 pb-2 flex flex-col">
+                    <span className="flex-1 text-sm font-bold text-white leading-tight line-clamp-2">{quest.name}</span>
+                    <span className="mt-1 h-7 flex items-center justify-between gap-1">
+                      {cur ? <span className="disp c-neon text-2xl leading-none whitespace-nowrap" data-testid="quest-now">{cur.value} <span className="text-base">{cur.unit}</span></span> : <span className="text-xs text-slate-500">pas encore fait</span>}
+                      <Spark values={sparkValues(quest)} />
+                    </span>
+                  </span>
                 </button>
                 {/* objectif atteint (record battu) : une coupe ; la toucher ouvre la validation du niveau suivant */}
                 {done && (

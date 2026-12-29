@@ -88,15 +88,16 @@ function traceSvg(tr) {
   return `<polyline points="${tr.map(q => q.map(rNum).join(',')).join(' ')}" fill="none" stroke="${TRACE}" stroke-width="2" stroke-linecap="round" stroke-dasharray="1 5"/><circle cx="${rNum(tr[0][0])}" cy="${rNum(tr[0][1])}" r="3" fill="none" stroke="${TRACE}" stroke-width="1.5"/><polygon points="0,0 -8,-4 -8,4" fill="${TRACE}" transform="translate(${rNum(a[0])},${rNum(a[1])}) rotate(${rNum(ang)})"/>`;
 }
 
-const Stage = ({ scene, ghost, label, L, html }) => {
+const Stage = ({ scene, ghost, label, L, html, bare, fit }) => {
   // identifiants propres à CE dessin : sinon les dégradés sont pris dans une autre animation, invisible si elle est cachée
   const uid = useId().replace(/:/g, '');
   const own = s => s.replace(/(id="|url\(#)(r2f-[\w-]+)/g, `$1$2-${uid}`);
   const b = sceneBox(scene);
-  const floor = scene.view === 'top' ? '' : `<rect x="${b[0] - 2}" y="200" width="${b[2] + 4}" height="${rNum(Math.max(0, b[1] + b[3] - 200) + 2)}" fill="url(#r2f-fl)"/><path d="M${b[0] - 2} 200H${rNum(b[0] + b[2] + 2)}" stroke="#4a5162" stroke-width=".8"/>`;
-  const bg = ghost ? '' : `<rect x="${b[0] - 2}" y="${b[1] - 2}" width="${b[2] + 4}" height="${b[3] + 4}" fill="url(#r2f-bg)"/>${floor}`;
+  const o = fit ? 900 : 2; // cadre à remplir : le décor déborde (rien n'est coupé, aucun bord visible)
+  const floor = scene.view === 'top' ? '' : `<rect x="${b[0] - o}" y="200" width="${b[2] + 2 * o}" height="${rNum(Math.max(0, b[1] + b[3] - 200) + o)}" fill="url(#r2f-fl)"/><path d="M${b[0] - o} 200H${rNum(b[0] + b[2] + o)}" stroke="#4a5162" stroke-width=".8"/>`;
+  const bg = ghost || bare ? '' : `<rect x="${b[0] - o}" y="${b[1] - o}" width="${b[2] + 2 * o}" height="${b[3] + 2 * o}" fill="url(#r2f-bg)"/>${floor}`;
   return (
-    <svg viewBox={b.join(' ')} className="w-full h-auto select-none" style={ghost ? { opacity: 0.3 } : undefined} aria-hidden={ghost ? true : undefined} role="img" aria-label={scene.title || label}
+    <svg viewBox={b.join(' ')} preserveAspectRatio={fit || undefined} className={`w-full select-none ${fit ? 'h-full overflow-visible' : 'h-auto'}`} style={ghost ? { opacity: 0.3 } : undefined} aria-hidden={ghost ? true : undefined} role="img" aria-label={scene.title || label}
       dangerouslySetInnerHTML={{ __html: own(`<title>${esc(scene.title || label)}</title><defs>${DEFS}${patternDefs(L)}</defs>${bg}${html}`) }} />
   );
 };
@@ -205,14 +206,15 @@ function topHtml({ scene, pose, traces, muscles, ghost, L, effort, br }) {
   return s + fol.filter(e => !isBehind(e)).map(e => follow(e, t)).join('');
 }
 
-/** breath = { i: bouche ouverte, e: lèvres serrées, lung: poumons pleins } (skeleton.js, breathAt) ; absent = bouche fermée. */
-export function Figure({ scene, pose, showTrace = false, muscleText = '', ghost = false, bad = false, effort = 0.8, showMuscles = true, avatar = null, breath = null }) {
+/** bare : sans fond ni sol ; fit : remplit son cadre (preserveAspectRatio) ; muscles : zones imposées [{ z, lvl }].
+ *  breath = { i: bouche ouverte, e: lèvres serrées, lung: poumons pleins } (skeleton.js, breathAt) ; absent = bouche fermée. */
+export function Figure({ scene, pose, showTrace = false, muscleText = '', ghost = false, bad = false, effort = 0.8, showMuscles = true, avatar = null, breath = null, muscles: given = null, bare = false, fit = '' }) {
   const look = avatar ? lookFor(avatar) : currentLook();
   const L = bad ? { ...look, ...BAD } : look;
-  const muscles = muscleText && !ghost && showMuscles ? musclesOf(muscleText) : [];
+  const muscles = given || (muscleText && !ghost && showMuscles ? musclesOf(muscleText) : []);
   const withTrace = showTrace && !ghost && scene.trace !== false;
   const common = { scene, pose, muscles, ghost, L, effort, br: breath || REST };
-  if (scene.view === 'top') return <Stage L={L} scene={scene} ghost={ghost} label="Animation du mouvement (vue de dessus)" html={topHtml({ ...common, traces: withTrace ? traceTop(scene.keys) : [] })} />;
-  if (scene.view === 'front') return <Stage L={L} scene={scene} ghost={ghost} label="Animation du mouvement" html={frontHtml({ ...common, traces: withTrace ? traceFront(scene.keys, scene.trace || 'wrist') : [] })} />;
-  return <Stage L={L} scene={scene} ghost={ghost} label="Animation du mouvement" html={sideHtml({ ...common, tr: withTrace ? tracePath(scene.keys, scene.trace || 'wrist') : null })} />;
+  if (scene.view === 'top') return <Stage bare={bare} fit={fit} L={L} scene={scene} ghost={ghost} label="Animation du mouvement (vue de dessus)" html={topHtml({ ...common, traces: withTrace ? traceTop(scene.keys) : [] })} />;
+  if (scene.view === 'front') return <Stage bare={bare} fit={fit} L={L} scene={scene} ghost={ghost} label="Animation du mouvement" html={frontHtml({ ...common, traces: withTrace ? traceFront(scene.keys, scene.trace || 'wrist') : [] })} />;
+  return <Stage bare={bare} fit={fit} L={L} scene={scene} ghost={ghost} label="Animation du mouvement" html={sideHtml({ ...common, tr: withTrace ? tracePath(scene.keys, scene.trace || 'wrist') : null })} />;
 }

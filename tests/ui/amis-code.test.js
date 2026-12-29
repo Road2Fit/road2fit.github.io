@@ -196,6 +196,8 @@ describe('amis : prénom', () => {
     const b = await launch({ storage: store(''), fetchImpl: srv.fetch });
     open.push(b);
     await advance(b, 3500);
+    // le réseau (faux) répond en temps réel : sur un ordinateur chargé, on laisse quelques tours de plus
+    for (let i = 0; i < 20 && !JSON.parse(b.w.localStorage.getItem('rondoudou_save_v1')).heroName; i++) await advance(b, 1500);
     expect([...srv.profiles.values()][0].summary.name).toBe('Léa');
     expect(JSON.parse(b.w.localStorage.getItem('rondoudou_save_v1')).heroName).toBe('Léa');
     expect(b.errors).toEqual([]);

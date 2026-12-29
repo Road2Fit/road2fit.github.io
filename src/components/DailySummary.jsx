@@ -1,62 +1,39 @@
 import { Art } from './Art';
 import { useState } from 'react';
-import { Calendar, Flame, Trash2 } from '../icons';
+import { Trash2 } from '../icons';
 import { formatSetsBreakdown, getSetDetailsArray } from '../lib/quests';
-import { pick } from '../edition';
+import { formatDayFr, getTodayISODate } from '../lib/dates';
 
-export function DailySummary({ dailySummary, handleDeleteSessionEntry, selectedDate, setSelectedDate }) {
+const fmt = n => Math.round(n).toLocaleString('fr-FR');
+
+export function DailySummary({ dailySummary, handleDeleteSessionEntry, selectedDate, setSelectedDate, weekKcal = 0 }) {
+  const today = getTodayISODate();
+  const { strengthKcal: muscu, cardioKcal: cardio, totalKcal: total } = dailySummary;
   // la liste des séances du jour est repliée par défaut (gain de place sur téléphone)
   const [showActs, setShowActs] = useState(false);
   return (
-    <section className="bg-gradient-to-r from-slate-900 via-slate-900/95 to-pink-950/30 border border-slate-800 rounded-2xl p-3 sm:p-5 shadow-xl">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 text-sm font-black text-white">
-              <Art name="flame" size={18} bare /> Calories du jour
-            </span>
-            <div className="flex items-center gap-1.5 bg-slate-950/80 border border-slate-800 rounded-lg px-2.5 py-1">
-              <Calendar className="w-3.5 h-3.5 text-pink-400" />
-              <input
-                type="date"
-                value={selectedDate}
-                onChange={e => setSelectedDate(e.target.value)}
-                className="bg-transparent text-xs font-bold text-slate-200 focus:outline-none"
-              />
-            </div>
-          </div>
-          <p className="hidden sm:block text-xs text-slate-400">
-            Calories brûlées ce jour-là{pick(' par Rondoudou', '')}. La poubelle à droite d’une séance la supprime en cas d’erreur.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
-          <div className="bg-slate-950/80 border border-slate-800/90 rounded-xl px-3 py-2 text-center">
-            <span className="text-xs font-bold uppercase text-slate-400 block">
-              <Art name="dumbbell" />Musculation
-            </span>
-            <span className="text-sm sm:text-base font-black text-pink-300">
-              {dailySummary.strengthKcal} kcal
-            </span>
-          </div>
-          <div className="bg-slate-950/80 border border-slate-800/90 rounded-xl px-3 py-2 text-center">
-            <span className="text-xs font-bold uppercase text-slate-400 block">
-              <Art name="runner" />Course / Cardio
-            </span>
-            <span className="text-sm sm:text-base font-black text-emerald-300">
-              {dailySummary.cardioKcal} kcal
-            </span>
-          </div>
-          <div className="bg-gradient-to-br from-orange-500/20 to-rose-500/20 border border-orange-500/40 rounded-xl px-3 py-2 text-center">
-            <span className="text-xs font-bold uppercase text-orange-300 block">
-              <Art name="flame" />Total Jour
-            </span>
-            <span className="text-sm sm:text-base font-black text-orange-300">
-              {dailySummary.totalKcal} kcal
-            </span>
-          </div>
-        </div>
+    <section className="bg-slate-900 border border-slate-800 rounded-2xl p-4" data-testid="day-kcal">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="disp text-2xl leading-none text-white">{selectedDate === today ? 'Aujourd’hui' : formatDayFr(selectedDate)}</h3>
+        <label className="relative p-1.5 -m-1.5 text-slate-300" title="Choisir un autre jour">
+          <Art name="calendar" size={24} bare />
+          <input type="date" value={selectedDate} onChange={e => setSelectedDate(e.target.value)} onClick={e => { try { e.currentTarget.showPicker(); } catch (err) { /* vieux navigateur : ouverture normale */ } }} aria-label="Choisir un autre jour" className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+        </label>
       </div>
+      <div className="flex items-end justify-between gap-3 mt-1.5">
+        <p className="disp text-white leading-none text-6xl" data-testid="day-kcal-total">{fmt(total)} <span className="text-3xl">kcal</span></p>
+        <p className="text-right text-xs text-slate-400 leading-tight">{selectedDate === today ? 'Cette semaine' : 'Sa semaine'}<b className="block disp text-xl text-white font-normal" data-testid="week-kcal">{fmt(weekKcal)} kcal</b></p>
+      </div>
+      {total > 0 && <div className="kcal-bar mt-3" role="img" aria-label={`Musculation ${muscu} kcal, cardio ${cardio} kcal`}>
+        {muscu > 0 && <i className="kcal-muscu" style={{ flex: muscu }} />}
+        {cardio > 0 && <i className="kcal-cardio" style={{ flex: cardio }} />}
+      </div>}
+      {total > 0 && (
+        <div className="flex items-center justify-between mt-1.5 disp text-2xl leading-none">
+          <span className="flex items-center gap-2 c-neon"><Art name="dumbbell" size={22} bare />{fmt(muscu)}</span>
+          <span className="flex items-center gap-2 kcal-c">{fmt(cardio)}<Art name="runner" size={22} bare /></span>
+        </div>
+      )}
 
       {dailySummary.activities.length > 0 && (
         <button type="button" onClick={() => setShowActs(v => !v)} aria-expanded={showActs} className="mt-3 w-full text-left text-xs font-bold text-sky-300">

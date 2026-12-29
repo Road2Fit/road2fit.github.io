@@ -1,4 +1,6 @@
 import { Art } from '../components/Art';
+import { ExoPic } from '../components/ExoPic';
+import { dayPoster } from '../lib/dayPoster';
 import { CircuitTag } from '../components/CircuitTag';
 import { DayCard } from '../components/DayCard';
 import { circuitGroups } from '../lib/circuit';
@@ -204,45 +206,25 @@ export function JournalTab({ activeJournalDayObj, dailyJournalList, handleDelete
             Aucune séance enregistrée pour le moment.
           </div>
         ) : (
-          <div className="space-y-2.5 max-h-[600px] overflow-y-auto pr-1">
+          <div className="space-y-2.5 lg:max-h-[75vh] lg:overflow-y-auto lg:pr-1">
             {dailyJournalList.map(dayObj => {
               const isSelected = activeJournalDayObj?.date === dayObj.date;
+              const p = dayPoster(dayObj);
               return (
-                <button
-                  key={dayObj.date}
-                  type="button"
+                <button key={dayObj.date} type="button" data-testid={`journal-day-${dayObj.date}`}
                   onClick={() => { setSelectedJournalDay(dayObj.date); setShowDetail(false); setSheetOpen(true); }}
-                  data-testid={`journal-day-${dayObj.date}`}
-                  className={`w-full text-left p-3.5 rounded-2xl border transition flex flex-col gap-2 ${
-                    isSelected
-                      ? 'bg-slate-800 border-pink-400'
-                      : 'bg-slate-900/90 border-slate-800 hover:border-slate-700'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-black text-white flex items-center gap-2">
-                      {formatDayFr(dayObj.date)}
-                    </span>
-                    <span className="px-2 py-0.5 rounded-lg bg-orange-500/20 text-orange-300 text-xs font-extrabold border border-orange-500/30">
-                      {dayObj.totalKcal} kcal
-                    </span>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                    <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-bold">
-                      {dayObj.items.length} exercice(s)
-                    </span>
-                    {dayObj.improvedCount > 0 && (
-                      <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30">
-                        Progrès sur {dayObj.improvedCount} exo(s)
-                      </span>
-                    )}
-                    {dayObj.goalsBeatenCount > 0 && (
-                      <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-black border border-amber-500/40">
-                        {dayObj.goalsBeatenCount} Objectif(s) Battu(s)
-                      </span>
-                    )}
-                  </div>
+                  className={`poster ${isSelected ? 'lg:border-pink-400' : ''}`}>
+                  {p.star && (p.cardio
+                    ? <span className="poster-icon">{p.star.icon}</span>
+                    : <ExoPic catalogId={p.star.catalogId} name={p.star.name} className="poster-pic" fallback={<span className="poster-icon">{p.star.icon}</span>} />)}
+                  <span className="poster-text">
+                    <span className="c-key text-xs font-black uppercase tracking-wide">{p.date}</span>
+                    <span className="disp text-white text-3xl leading-none mt-1 truncate">{p.title}</span>
+                    <span className="flex-1" />
+                    {dayObj.totalKcal > 0 && <span className="disp c-neon text-2xl leading-none">{dayObj.totalKcal} <span className="text-base">kcal</span></span>}
+                    <span className="mt-1 text-xs font-bold text-slate-300 truncate">{p.line}</span>
+                    {p.up && <span className="mt-0.5 text-xs font-extrabold text-white truncate"><span className="c-neon">↑</span> {p.up}</span>}
+                  </span>
                 </button>
               );
             })}

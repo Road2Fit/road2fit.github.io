@@ -203,7 +203,7 @@ export function fakeSupabase({ invite = 'MOTSECRET', confirmEmail = false } = {}
   const users = new Map(); // email -> { id, password }
   const tokens = new Map(); // access_token -> user id
   const saves = new Map(); // user id -> { data, version }
-  const srv = { users, saves, photos: new Map(), history: new Map(), profiles: new Map(), friendships: new Map(), attempts: new Map(), calls: [], offline: false, expireAll: false, n: 0 };
+  const srv = { users, saves, photos: new Map(), history: new Map(), profiles: new Map(), friendships: new Map(), attempts: new Map(), bravos: new Set(), calls: [], offline: false, expireAll: false, n: 0 };
   const res = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body, text: async () => JSON.stringify(body) });
   const session = (email, id) => {
     const access_token = `at_${id}_${++srv.n}`;
@@ -451,6 +451,19 @@ export function fakeSupabase({ invite = 'MOTSECRET', confirmEmail = false } = {}
         return res(200, [...mine].map(id => srv.profiles.get(id) && srv.profiles.get(id).share ? { user_id: id, summary: srv.profiles.get(id).summary, updated_at: srv.profiles.get(id).updated_at, added_at: '2026-10-21T10:00:00Z' } : null).filter(Boolean));
       }
       if (fn === 'friend_remove') { (srv.friendships.get(uid) || new Set()).delete(body.p_user); return res(204, null); }
+      // reproduit docs/supabase-bravo.sql (srv.noBravo = base pas encore à jour)
+      const lastDay = id => { const p = srv.profiles.get(id); return p && p.summary && p.summary.lastSession ? p.summary.lastSession.date : null; };
+      const follows = id => (srv.friendships.get(uid) || new Set()).has(id) && srv.profiles.get(id) && srv.profiles.get(id).share;
+      if (fn === 'friend_bravo' && !srv.noBravo) {
+        const key = `${body.p_user}|${body.p_day}|${uid}`;
+        if (body.p_on === false) { srv.bravos.delete(key); return res(204, null); }
+        if (!follows(body.p_user) || lastDay(body.p_user) !== body.p_day) return bad('BRAVO_NOT_FOUND');
+        srv.bravos.add(key);
+        return res(204, null);
+      }
+      if (fn === 'friend_bravos' && !srv.noBravo) {
+        return res(200, [...srv.profiles.keys()].filter(id => id === uid || follows(id)).map(id => { const from = [...srv.bravos].map(k => k.split('|')).filter(k => k[0] === id && k[1] === lastDay(id)); return { user_id: id, day: lastDay(id), total: from.length, mine: from.some(k => k[2] === uid) }; }).filter(r => r.total));
+      }
       if (fn === 'friend_regenerate_code') {
         const p = srv.profiles.get(uid);
         if (p) p.friend_code = makeCode();
