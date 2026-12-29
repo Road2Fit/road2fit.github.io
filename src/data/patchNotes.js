@@ -2,6 +2,16 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.94',
+    date: '2026-12-29',
+    title: 'Le résumé de ta séance fait peau neuve',
+    items: [
+      'Dans le Journal, le résumé d’une séance reprend le grand rond de l’accueil : le corps de face et de dos, avec les muscles travaillés allumés.',
+      'Ton prénom est écrit en haut, sur l’écran et sur l’image que tu partages. Tu peux le changer dans « Mon compte ».',
+      'Chaque exercice a sa petite carte : la charge en grand, les séries à côté et ton progrès.',
+    ],
+  },
+  {
     version: '4.93.1',
     date: '2026-12-29',
     title: 'Les muscles ressortent mieux',

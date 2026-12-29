@@ -20,7 +20,7 @@ export async function buildApp() {
       entryPoints: [path.join(ROOT, 'src/main.jsx')],
       outfile: path.join(ROOT, 'tests/ui/.sortie.js'),
       bundle: true, format: 'iife', write: false, jsx: 'automatic', jsxImportSource: 'art-jsx', alias: { 'art-jsx/jsx-runtime': path.join(ROOT, 'src/jsx/jsx-runtime.js') }, logLevel: 'error',
-      loader: { '.js': 'jsx', '.css': 'empty' },
+      loader: { '.js': 'jsx', '.css': 'empty', '.png': 'dataurl' },
       define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env.PROD': 'false' },
     });
     bundle = r.outputFiles.find(f => f.path.endsWith('.js')).text;

@@ -7,23 +7,10 @@ import { getTodayISODate } from '../../lib/dates';
 import { CARD_HELP, cardScores } from '../../lib/playerCard';
 import { drawPlayerCard, CARD_H, CARD_W } from '../../lib/playerCardDraw';
 import { useBrand } from '../../lib/brand';
+import { svgToImage } from '../../lib/bodyImage';
 import { shareImage } from '../../lib/shareImage';
 
 const K = 2; // 1 280 px de large : net une fois envoyé
-
-/** Le personnage (dessin SVG, caché) transformé en image pour la carte. */
-function svgToImage(svg) {
-  const copy = svg.cloneNode(true);
-  copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-  const box = svg.getAttribute('viewBox').split(' ').map(Number);
-  copy.setAttribute('width', String(box[2] * 6)); copy.setAttribute('height', String(box[3] * 6));
-  copy.removeAttribute('class');
-  return new Promise(ok => {
-    const i = new Image();
-    i.onload = () => ok({ image: i, box }); i.onerror = () => ok(null);
-    i.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
-  });
-}
 
 /** « Ma carte » : carte à partager (niveau, rang, personnage, quatre notes). La posture du personnage se choisit dessous. */
 export function PlayerCard({ gameState, levelInfo, name, onClose, onPose }) {

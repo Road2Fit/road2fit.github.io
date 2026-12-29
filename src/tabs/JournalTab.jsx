@@ -17,7 +17,7 @@ import { arenaLabel } from '../data/muscles';
 
 const WIDE = '(min-width: 1024px)';
 
-export function JournalTab({ activeJournalDayObj, dailyJournalList, handleDeleteSessionEntry, handleEditSessionEntry, setSelectedJournalDay }) {
+export function JournalTab({ activeJournalDayObj, dailyJournalList, handleDeleteSessionEntry, handleEditSessionEntry, me, setSelectedJournalDay }) {
   const [editingId, setEditingId] = useState(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [showDetail, setShowDetail] = useState(false); // l'affiche d'abord ; le détail (comparaison, Corriger, Supprimer) à la demande
@@ -29,7 +29,7 @@ export function JournalTab({ activeJournalDayObj, dailyJournalList, handleDelete
     f();
     try { m.addEventListener('change', f); return () => m.removeEventListener('change', f); } catch (e) { return undefined; }
   }, []);
-  const small = 'px-3 py-2.5 rounded-xl bg-slate-800 text-slate-200 border border-slate-700 font-bold text-sm';
+  const small = 'px-3 max-[380px]:px-2.5 max-[380px]:text-xs py-2.5 rounded-full bg-slate-800 text-slate-200 border border-slate-700 font-bold text-sm';
   const detail = activeJournalDayObj ? (
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
@@ -235,7 +235,7 @@ export function JournalTab({ activeJournalDayObj, dailyJournalList, handleDelete
       {/* ordinateur : le détail à droite de la liste */}
       <div className="hidden lg:block lg:col-span-8 space-y-4">
         {wide !== false && activeJournalDayObj && (
-          <DayCard day={activeJournalDayObj} actions={(
+          <DayCard me={me} day={activeJournalDayObj} actions={(
             <button type="button" onClick={() => setShowDetail(!showDetail)} aria-expanded={showDetail} data-testid="day-detail-toggle-lg" className={small}>{showDetail ? 'Masquer le détail' : 'Détail et corrections'}</button>
           )} />
         )}
@@ -245,7 +245,7 @@ export function JournalTab({ activeJournalDayObj, dailyJournalList, handleDelete
       {wide !== true && sheetOpen && activeJournalDayObj && !showDetail && (
         <div className="lg:hidden fixed inset-0 z-[65] bg-slate-950 overflow-hidden" data-testid="journal-day-sheet">
           <div className="mx-auto max-w-xl" style={{ height: '100dvh', paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }} role="dialog" aria-label={`Séance du ${formatDayFr(activeJournalDayObj.date)}`}>
-            <DayCard fill day={activeJournalDayObj} actions={(
+            <DayCard fill me={me} day={activeJournalDayObj} actions={(
               <>
                 <button type="button" onClick={() => setSheetOpen(false)} aria-label="Fermer" data-testid="journal-day-close" className={small}>✕</button>
                 <button type="button" onClick={() => setShowDetail(true)} data-testid="day-detail-open" className={small}>Détail et corrections</button>

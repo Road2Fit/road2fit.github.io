@@ -1,6 +1,7 @@
 // Journal : toucher un jour ouvre son résumé dans une fenêtre (téléphone), qu'on ferme d'un geste.
 import { afterEach, describe, expect, it } from 'vitest';
 import { advance, clickEl, launch } from './harness';
+import { DEMO_STATE } from './demo';
 
 const open = [];
 afterEach(() => { while (open.length) open.pop().close(); });
@@ -37,5 +38,19 @@ describe('journal : fenêtre du jour', () => {
     await advance(h, 200);
     expect(q(h, '[data-testid="journal-day-sheet"]')).toBe(null);
     expect(h.errors).toEqual([]);
+  }, 120000);
+
+  it('le prénom est écrit en haut du résumé ; le nom de départ n’est pas un prénom', async () => {
+    for (const [heroName, shown] of [['Léa', true], ['', false]]) {
+      const h = await launch({ storage: { __classic: '1', rondoudou_save_v1: JSON.stringify({ ...DEMO_STATE, onboarded: true, heroName }) } });
+      open.push(h);
+      await clickEl(h, q(h, '[data-tab="journal"]'));
+      await advance(h, 300);
+      await clickEl(h, q(h, '[data-testid^="journal-day-2"]'));
+      await advance(h, 200);
+      const words = [...q(h, '[data-testid="journal-day-sheet"] [data-testid="day-card"]').querySelectorAll('text')].map(t => t.textContent);
+      expect(words.includes('Léa')).toBe(shown);
+      expect(h.errors).toEqual([]);
+    }
   }, 120000);
 });

@@ -2,8 +2,11 @@
 // « bah tiens, regarde ce que j'ai fait aujourd'hui, clac, on envoie un screen »).
 // 1. dayCardData(jour) : ce qu'il faut dire (pur) ; 2. layoutDayCard(data, …) : une liste de formes simples (rect, texte, ellipse, tracé).
 // Ces formes sont dessinées à l'identique à l'écran (SVG, components/DayCard.jsx) et dans l'image envoyée (canvas, drawDayCard) :
-// ce qu'on voit est exactement ce qu'on partage. Jamais de poids du corps, de note ni de nom sur l'affiche.
+// ce qu'on voit est exactement ce qu'on partage. Jamais de poids du corps ni de note ; le prénom y est, à la demande de Gabin (4.94).
+// 4.94 (R1 choisi par Gabin) : le grand rond de l'accueil, muscles du jour allumés, chiffres autour, exercices en petites cartes.
 import { NAME_RATIO } from './brand';
+import { BODY_H, BODY_W } from './bodyImage';
+import { muscleNames } from '../coach/muscleNames';
 import { fineGroupOf, secondGroupOf } from '../data/muscles';
 import { sportMusclesOf } from '../data/sportMuscles';
 import { stripEmoji } from '../jsx/jsx-runtime';
@@ -37,6 +40,9 @@ function plankText(sets, zones) {
   return [['', of('center')], [`droite${NB}`, of('right')], [`gauche${NB}`, of('left')]].filter(([, l]) => l.length)
     .map(([w, l]) => w + (l.length === 1 ? `${l[0]}${NB}s` : setsText(l, true))).join(' · ');
 }
+
+/** Planche avec les côtés : le centre en grand, le reste à côté. */
+const splitPlank = t => { const [main, ...rest] = t.split(' · '); return { main, sub: rest.join(' · ') }; };
 
 function loadText(quest, entry) {
   if (quest.unit === 'kg') {
@@ -90,6 +96,7 @@ export function dayCardData(day) {
     return {
       name: stripEmoji(String(quest.name || '')).replace(/\s*\(en secondes\)/i, '').trim(),
       result: cardio ? cardioText(quest, entry) : [sets, loadText(quest, entry)].filter(Boolean).join(' · '),
+      ...(cardio ? { main: cardioText(quest, entry), sub: '' } : sides ? splitPlank(sets) : { main: loadText(quest, entry) || sets, sub: loadText(quest, entry) ? sets : '' }),
       gain: comparison.isFirst ? '' : comparison.short || '',
       first: !!comparison.isFirst,
       goal: !!comparison.goalBeaten,
@@ -169,130 +176,156 @@ function body(out, data, maps, C, x, y, w) {
 }
 
 /**
- * Mise en page : `H` = hauteur disponible pour une largeur de 1000. Peu d'exercices : grandes lignes et grande silhouette ;
- * beaucoup : lignes serrées, puis deux colonnes. Rien n'est jamais caché.
+ * Mise en page : `H` = hauteur disponible pour une largeur de 1000, `name` = prénom.
+ * `big` : peu d'exercices, très grand rond, chiffres dessous, une carte par ligne ; `one` : chiffres autour du rond, une carte par ligne ;
+ * `cols` : deux cartes par ligne. Rien n'est jamais caché : au-delà de l'écran, l'affiche s'allonge.
  */
-export function layoutDayCard(data, { H = 1700, C, maps, measure }) {
-  const W = CARD_W; const P = 54; const IN = W - 2 * P;
+export function layoutDayCard(data, { H = 1700, C, maps, measure, name = '' }) {
+  const W = CARD_W; const P = 34; const IN = W - 2 * P;
   const out = [];
   const text = (x, y, s, size, o = {}) => out.push({ t: 'text', x, y, s, size, w: o.w || 700, fill: o.fill || C.text, a: o.a || 'start', d: !!o.d, sp: o.sp || 0 });
+  const card = (x, y, w, h, r = 34) => out.push({ t: 'card', x, y, w, h, r });
   const n = data.count;
   const heads = data.blocks.filter(b => b.title).length;
-  const FOOT = 112; const STATS = 158;
+  const TOP = 168; const NAMES = 106; const FOOT = 118; const PANEL = 150; const HEAD = 52; const GAP = 14;
+  const free = H - TOP - NAMES - FOOT - heads * HEAD - (data.blocks.length - 1) * 8;
 
-  // Place des lignes : grandes (2 étages), simples (1 étage) ou 2 colonnes
-  const HEAD = 56; const GAP = 22;
-  const extra = heads * HEAD + (data.blocks.length - 1) * GAP;
-  const side = 400; // en-tête avec la silhouette à droite
-  const free = H - side - STATS - FOOT - extra - 24;
-  const mode = free / n >= 100 ? 'big' : free / n >= 56 ? 'line' : 'cols';
-  const lines = mode === 'cols' ? data.blocks.reduce((s, b) => s + Math.ceil(b.rows.length / 2), 0) : n;
-  let rowH = mode === 'big' ? Math.min(free - 128 * n > 310 ? 128 : 150, free / n) : mode === 'line' ? Math.min(88, free / n) : Math.min(104, free / lines);
-  if (mode === 'cols') rowH = Math.max(62, rowH); // séance hors norme : l'affiche s'allonge plutôt que de devenir illisible
-  // Place restante : la silhouette passe en grand, au centre
-  const spare = free - rowH * lines;
-  const hero = mode === 'big' && spare > 310;
+  // Combien de place pour le rond et pour les cartes ?
+  const pairs = data.blocks.reduce((s, b) => s + Math.ceil(b.rows.length / 2), 0);
+  const mode = free - PANEL - n * (124 + GAP) >= 620 ? 'big' : free - n * (112 + GAP) >= 520 ? 'one' : 'cols';
+  const lines = mode === 'cols' ? pairs : n;
+  const room = free - (mode === 'big' ? PANEL : 0);
+  const D = Math.round(Math.max(380, Math.min(mode === 'big' ? 800 : 612, room - lines * ((mode === 'cols' ? 134 : 124) + GAP))));
+  const rowH = Math.max(100, Math.min(mode === 'cols' ? 138 : 150, (room - D) / lines - GAP));
 
-  // En-tête
-  // logo du nom seul en haut (« alt » : écrit à la place si les images manquent) ; l'icône signe le bas
-  out.push({ t: 'image', src: 'name', x: P - 14, y: 10, w: 112 * NAME_RATIO, h: 112, alt: 'ROAD2FIT' });
-  const titleMax = hero ? IN : IN - 372 - 26;
-  const day = C.display ? data.day.toUpperCase() : data.day;
-  text(P, 174, data.weekday.charAt(0).toUpperCase() + data.weekday.slice(1), 40, { w: 600, fill: C.soft });
-  const ts = shrink(day, titleMax, hero ? 124 : 104, 'd', measure, 48);
-  text(P, 174 + ts * 0.92, day, ts, { w: 900, d: true });
-  let y = 174 + ts * 0.92 + 54;
-  text(P, y, fitText(data.focus, titleMax, 36, 700, measure), 36, { w: 700, fill: C.accent });
-  if (data.wins) { y += 50; text(P, y, `▲ ${fitText(data.wins, titleMax - 40, 32, 700, measure)}`, 32, { w: 700, fill: C.good }); }
-  const mapW = hero ? Math.min(660, (side + spare - y - 64) / 0.83) : 372; // la silhouette prend exactement la place qui reste
-  if (hero) { body(out, data, maps, C, (W - mapW) / 2, y + 40, mapW); y += 40 + mapW * 0.83 + 24; } else { body(out, data, maps, C, W - P - mapW + 14, 66, mapW); y = side; }
+  // En-tête : logo du nom seul à gauche ; prénom et date à droite (« alt » : écrit à la place si les images manquent)
+  out.push({ t: 'image', src: 'name', x: P - 14, y: 18, w: 132 * NAME_RATIO, h: 132, alt: 'ROAD2FIT' });
+  const date = `${data.weekday.charAt(0).toUpperCase()}${data.weekday.slice(1)} ${data.day}`;
+  if (name) {
+    const max = IN - 330;
+    const size = shrink(name, max, 84, 'd', measure, 44);
+    text(W - P, 92, fitText(name, max, size, 'd', measure), size, { w: 900, d: true, a: 'end' });
+    text(W - P, 138, date, 33, { w: 600, a: 'end', fill: C.soft });
+  } else {
+    text(W - P, 60, date.split(' ')[0], 32, { w: 600, a: 'end', fill: C.soft });
+    text(W - P, 128, data.day, shrink(data.day, IN - 330, 74, 'd', measure, 48), { w: 900, d: true, a: 'end' });
+  }
 
-  // Chiffres du jour
-  out.push({ t: 'rect', x: P, y, w: IN, h: STATS - 28, r: 26, fill: C.panel, o: 1 });
-  const cw = IN / data.stats.length;
-  data.stats.forEach(([v, label], i) => {
-    const cx = P + cw * (i + 0.5);
-    text(cx, y + 74, v, shrink(v, cw - 26, 70, 'd', measure, 34), { w: 900, a: 'middle', d: true });
-    text(cx, y + 110, label, shrink(label, cw - 20, 27, 600, measure), { w: 600, a: 'middle', fill: C.soft });
-    if (i) out.push({ t: 'rect', x: P + cw * i - 1, y: y + 28, w: 2, h: STATS - 84, r: 0, fill: C.line, o: 1 });
-  });
-  y += STATS;
+  // Le grand rond et les muscles du jour
+  let y = TOP;
+  const cx = W / 2;
+  out.push({ t: 'tube', x: cx - D / 2, y, w: D, h: D, r: D / 2, c: C.accent, lw: 10 });
+  const bh = D * 0.735; const bw = (bh * BODY_W) / BODY_H;
+  out.push({ t: 'image', src: 'body', x: cx - bw / 2, y: y + D * 0.09, w: bw, h: bh });
+  const from = out.length;
+  body(out, data, maps, C, cx - D * 0.36, y + D * 0.17, D * 0.72); // seulement si le personnage n'a pas pu être dessiné
+  out.slice(from).forEach(s => { s.spare = true; });
+  if (data.wins) {
+    const s = `▲ ${data.wins}`; const size = shrink(s, D * 0.74 - 90, 50, 'd', measure, 30);
+    const pw = Math.min(D * 0.74, measure(s, size, 'd') + 92); const ph = 86;
+    out.push({ t: 'tube', x: cx - pw / 2, y: y + D - 56, w: pw, h: ph, r: ph / 2, c: C.key, lw: 8 });
+    text(cx, y + D - 13 + size * 0.36, s, size, { w: 900, d: true, a: 'middle' });
+  }
+  const stat = ([v, label], x, top, w, vs, ls) => {
+    text(x, top + vs * 0.8, v, shrink(v, w, vs, 'd', measure, 30), { w: 900, a: 'middle', d: true });
+    text(x, top + vs * 0.8 + ls * 1.4, label, shrink(label, w, ls, 600, measure), { w: 600, a: 'middle', fill: C.soft });
+  };
+  if (mode !== 'big') {
+    // de chaque côté, là où le rond laisse la place
+    const w = Math.min(176, (W - D) / 2 - 22);
+    const spots = data.stats.length > 2 ? [[0, 0.15], [1, 0.15], [0, 0.62], [1, 0.62]] : [[0, 0.38], [1, 0.38]];
+    data.stats.forEach((s, i) => stat(s, spots[i][0] ? W - 14 - w / 2 : 14 + w / 2, y + D * spots[i][1], w, 74, 27));
+  }
+  y += D + 36;
+  const names = muscleNames(data.main).join(' · ');
+  const ns = shrink(names, IN, 48, 'd', measure, 26);
+  text(cx, y + 42, names, ns, { w: 900, d: true, a: 'middle', fill: C.accent });
+  y += NAMES - 36;
+  if (mode === 'big') {
+    card(P, y, IN, PANEL - 22);
+    const cw = IN / Math.max(1, data.stats.length);
+    data.stats.forEach((s, i) => stat(s, P + cw * (i + 0.5), y + 18, cw - 26, 70, 27));
+    y += PANEL;
+  }
 
-  // Exercices
-  const gainOf = r => (r.goal ? '★ objectif' : r.gain ? `▲ ${r.gain}` : r.first ? 'nouveau' : '');
-  const gainFill = r => (r.goal ? C.gold : r.gain ? C.good : C.soft);
+  // Exercices : nom, puis la charge en grand, les séries à côté, le progrès à droite
   data.blocks.forEach((b, bi) => {
-    if (bi) y += GAP;
-    if (b.title) {
-      text(P, y + 36, b.title.toUpperCase(), 27, { w: 800, fill: C.accent, sp: 2 });
-      y += HEAD;
-    }
+    if (bi) y += 8;
+    if (b.title) { text(P + 6, y + 36, b.title.toUpperCase(), 26, { w: 800, fill: C.accent, sp: 2 }); y += HEAD; }
     b.rows.forEach((r, i) => {
-      const col = mode === 'cols' ? i % 2 : 0;
-      const colW = mode === 'cols' ? (IN - 28) / 2 : IN;
-      const x = P + col * (colW + 28);
-      const top = y + (mode === 'cols' ? Math.floor(i / 2) : i) * rowH;
-      if (mode === 'cols' ? i > 1 : i > 0) out.push({ t: 'rect', x, y: top, w: colW, h: 2, r: 0, fill: C.line, o: 1 });
-      let g = gainOf(r);
-      if (mode === 'line') {
-        // une ligne : nom | résultat | progrès
-        const fs = Math.min(37, rowH * 0.56); const base = top + rowH / 2 + fs * 0.36;
-        const res = fitText(r.result, IN * 0.54, fs, 800, measure); const rw = measure(res, fs, 800);
-        const need = Math.min(measure(r.name, fs, 700), measure(r.name.replace(/\s*\([^)]*\)/g, ''), fs, 700));
-        let gw = g ? measure(g, fs * 0.74, 800) + 20 : 0;
-        // nom long : le progrès se réduit à son symbole, puis le nom à une taille un peu plus petite, avant d'être coupé
-        if (g && need > IN - gw - rw - 26) { g = g.charAt(0) === 'n' ? '' : g.charAt(0); gw = g ? measure(g, fs * 0.74, 800) + 20 : 0; }
-        const room = IN - gw - rw - 26;
-        const ns = need > room ? Math.max(fs * 0.76, (fs * room) / need) : fs;
-        text(P, base, fitText(r.name, room, ns, 700, measure), ns, { w: 700 });
-        text(P + IN - gw, base, res, fs, { w: 800, a: 'end', fill: C.accent });
-        if (g) text(P + IN, base, g, fs * 0.74, { w: 800, a: 'end', fill: gainFill(r) });
-      } else {
-        // deux étages : nom, puis résultat ; progrès à droite
-        const fs = mode === 'cols' ? Math.min(31, rowH * 0.36) : Math.min(43, rowH * 0.37);
-        const gs = fs * (mode === 'cols' ? 0.8 : 0.76);
-        let gw = g ? measure(g, gs, 800) + 18 : 0;
-        const rs = fs * 0.94; const rw = measure(r.result, rs, 800);
-        if (g && rw * 0.8 > colW - gw) { g = g.charAt(0) === 'n' ? '' : g.charAt(0); gw = g ? measure(g, gs, 800) + 18 : 0; }
-        const mid = top + rowH / 2;
-        const low = mid + fs * 1.06;
-        const nameW = mode === 'cols' ? colW : colW - gw;
-        const ns = shrink(r.name, nameW, fs, 700, measure, fs * 0.78);
-        const zs = shrink(r.result, colW - gw, rs, 800, measure, rs * 0.78);
-        text(x, mid - fs * 0.22, fitText(r.name, nameW, ns, 700, measure), ns, { w: 700 });
-        text(x, low, fitText(r.result, colW - gw, zs, 800, measure), zs, { w: 800, fill: C.accent });
-        if (g) text(x + colW, mode === 'cols' ? low : mid + gs * 0.36, g, gs, { w: 800, a: 'end', fill: gainFill(r) });
-      }
+      const two = mode === 'cols';
+      const alone = two && i === b.rows.length - 1 && i % 2 === 0;
+      const w = two && !alone ? (IN - GAP) / 2 : IN;
+      const x = P + (two && i % 2 ? w + GAP : 0);
+      const top = y + (two ? Math.floor(i / 2) : i) * (rowH + GAP);
+      card(x, top, w, rowH);
+      const pad = two ? 24 : 32; const inner = w - pad * 2;
+      const g = r.goal ? '★ objectif' : r.gain ? `▲ ${r.gain}` : r.first ? 'nouveau' : '';
+      const k = Math.min(1.12, rowH / 134);
+      const nz = shrink(r.name, inner, 31 * k, 700, measure, 22);
+      text(x + pad, top + rowH * 0.36, fitText(r.name, inner, nz, 700, measure), nz, { w: 700, fill: C.name });
+      // tout doit tenir sur la 2e ligne : on réduit l'ensemble avant de couper quoi que ce soit
+      const want = z => measure(r.main, 54 * z, 'd') + (r.sub ? 14 + measure(r.sub, 28 * z, 600) : 0) + (g ? 16 + measure(g, 26 * z, 800) : 0);
+      let z = k; while (z > 0.62 && want(z) > inner) z -= 0.02;
+      const base = top + rowH * 0.8;
+      const mw = measure(r.main, 54 * z, 'd'); const gw = g ? measure(g, 26 * z, 800) + 16 : 0;
+      text(x + pad, base, fitText(r.main, inner - gw, 54 * z, 'd', measure), 54 * z, { w: 900, d: true });
+      if (r.sub) text(x + pad + mw + 14, base, fitText(r.sub, inner - gw - mw - 14, 28 * z, 600, measure), 28 * z, { w: 600, fill: C.soft });
+      if (g) text(x + w - pad, base, g, 26 * z, { w: 800, a: 'end', fill: r.goal ? C.gold : r.gain ? C.accent : C.soft });
     });
-    y += rowH * (mode === 'cols' ? Math.ceil(b.rows.length / 2) : b.rows.length);
+    y += (mode === 'cols' ? Math.ceil(b.rows.length / 2) : b.rows.length) * (rowH + GAP);
   });
-  const height = Math.round(Math.max(y + FOOT, Math.min(H, 1250)));
-  out.push({ t: 'image', src: 'icon', x: W / 2 - 48, y: height - 102, w: 96, h: 96 });
-  return { W, H: height, mode, hero, shapes: out };
+  const height = Math.round(y + FOOT);
+  out.push({ t: 'image', src: 'icon', x: W / 2 - 48, y: height - 108, w: 96, h: 96 });
+  return { W, H: height, mode, shapes: out };
 }
+
+/** Formes à dessiner selon ce qui a pu être chargé (`body` : personnage ; sans lui, silhouette simple). */
+export const shapesFor = (card, body) => card.shapes.filter(s => (s.spare ? !body : s.src !== 'body' || body));
+/** Tube de néon : [épaisseur, opacité] des lueurs dessinées à l'intérieur du trait. */
+export const TUBE_IN = [[64, 0.022], [56, 0.024], [48, 0.028], [40, 0.032], [32, 0.036], [24, 0.045], [17, 0.06], [12, 0.08]];
 
 export const fontOf = (C, s) => `${s.d && C.display ? '400' : s.w === 'd' ? 900 : s.w} ${s.size}px ${s.d && C.display ? C.display + ', ' : ''}${C.font}`;
 
-/** Dessine les mêmes formes dans une image (canvas). `brand` = images des deux logos (ou null). */
-export function drawDayCard(g, card, C, scale = 1, brand = null) {
+const rr = (g, x, y, w, h, r) => { const q = Math.max(0, Math.min(r, w / 2, h / 2)); g.beginPath(); g.moveTo(x + q, y); g.arcTo(x + w, y, x + w, y + h, q); g.arcTo(x + w, y + h, x, y + h, q); g.arcTo(x, y + h, x, y, q); g.arcTo(x, y, x + w, y, q); g.closePath(); };
+
+/** Dessine les mêmes formes dans une image (canvas). `pics` = { icon, name } (logos), `body` (personnage), `grain` (matière), ou null. */
+export function drawDayCard(g, card, C, scale = 1, pics = null) {
+  const pic = pics || {};
+  const grain = pic.grain && g.createPattern(pic.grain, 'repeat');
   g.save();
   g.scale(scale, scale);
   g.fillStyle = C.bg; g.fillRect(0, 0, card.W, card.H);
   g.textBaseline = 'alphabetic';
-  card.shapes.forEach(s => {
+  shapesFor(card, pic.body).forEach(s => {
     g.globalAlpha = s.o === undefined ? 1 : s.o;
     g.fillStyle = s.fill;
     if (s.t === 'image') {
-      if (brand) g.drawImage(brand[s.src], s.x, s.y, s.w, s.h);
-      else if (s.alt) { g.fillStyle = C.accent; g.textAlign = 'start'; g.font = `800 30px ${C.font}`; g.fillText(s.alt, 54, 84); }
+      if (pic[s.src]) g.drawImage(pic[s.src], s.x, s.y, s.w, s.h);
+      else if (s.alt) { g.fillStyle = C.accent; g.textAlign = 'start'; g.font = `800 34px ${C.font}`; g.fillText(s.alt, s.x + 20, s.y + 80); }
     } else if (s.t === 'text') {
       g.font = fontOf(C, s);
       try { g.letterSpacing = `${s.sp}px`; } catch (e) { /* vieux navigateur : sans espacement */ }
       g.textAlign = s.a === 'middle' ? 'center' : s.a;
       g.fillText(s.s, s.x, s.y);
+    } else if (s.t === 'card') {
+      const m = g.createLinearGradient(0, s.y, 0, s.y + s.h);
+      m.addColorStop(0, C.mat[0]); m.addColorStop(1, C.mat[1]);
+      rr(g, s.x, s.y, s.w, s.h, s.r); g.fillStyle = m; g.fill();
+      if (grain) { g.fillStyle = grain; g.fill(); }
+      rr(g, s.x + 1, s.y + 1, s.w - 2, s.h - 2, s.r - 1); g.strokeStyle = C.edge; g.lineWidth = 2; g.stroke();
+    } else if (s.t === 'tube') {
+      rr(g, s.x, s.y, s.w, s.h, s.r); g.fillStyle = C.glass; g.fill();
+      g.strokeStyle = s.c;
+      TUBE_IN.forEach(([w, o]) => { rr(g, s.x + w / 2, s.y + w / 2, s.w - w, s.h - w, s.r - w / 2); g.globalAlpha = o; g.lineWidth = w; g.stroke(); });
+      g.globalAlpha = 1;
+      rr(g, s.x + s.lw / 2, s.y + s.lw / 2, s.w - s.lw, s.h - s.lw, s.r - s.lw / 2);
+      g.save(); g.shadowColor = s.c; g.shadowBlur = 34 * scale; g.lineWidth = s.lw; g.stroke(); g.restore();
+      rr(g, s.x + s.lw + 1.5, s.y + s.lw + 1.5, s.w - 2 * s.lw - 3, s.h - 2 * s.lw - 3, s.r - s.lw - 1.5);
+      g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 3; g.stroke();
     } else if (s.t === 'ellipse') { g.beginPath(); g.ellipse(s.x, s.y, s.rx, s.ry, 0, 0, Math.PI * 2); g.fill(); } else if (s.t === 'path') {
       g.save(); g.translate(s.x, s.y); g.scale(s.k, s.k); g.fill(new Path2D(s.d)); g.restore();
-    } else if (s.r && g.roundRect) { g.beginPath(); g.roundRect(s.x, s.y, s.w, s.h, s.r); g.fill(); } else g.fillRect(s.x, s.y, s.w, s.h);
+    } else { rr(g, s.x, s.y, s.w, s.h, s.r); g.fill(); }
   });
   g.restore();
 }

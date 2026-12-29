@@ -410,7 +410,7 @@ setGameState={setGameState}
           <DailySummary dailySummary={dailySummary} handleDeleteSessionEntry={handleDeleteSessionEntry} selectedDate={selectedDate} setSelectedDate={setSelectedDate} weekKcal={dailyJournalList.reduce((s, d) => s + (getWeekStart(d.date) === getWeekStart(selectedDate) ? d.totalKcal : 0), 0)} />
         )}
         {activeTab === 'journal' && (
-          <JournalTab activeJournalDayObj={activeJournalDayObj} dailyJournalList={dailyJournalList} handleDeleteSessionEntry={handleDeleteSessionEntry} handleEditSessionEntry={handleEditSessionEntry} setSelectedJournalDay={setSelectedJournalDay} />
+          <JournalTab me={{ name: /^Dresseur/i.test(gameState.heroName || '') ? '' : (gameState.heroName || '').trim(), own: !!gameState.bodyHero, look: gameState.avatar }} activeJournalDayObj={activeJournalDayObj} dailyJournalList={dailyJournalList} handleDeleteSessionEntry={handleDeleteSessionEntry} handleEditSessionEntry={handleEditSessionEntry} setSelectedJournalDay={setSelectedJournalDay} />
         )}
 
 
