@@ -1,13 +1,14 @@
 import { Art } from './Art';
-import { ExoPic } from './ExoPic';
+import { BodyPic, ExoPic } from './ExoPic';
 import { cleanText } from '../edition';
 
-/** Dernière séance d'un ami en affiche, comme dans le Journal ; « Bravo » en dessous (absent si le serveur ne le gère pas). */
+/** Dernière séance d'un ami en affiche, avec SON personnage (debout s'il n'y a pas de geste à montrer : cardio, pas de séance) ; « Bravo » en dessous (absent si le serveur ne le gère pas). */
 export function FriendPoster({ id, name, rank, poster, summary, bravo, onOpen, onBravo }) {
   const s = summary;
+  const body = <span aria-hidden="true"><BodyPic main={[]} side="front" avatar={s.avatar} className="friend-body" /></span>;
   return (
     <div className="poster friend-poster" data-empty={poster ? undefined : 'true'}>
-      {poster && (poster.cardio ? <span className="poster-icon">{poster.icon}</span> : <ExoPic name={poster.name} className="poster-pic" fallback={<span className="poster-icon">{poster.icon}</span>} />)}
+      {poster && !poster.cardio ? <ExoPic name={poster.name} avatar={s.avatar} className="poster-pic" fallback={body} /> : body}
       <button type="button" onClick={onOpen} data-testid={`friend-${id}`} className="absolute inset-0 z-[2] w-full text-left"><span className="poster-text">
         <span className="text-xs font-black uppercase tracking-wide text-slate-200 truncate">{name}{poster ? ` · ${poster.when}` : ''}</span>
         <span className="disp text-[1.75rem] leading-none text-white mt-1 friend-title">{poster ? cleanText(poster.title) : 'Pas encore de séance'}</span>

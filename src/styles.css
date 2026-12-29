@@ -382,8 +382,10 @@ body:has(.msg-card[data-front]) .fab-stack { bottom: calc(var(--bnav-h, 64px) + 
 /* amis : affiches + bravo */
 .friend-poster { height: 10.6rem; }
 .friend-poster .poster-text { right: 30%; }
-.friend-poster[data-empty] { height: 5.6rem; }
-.friend-poster[data-empty] .poster-text { right: 0; }
+.friend-body { position: absolute; z-index: 1; right: 0; top: 0; bottom: 0; width: 9.5rem; padding: 0.5rem 0 0.4rem; background: linear-gradient(90deg, rgb(52 58 72 / 0), #343a48 55%); }
+.poster-pic .friend-body { right: 1.6rem; }
+.friend-poster[data-empty] { height: 7.6rem; }
+.friend-poster[data-empty] .poster-text { right: 7rem; }
 .friend-title { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
 .bravo { position: absolute; z-index: 3; left: 0.9rem; bottom: 0.75rem; display: flex; align-items: center; gap: 0.35rem; min-height: 2.4rem; padding: 0 1rem; border-radius: 99px; font-size: 0.85rem; font-weight: 900; color: #fff; background: #2b2b2b; }
 .bravo[data-on] { background: var(--neon, rgb(var(--pink-600))); }

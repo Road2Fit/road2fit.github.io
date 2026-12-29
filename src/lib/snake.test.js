@@ -29,12 +29,19 @@ describe('affiche d’un ami', () => {
 });
 
 describe('résumé écrit par un autre compte', () => {
+  it('personnage d’un ami : choix connus seulement', () => {
+    const a = cleanSummary({ avatar: { skin: 's6', top: '"><script>', topColor: 'url(x)', number: '<b>9', items: { head: 'zz', shoes: 'shoes_gold' } } }).avatar;
+    expect(a).toMatchObject({ skin: 's6', top: 'tank', topColor: 'blue', items: { shoes: 'shoes_gold' } });
+    expect(JSON.stringify(a)).not.toMatch(/[<>]|url|zz/);
+  });
+
   it('n’importe quelle forme abîmée donne un profil lisible, jamais un plantage', () => {
     const bad = { toString: 1, valueOf: 1 };
     [null, 'x', 3, [], { name: bad, level: bad, rank: bad, lastSession: { date: bad, items: 'x' }, maxima: {}, exercises: [bad, null] }, { lastSession: { date: '2026-12-28', items: [{ name: bad, icon: {}, text: [] }] } }].forEach(raw => {
       const s = cleanSummary(raw);
       expect(typeof s.name).toBe('string');
       expect(s.level).toBeGreaterThan(0);
+      expect(s.avatar.skin).toBe('s3');
       expect(() => friendPoster(s, '2026-12-29')).not.toThrow();
     });
   });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { splitNext } from '../components/GuidedSession';
 import { isSwipe } from '../components/BottomCard';
-import { currentText, goalSpan, sparkValues } from './goalSpan';
+import { currentText, goalLeft, goalLoadText, goalSpan, sparkValues } from './goalSpan';
 import { pickNext } from './turns';
 
 const h = (date, value, sets) => ({ id: date, date, value, sets: sets.length, reps: Math.max(...sets), setDetails: sets, goalSets: 3, goalReps: 8, assistanceKg: 0 });
@@ -56,5 +56,23 @@ describe('repos et messages', () => {
     expect(isSwipe(-50, 60)).toBe(true);
     expect(isSwipe(40, 500)).toBe(false);
     expect(isSwipe(10, 5)).toBe(false);
+  });
+});
+
+describe('objectif affiché = celui à atteindre, pas la valeur du jour (4.82)', () => {
+  const q = { type: 'strength', unit: 'reps', name: 'Tractions Pronation', goalMode: 'sets_reps', goalSets: 3, goalReps: 6, startAssistanceKg: 10, currentAssistanceKg: 10, goalAssistanceKg: 5, currentValue: 8, setDetails: [8, 8, 8, 3, 3], history: [] };
+  it('3 × 6 dépassés avec 10 kg d’aide : il reste 5 kg d’aide', () => {
+    expect(goalLoadText(q)).toBe('aide 5 kg');
+    expect(goalLeft(q)).toEqual({ now: 'aide 10 kg', goal: 'aide 5 kg' });
+    expect(goalLeft({ ...q, currentAssistanceKg: 5 })).toBeNull(); // objectif atteint
+    expect(goalLeft({ ...q, setDetails: [6, 5, 4] })).toBeNull();
+  });
+  it('sans aide, lest, charge et tenue', () => {
+    expect(goalLoadText({ ...q, goalAssistanceKg: 0 })).toBe('sans aide');
+    expect(goalLoadText({ ...q, goalAssistanceKg: 0, currentAssistanceKg: 0 })).toBe('');
+    expect(goalLoadText({ ...q, goalAssistanceKg: -10, currentAssistanceKg: -5 })).toBe('lest +10 kg');
+    const dc = { ...q, unit: 'kg', name: 'Développé Couché', currentValue: 60, goalValue: 65 };
+    expect(goalLeft(dc)).toEqual({ now: '60 kg', goal: '65 kg' });
+    expect(goalLoadText({ ...q, timed: true })).toBe('');
   });
 });

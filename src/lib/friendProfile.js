@@ -1,5 +1,6 @@
 // Résumé de profil partagé avec les amis (jamais le poids, les photos, les notes ni la sauvegarde complète).
 // Construit sur l'appareil à partir des données, puis publié dans `profiles.summary` (voir docs/supabase-amis.sql).
+import { cleanAvatar } from '../anim/avatar';
 import { arenaOf } from '../data/muscles';
 import { assistText } from './assist';
 import { RPG_RANKS } from '../data/gamification';
@@ -64,6 +65,7 @@ export function buildFriendProfile(state, today) {
     name: /^dresseur/i.test(state.heroName || '') ? '' : clip(state.heroName, 30), // le nom par défaut de l'édition Rondoudou n'est pas un prénom
     level,
     rank,
+    avatar: cleanAvatar(state.avatar), // apparence du personnage (4.82) : seulement les choix de « Mon avatar », jamais les achats
     streak: computeCurrentStreak(state.quests),
     sessionDays: dates.length,
     weekDays: dates.filter(d => d >= wk).length,

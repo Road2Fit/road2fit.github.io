@@ -2,6 +2,16 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.82',
+    date: '2026-12-29',
+    title: 'Tes amis avec leur personnage, objectifs plus clairs',
+    items: [
+      'Amis : chaque vignette montre le personnage de ton ami, avec sa tenue et ses objets.',
+      'Tes amis voient donc aussi le tien, si tu partages ton profil. Celui d’un ami apparaît dès qu’il a mis l’appli à jour.',
+      'Fiche d’un exercice : l’objectif affiche l’aide ou la charge à atteindre (avant : celle d’aujourd’hui), et ce qu’il te reste à faire.',
+    ],
+  },
+  {
     version: '4.81',
     date: '2026-12-29',
     title: 'Ton profil et ta carte',

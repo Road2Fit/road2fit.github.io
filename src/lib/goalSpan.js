@@ -1,3 +1,4 @@
+import { assistText } from './assist';
 import { evaluateQuestProgress } from './progress';
 import { getSetDetailsArray, isStartEntry, isTimedQuest } from './quests';
 
@@ -31,6 +32,25 @@ export function goalSpan(q) {
   if (now >= goalReps && ev.percent < 100) return sets();
   const start = num(q.startValue);
   return make(start < goalReps ? start : 0, now, goalReps, isTimedQuest(q) ? 's' : 'reps');
+}
+
+/** Aide, lest ou charge de l'OBJECTIF (jamais la valeur actuelle : 4.82) : « aide 5 kg », « sans aide », « lest +10 kg », « 80 kg », ou ''. */
+export function goalLoadText(q) {
+  if (!q || q.type !== 'strength' || isTimedQuest(q) || q.goalMode === 'free_mode' || q.goalMode === 'weight_only') return '';
+  if (q.unit === 'kg') return num(q.goalValue) ? `${fmt(q.goalValue)} kg` : '';
+  const g = num(q.goalAssistanceKg);
+  if (g) return assistText(g);
+  return num(q.currentAssistanceKg) > 0 ? 'sans aide' : '';
+}
+
+/** Séries et répétitions réussies, mais pas encore avec l'aide / la charge de l'objectif : { now, goal } en texte, sinon null. */
+export function goalLeft(q) {
+  if (!q || q.type !== 'strength' || isTimedQuest(q) || (q.goalMode && q.goalMode !== 'sets_reps')) return null;
+  const ev = evaluateQuestProgress(q);
+  if (ev.isBossDefeated || ev.validatedSets < ev.goalSets) return null;
+  const now = q.unit === 'kg' ? `${fmt(q.currentValue)} kg` : assistText(q.currentAssistanceKg);
+  const goal = goalLoadText(q) || 'poids du corps';
+  return now === goal ? null : { now, goal };
 }
 
 /** Où en est l'exercice, en gros sur sa tuile : « 80 kg », « 8 reps », « 45 s », « 5,2 km ». */

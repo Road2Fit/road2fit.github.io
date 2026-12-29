@@ -20,18 +20,18 @@ const zones = (main, second) => {
   return Object.entries(out).map(([z, lvl]) => ({ z, lvl }));
 };
 
-function Body({ main, second, side }) {
+function Body({ main, second, side, avatar }) {
   const list = zones(main, second);
   return (
     <span className="flex h-full justify-center gap-1">
       {(side ? [side] : ['front', 'back']).map(s => (
-        <span key={s} className="block h-full" style={{ aspectRatio: '86 / 194' }}><Figure scene={SCENES[s]} pose={STAND} muscles={list} effort={1} bare fit="xMidYMid meet" /></span>
+        <span key={s} className="block h-full" style={{ aspectRatio: '86 / 194' }}><Figure scene={SCENES[s]} pose={STAND} avatar={avatar} muscles={list} effort={1} bare fit="xMidYMid meet" /></span>
       ))}
     </span>
   );
 }
 
-function Move({ catalogId, name, play, bare, fit, fallback }) {
+function Move({ catalogId, name, avatar, play, bare, fit, fallback }) {
   const id = animationIdFor({ catalogId, name });
   const mv = id ? movementFor(id) : null;
   const [phase, setPhase] = useState(START);
@@ -47,7 +47,7 @@ function Move({ catalogId, name, play, bare, fit, fallback }) {
   const eff = mv.info && mv.info.eff ? 1 : 0;
   return (
     <span ref={box} className="block w-full h-full">
-      <Figure scene={mv.scene} pose={poseAt(mv.scene.keys, tempoU(phase, mv.scene.loop, eff))} muscleText={mv.info ? mv.info.m : ''}
+      <Figure scene={mv.scene} avatar={avatar} pose={poseAt(mv.scene.keys, tempoU(phase, mv.scene.loop, eff))} muscleText={mv.info ? mv.info.m : ''}
         effort={effortAt(phase, mv.scene.loop, eff, !!(mv.info && mv.info.hold))} bare={bare} fit={fit} />
     </span>
   );

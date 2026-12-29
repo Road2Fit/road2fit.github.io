@@ -17,6 +17,13 @@ describe('résumé de profil partagé avec les amis', () => {
     expect(p.maxima.every(m => m.text)).toBe(true);
   });
 
+  it('partage l’apparence du personnage, sans les achats ni un objet inconnu (4.82)', () => {
+    const a = buildFriendProfile({ ...state, avatar: { skin: 's5', hair: 'bun', secret: 'x', items: { shoes: 'shoes_gold', neck: 'inconnu' } }, avatarOwned: ['shoes_gold'] }, TODAY);
+    expect(a.avatar).toMatchObject({ skin: 's5', hair: 'bun', items: { shoes: 'shoes_gold' } });
+    expect(JSON.stringify(a)).not.toMatch(/secret|inconnu|avatarOwned/);
+    expect(buildFriendProfile({ ...state, avatar: null }, TODAY).avatar).toMatchObject({ skin: 's3', body: 'm' });
+  });
+
   it('partage le rang par sa position (0 à 6), jamais par son nom', () => {
     expect(Number.isInteger(p.rank) && p.rank >= 0 && p.rank <= 6).toBe(true);
     expect(buildFriendProfile({ ...state, xp: 0, rankTrials: [] }, TODAY).rank).toBe(0);

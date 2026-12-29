@@ -49,7 +49,7 @@ export function FriendsTab({ friends, duo = null, onOpenAccount, fphotos = null,
     return (
       <section className={card} data-testid="friends-intro">
         <h3 className="font-black text-white">Amis</h3>
-        <p className="text-sm text-slate-300">Tes amis verront : prénom ou pseudo, rang, niveau, dernière séance, maxima et liste d’exercices.</p>
+        <p className="text-sm text-slate-300">Tes amis verront : prénom ou pseudo, personnage, rang, niveau, dernière séance, maxima et liste d’exercices.</p>
         <p className="text-xs text-slate-400">Jamais ton poids, tes photos ni tes notes.</p>
         <button type="button" data-testid="friends-enable" onClick={friends.enable} className="px-4 py-2 rounded-xl bg-pink-600 text-white text-sm font-black">Activer les amis</button>
       </section>

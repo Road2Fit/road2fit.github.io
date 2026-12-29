@@ -10,8 +10,7 @@ import { getTodayISODate } from '../lib/dates';
 import { Art } from '../components/Art';
 import { ExoPic } from '../components/ExoPic';
 import { GoalBar, Spark } from '../components/GoalBar';
-import { currentText, goalSpan, sparkValues } from '../lib/goalSpan';
-import { assistText } from '../lib/assist';
+import { currentText, goalLeft, goalLoadText, goalSpan, sparkValues } from '../lib/goalSpan';
 import { ARENA_GROUPS } from '../data/arenas';
 import { openMovement } from '../lib/movement';
 import { Crown, Play, Plus, Shield, Sliders, Trash2, TrendingUp } from '../icons';
@@ -54,6 +53,7 @@ export function QuestsTab({
                 ? getSetDetailsArray(quest, goalSets, goalReps)
                 : [];
             const questLevel = Number(quest.level) || 1;
+            const left = goalLeft(quest);
 
             return (
               <div
@@ -64,15 +64,14 @@ export function QuestsTab({
                   <div className="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center text-xl shrink-0">{quest.icon}</div>
                   <div className="flex-1 min-w-0">
                     <h3 className="text-base font-extrabold text-white leading-snug">{quest.name}</h3>
-                    <p className="text-sm text-slate-300">
+                    <p className="text-sm text-slate-300" data-testid="quest-goal">
                       {quest.type === 'strength'
                         ? goalMode === 'weight_only' ? `Objectif ${quest.goalValue} kg`
                           : goalMode === 'reps_only' ? `Objectif ${goalReps} ${repUnit(quest)}`
                           : goalMode === 'free_mode' ? 'Entraînement libre'
                           : `Objectif ${goalSets} × ${goalReps} ${repUnit(quest)}`
                         : goalMode === 'free_mode' ? 'Entraînement libre' : `Objectif ${quest.goalValue} ${quest.unit}`}
-                      {quest.unit === 'kg' && goalMode !== 'weight_only' ? ` · ${quest.currentValue} kg` : ''}
-                      {quest.unit === 'reps' && Number(quest.currentAssistanceKg) ? ` · ${assistText(quest.currentAssistanceKg)}` : ''}
+                      {goalLoadText(quest) ? ` · ${goalLoadText(quest)}` : ''}
                     </p>
                     <p className="text-xs text-slate-500">Niv. {questLevel} · {arenaLabel(quest)}</p>
                     <ProMuscleList item={quest} />
@@ -84,6 +83,7 @@ export function QuestsTab({
                     <span className="text-slate-400">Vers le niveau {questLevel + 1}</span>
                   </div>
                   <GoalBar span={goalSpan(quest)} />
+                  {left && <p className="mt-2 text-sm text-slate-200" data-testid="quest-left"><b className="c-neon">✓ {goalSets} × {goalReps} réussis</b> ({left.now}). Il reste : <b className="c-key">{left.goal}</b>.</p>}
                 </div>
 
                 {evalState.isBossDefeated && (
@@ -320,7 +320,7 @@ export function QuestsTab({
                     {!evalState.isBossDefeated && (
                       <button type="button" onClick={() => { setOpenId(null); openLevelUpModal(quest); }} className="flex-1 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-amber-300">
                         <Art name="crown" size={18} bare />
-                        <span>Valider l’objectif et passer au niveau {questLevel + 1}</span>
+                        <span>Passer au niveau {questLevel + 1} sans attendre</span>
                       </button>
                     )}
                     <button onClick={() => { setOpenId(null); openEditQuestModal(quest); }} title="Ajuster l'objectif" className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition">

@@ -72,7 +72,7 @@ describe('application', () => {
   }, TIMEOUT);
 
   it('ouvre et ferme chaque fenêtre (noter une séance, objectif, course, valider, réinitialiser)', async () => {
-    for (const texte of ['Noter la séance', 'Nouvel exercice', 'Activité (course, sport…)', 'Valider l’objectif', 'Ajuster', 'Tout réinitialiser']) {
+    for (const texte of ['Noter la séance', 'Nouvel exercice', 'Activité (course, sport…)', 'sans attendre', 'Ajuster', 'Tout réinitialiser']) {
       const h = await start();
       await clickText(h, texte);
       expect(h.doc.querySelector('.fixed.inset-0'), texte).toBeTruthy();

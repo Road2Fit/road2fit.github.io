@@ -1,3 +1,4 @@
+import { cleanAvatar } from '../anim/avatar';
 import { sessionFocus } from '../coach/focus';
 import { isAbsArena } from '../data/muscles';
 import { stripEmoji } from '../jsx/jsx-runtime';
@@ -13,6 +14,7 @@ export function cleanSummary(raw) {
   return {
     name: txt(s.name), sport: txt(s.sport), level: num(s.level) || 1, rank: Number.isInteger(s.rank) ? s.rank : null,
     streak: num(s.streak), sessionDays: num(s.sessionDays), weekDays: num(s.weekDays), gameBest: num(s.gameBest),
+    avatar: cleanAvatar(s.avatar), // choix connus seulement ; pas encore partagé (ancienne version) = personnage de départ, jamais le mien
     lastSession: items.length && /^\d{4}-\d{2}-\d{2}$/.test(txt(last.date)) ? { date: last.date, items } : null,
     maxima: rows(s.maxima, 60, ['name', 'icon', 'text']),
     exercises: rows(s.exercises, 80, ['name', 'icon', 'muscle', 'level']),
