@@ -8,7 +8,7 @@
 
 -- 1) Code aléatoire de 7 caractères (sans I, O, 0, 1 : faciles à confondre) -------------------------------------
 create or replace function public.make_friend_code() returns text
-language plpgsql volatile security definer set search_path = public, extensions as $
+language plpgsql volatile security definer set search_path = public, extensions as $$
 declare
   alphabet constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; -- 32 caractères : un octet aléatoire modulo 32, sans biais
   bytes bytea;
@@ -88,6 +88,7 @@ declare
   target public.profiles%rowtype;
 begin
   if me is null then raise exception 'FRIEND_AUTH'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('friend_add:' || me::text, 0)); -- un essai à la fois par compte (pas de rafale simultanée)
   delete from public.friend_attempts where at < now() - interval '1 day';
   if (select count(*) from public.friend_attempts where user_id = me and at > now() - interval '15 minutes') >= 8 then
     raise exception 'FRIEND_LOCKED';
@@ -95,7 +96,9 @@ begin
   select * into target from public.profiles where friend_code = code and share;
   if not found then
     insert into public.friend_attempts (user_id) values (me);
-    raise exception 'FRIEND_NOT_FOUND';
+    -- surtout pas « raise » ici : l'erreur annulerait aussi l'essai qu'on vient de compter. On répond donc nous-mêmes en 400, même forme qu'une erreur.
+    perform set_config('response.status', '400', true);
+    return jsonb_build_object('code', 'P0001', 'message', 'FRIEND_NOT_FOUND', 'details', null, 'hint', null);
   end if;
   if target.user_id = me then raise exception 'FRIEND_SELF'; end if;
   if (select count(*) from public.friendships where owner = me) >= 100 then raise exception 'FRIEND_FULL'; end if;
