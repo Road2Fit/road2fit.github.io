@@ -32,7 +32,7 @@ describe('objectifs 4.65', () => {
     await advance(h, 300);
     const s = saved(h);
     expect(s.coach.goals[0]).toMatchObject({ kind: 'sport', sport: 'basket' });
-    expect(s.coach.goals[0].text).toMatch(/^Progresser .*basket/);
+    expect(s.coach.goals[0].text).toBe('Progresser au basket');
     expect(s.coach.sport).toBe('basket');
     expect(s.quests.length).toBeGreaterThan(before);
     expect(s.coach.goals[0].questIds.length).toBeGreaterThan(0);

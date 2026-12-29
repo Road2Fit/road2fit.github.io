@@ -262,7 +262,7 @@ export function normalizeAction(a, state, today) {
       const g = { kind: x.kind, text: String(x.text || '').replace(/\s+/g, ' ').trim().slice(0, 120) };
       if (x.kind === 'strength' || x.kind === 'reps') { const q = strengthQuest(state, x.questId); if (!q) break; g.questId = q.id; if (!g.text) g.text = q.name; }
       if (x.kind === 'muscle') { if (!COACH_ARENAS.includes(x.arena)) break; g.arena = x.arena; if (!g.text) g.text = `Plus de muscle : ${x.arena}`; }
-      if (x.kind === 'sport') { const sp = sportInfo(SPORTS.some(o => o.id === x.sport) ? x.sport : (state.coach || {}).sport); g.sport = sp.id; if (!g.text) g.text = `Progresser ${sp.de}`; }
+      if (x.kind === 'sport') { const sp = sportInfo(SPORTS.some(o => o.id === x.sport) ? x.sport : (state.coach || {}).sport); g.sport = sp.id; if (!g.text) g.text = `Progresser ${sp.au}`; }
       if (['power', 'mobility', 'health'].includes(x.kind) && !g.text) g.text = GOAL_GUIDES[x.kind].label;
       const t = inRange(x.target, 1, 500);
       if (t !== null) g.target = Math.round(t * 2) / 2;

@@ -1,3 +1,4 @@
+import { fixSportGoalTexts } from './sports';
 import { STORAGE_KEY } from '../config';
 import { INITIAL_STATE } from './initialState';
 import { fixRepSchemes } from '../coach/repScheme';
@@ -12,6 +13,7 @@ export function normalizeState(parsed) {
     weightHistory: Array.isArray(parsed.weightHistory) ? parsed.weightHistory : INITIAL_STATE.weightHistory,
     // 4.46 : sauts, haltérophilie, HYROX, figures… ajoutés avec la forme d'un profil (3 × 8 sauts) → forme du catalogue
     ...(Array.isArray(parsed.quests) ? { quests: fixRepSchemes(parsed.quests) } : {}),
+    ...(parsed && parsed.coach ? { coach: fixSportGoalTexts(parsed.coach) } : {}),
   };
 }
 

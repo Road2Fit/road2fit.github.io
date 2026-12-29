@@ -101,7 +101,7 @@ export function startArm(state, sport, today) {
   missingArm(state, sport).forEach(c => { quests = [...quests, makeQuestFromCatalog(c, { ...state, quests }, today, 'ajouté pour ton objectif').quest]; });
   const coach = { ...(state.coach || {}), sport, armAsked: sport };
   if (!allGoals(coach).some(g => g.kind === 'sport' && !g.gesture && (g.sport || sport) === sport)) {
-    const goal = { kind: 'sport', sport, text: `Progresser ${sportInfo(sport).de}`, createdAt: today };
+    const goal = { kind: 'sport', sport, text: `Progresser ${sportInfo(sport).au}`, createdAt: today };
     if (!coach.mainGoal) coach.mainGoal = goal;
     else if (coach.mainGoal.kind === 'sport' && !coach.mainGoal.gesture) coach.mainGoal = goal; // un autre sport : remplacé
     else coach.goals = [...(coach.goals || []).filter(g => !sameGoal(g, goal)), goal];

@@ -45,7 +45,7 @@ export function CoachGoal({ gameState, setGameState }) {
       : kind === 'reps' ? `${q.name}${target ? ` : ${target} répétition${target > 1 ? 's' : ''}` : ' : plus de répétitions'}${load ? ` à ${fmtKg(load)} kg` : target ? '' : ', petit à petit'}`
         : kind === 'muscle' ? `Plus de muscle : ${form.arena}`
           : kind === 'weight' ? `Poids : ${target} kg`
-            : kind === 'sport' ? `Progresser ${sp.de}`
+            : kind === 'sport' ? `Progresser ${sp.au}`
               : kind === 'general' ? 'Forme générale' : GOAL_GUIDES[kind].label;
     if (kind === 'weight' && !target) return;
     const cur = (gameState.weightHistory || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).pop();

@@ -2,6 +2,15 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.87.1',
+    date: '2026-12-29',
+    title: 'Objectif de sport plus clair',
+    items: [
+      'On lit maintenant « Progresser au volley », « en natation »… Les objectifs déjà enregistrés sont corrigés tout seuls.',
+      'À la place de « À mesurer », tu vois combien d’exercices de ton programme tu as faits ces 4 semaines, avec le geste du sport.',
+    ],
+  },
+  {
     version: '4.87',
     date: '2026-12-29',
     title: 'Cinq écrans redessinés',

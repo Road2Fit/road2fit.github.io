@@ -51,6 +51,18 @@ describe('interface 4.87', () => {
     expect(h.errors).toEqual([]);
   }, 60000);
 
+  it('plan : objectif de sport en bon français, suivi par son programme (4.87.1)', async () => {
+    const coach = { ...(DEMO_STATE.coach || {}), sport: 'volley', mainGoal: { kind: 'sport', sport: 'volley', text: 'Progresser de volley', questIds: ['q_bench_3x8'], createdAt: '2026-10-01' }, goals: [] };
+    const h = await start({ coach }, { openCoach: true });
+    await clickEl(h, q(h, 'coach-page-objectifs'));
+    await advance(h, 300);
+    const txt = q(h, 'lt-goal').textContent;
+    expect(txt).toContain('Progresser au volley');
+    expect(txt).toMatch(/sur \d+ exercices/);
+    expect(txt).not.toMatch(/À mesurer|Pas assez de séances/);
+    expect(h.errors).toEqual([]);
+  }, 60000);
+
   it('plan : toucher un autre objectif le met en grand', async () => {
     const coach = { ...(DEMO_STATE.coach || {}), mainGoal: { kind: 'strength', questId: 'q_bench_3x8', target: 100, text: 'Développé couché : 100 kg', createdAt: '2026-10-01' }, goals: [{ kind: 'weight', target: 70, startWeight: 90, text: 'Descendre à 70 kg' }] };
     const h = await start({ coach }, { openCoach: true });

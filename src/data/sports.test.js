@@ -3,7 +3,7 @@ import { coachDayAdvice } from '../coach/advice';
 import { coachDayInfo } from '../coach/planning';
 import { getCoachSettings } from '../coach/settings';
 import { EXERCISE_CATALOG } from './catalog';
-import { SPORTS, sportInfo } from './sports';
+import { fixSportGoalTexts, SPORTS, sportInfo } from './sports';
 
 describe('sport régulier adapté', () => {
   it('chaque sport a une fiche complète et des exercices de préparation qui existent au catalogue', () => {
@@ -44,5 +44,14 @@ describe('sport régulier adapté', () => {
   it('élision correcte (« d’escalade »)', () => {
     const j = coachDayInfo('2026-10-22', getCoachSettings({ coach: { sport: 'escalade', volleyDays: [4] } }));
     expect(j.legsWhy).toBe('jour d’escalade');
+  });
+
+  it('« Progresser au volley » : chaque sport a sa tournure, les anciens objectifs sont corrigés (4.87.1)', () => {
+    SPORTS.forEach(s => expect(s.au, s.id).toMatch(/^(au|en|dans mon) /));
+    const coach = { mainGoal: { kind: 'sport', sport: 'volley', text: 'Progresser de volley' }, goals: [{ kind: 'sport', sport: 'escalade', text: 'Progresser d’escalade' }, { kind: 'weight', text: 'Poids : 80 kg' }] };
+    const fixed = fixSportGoalTexts(coach);
+    expect([fixed.mainGoal.text, ...fixed.goals.map(g => g.text)]).toEqual(['Progresser au volley', 'Progresser en escalade', 'Poids : 80 kg']);
+    expect(fixSportGoalTexts(fixed)).toBe(fixed);
+    expect(fixSportGoalTexts({ sport: '' })).toEqual({ sport: '' });
   });
 });

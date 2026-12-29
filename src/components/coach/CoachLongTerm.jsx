@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import { BodyPic, ExoPic, PosePic } from '../ExoPic';
 import { goalProgress } from '../../coach/goal';
+import { goalJumps } from '../../coach/goalSetup';
 import { coachFmt } from '../../coach/labels';
 import { exerciseTrend, goalPlan, weeksAhead } from '../../coach/longTerm';
 import { allGoals } from '../../coach/goals';
-import { getCoachSettings } from '../../coach/settings';
-import { getTodayISODate } from '../../lib/dates';
+import { coachRealEntries, getCoachSettings } from '../../coach/settings';
+import { addDaysISO, getTodayISODate } from '../../lib/dates';
 import { CoachChat } from './CoachChat';
 import { card } from './ui';
 
@@ -47,32 +48,51 @@ export const aboutDate = (iso, today) => {
 const dayMonth = iso => `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
 const pctOf = (p, state, today) => { const g = goalProgress(state, p.goal, today); return p.status === 'reached' ? 100 : (g && g.pct) || 0; };
 
+/**
+ * 4.87.1 : un objectif sans chiffre (sport, explosivité, mobilité, santé) se suit par son programme :
+ * combien de ses exercices ont été travaillés ces 4 semaines (« À mesurer » n'avait pas de sens).
+ */
+export function programDone(state, goal, today) {
+  const ids = new Set([...(goal.questIds || []), ...((goal.gesture && goal.gesture.ids) || []), ...(goal.gesture ? [] : goalJumps(goal).ids)]);
+  const list = (state.quests || []).filter(q => ids.has(q.id) || ids.has(q.catalogId));
+  const since = addDaysISO(today, -28);
+  return list.length ? { done: list.filter(q => coachRealEntries(q).some(e => e.date > since && e.date <= today)).length, total: list.length } : null;
+}
+const NO_NUMBER = ['sport', 'power', 'mobility', 'health', 'general'];
+const SPORT_PIC = { volley: 'ply_approach_jump', escalade: 'fp_dead_hang' };
+const SPORT_POSE = { cyclisme: 'hero', natation: 'hero', combat: 'hero', danse: 'victory' };
+
 /** Image de l'objectif : le geste de l'exercice, le muscle visé, sinon mon personnage. */
 function PlanPic({ p, state }) {
   const g = p.goal;
   const q = g.questId ? (state.quests || []).find(x => x.id === g.questId) : null;
   if (q) return <ExoPic catalogId={q.catalogId} name={q.name} play bare className="w-full h-full" fallback={<PosePic posture="hero" className="w-full h-full" />} />;
   if (g.kind === 'muscle' && g.arena) return <BodyPic main={[g.arena]} side={g.arena === 'Dos' ? 'back' : 'front'} className="h-full" />;
+  if (g.kind === 'sport' && SPORT_PIC[g.sport]) return <ExoPic catalogId={SPORT_PIC[g.sport]} play bare className="w-full h-full" fallback={<PosePic posture="run" className="w-full h-full" />} />;
+  if (g.kind === 'sport' && SPORT_POSE[g.sport]) return <PosePic posture={SPORT_POSE[g.sport]} className="w-full h-full" />;
   return <PosePic posture={{ weight: 'base', sport: 'run', power: 'bolt', health: 'victory' }[g.kind] || 'hero'} className="w-full h-full" />;
 }
 
 function PlanPoster({ p, state, today }) {
   const known = p.current !== null && p.current !== undefined;
+  const free = NO_NUMBER.includes(p.goal.kind);
+  const prog = free ? programDone(state, p.goal, today) : null;
   const unit = p.unit === 'reps' ? 'reps' : p.unit || '';
   return (
     <div className="plan-poster" data-testid="lt-goal">
       <div className="plan-top">
         <div className="plan-pic"><PlanPic p={p} state={state} /></div>
         <div className="plan-num">
-          {known ? <p className={`disp c-neon leading-[0.85] ${coachFmt(p.current).length > 3 ? 'text-7xl' : 'text-8xl'}`}>{p.estimated && <span className="text-5xl">≈</span>}{coachFmt(p.current)}</p> : <p className="disp text-3xl leading-none text-slate-300">À mesurer</p>}
+          {known ? <p className={`disp c-neon leading-[0.85] ${coachFmt(p.current).length > 3 ? 'text-7xl' : 'text-8xl'}`}>{p.estimated && <span className="text-5xl">≈</span>}{coachFmt(p.current)}</p> : prog ? <><p className="disp c-neon text-8xl leading-[0.85]">{prog.done}</p><p className="disp text-2xl leading-tight text-white">sur {prog.total} exercices</p><p className="text-sm font-bold text-slate-300">faits ces 4 semaines</p></> : free ? null : <p className="disp text-3xl leading-none text-slate-300">À mesurer</p>}
           {p.target > 0 && <p className="disp text-2xl leading-tight text-white">{p.goal.kind === 'weight' ? 'vers' : 'sur'} {coachFmt(p.target)} {unit}</p>}
         </div>
       </div>
       <div className="px-4 pt-3 pb-4 space-y-2.5">
         <div className="flex items-start justify-between gap-3">
           <p className="disp text-2xl leading-tight text-white min-w-0">{p.label}</p>
-          {chip(p.status)}
+          {!free && chip(p.status)}
         </div>
+        {prog && <div className="flex"><span className="goal-track qp-track"><span className="goal-fill" style={{ width: `${Math.round((prog.done / prog.total) * 100)}%` }} /></span></div>}
         {known && p.target > 0 && <div className="flex"><span className="goal-track qp-track"><span className="goal-fill" style={{ width: `${pctOf(p, state, today)}%` }} /></span></div>}
         {(p.eta || p.deadline) && p.status !== 'reached' && (
           <p className="flex flex-wrap justify-between gap-x-3 text-sm font-bold text-slate-300">
@@ -111,16 +131,18 @@ export function CoachLongTerm({ gameState, setGameState, overview }) {
       {top && <PlanPoster p={top} state={gameState} today={today} />}
       {plans.length > 1 && (
         <div className="space-y-2">
-          {plans.map((p, i) => (p === top ? null : (
+          {plans.map((p, i) => { const prog = NO_NUMBER.includes(p.goal.kind) ? programDone(gameState, p.goal, today) : null; return p === top ? null : (
             <button key={i} type="button" onClick={() => setSel(i)} className="plan-mini" data-testid="lt-mini" aria-label={`Voir en grand : ${p.label}`}>
               <span className="plan-mini-pic"><PlanPic p={p} state={gameState} /></span>
               <span className="flex-1 min-w-0">
                 <span className="block text-sm font-bold text-white leading-tight line-clamp-2">{p.label}</span>
                 {p.target > 0 && p.current !== null && p.current !== undefined && <span className="mt-1.5 flex items-center gap-2"><span className="goal-track qp-track"><span className="goal-fill" style={{ width: `${pctOf(p, gameState, today)}%` }} /></span></span>}
+                {prog && <span className="mt-1.5 flex items-center"><span className="goal-track qp-track"><span className="goal-fill" style={{ width: `${Math.round((prog.done / prog.total) * 100)}%` }} /></span></span>}
               </span>
+              {prog && <span className="disp c-neon text-2xl leading-none whitespace-nowrap" aria-label={`${prog.done} exercices sur ${prog.total} faits ces 4 semaines`}>{prog.done}<span className="text-base text-slate-400"> / {prog.total}</span></span>}
               {p.current !== null && p.current !== undefined && <span className="disp c-neon text-2xl leading-none whitespace-nowrap">{coachFmt(p.current)}{p.target ? <span className="text-base text-slate-400"> / {coachFmt(p.target)}</span> : null}</span>}
             </button>
-          )))}
+          ); })}
         </div>
       )}
 
