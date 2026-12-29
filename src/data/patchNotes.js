@@ -2,6 +2,16 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.90',
+    date: '2026-12-29',
+    title: 'Nouvelle icône et logo R2F',
+    items: [
+      'L’icône de l’appli change : un haltère vert, la route en pointillés à la place de la barre et un repère d’étape au milieu.',
+      'En haut de l’appli, le nom est maintenant un logo néon : R2F, pour Road2Fit.',
+      'Sur Android, l’icône déjà installée se met à jour toute seule, parfois après quelques jours. Sur iPhone, il faut retirer l’icône de l’écran d’accueil puis la remettre : vérifie d’abord que tu es connecté à ton compte, pour retrouver tes données.',
+    ],
+  },
+  {
     version: '4.89',
     date: '2026-12-29',
     title: 'Nouveau logo',

@@ -16,6 +16,9 @@ import { NEUTRAL, pick } from '../../edition';
 
 const chip = 'px-2.5 py-1 rounded-full text-xs font-bold border flex items-center gap-1';
 
+// Logo du nom (R2F en néon, « 2G ») : l'image comprend le halo, d'où les marges négatives.
+const NameLogo = () => <img src="./neutral/logo-2g.png" alt="Road2Fit" width="480" height="230" draggable="false" data-testid="app-title" className="shrink-0 h-10 sm:h-14 w-auto max-w-none -my-2 -mx-1.5" />;
+
 // Icône de la personne entourée d'une jauge (la progression vers le niveau suivant, sans chiffres).
 function AvatarRing({ gameState, hero, pct, size = 52, locked = false }) {
   const r = 46;
@@ -70,12 +73,12 @@ export function HeaderProfile({
         </button>
         {/* prénom puis niveau, juste à côté (le nom long se raccourcit, le niveau reste visible) */}
         <div className="flex-1 min-w-[4rem] flex items-baseline gap-2">
-          <h1 className="min-w-0 truncate text-lg sm:text-2xl font-black tracking-tight bg-gradient-to-r from-pink-300 via-rose-200 to-amber-200 bg-clip-text text-transparent">
-            {pick('From Grosdoudou to Rondoudou', hero || 'Road2Fit')}
+          <h1 className={`min-w-0 ${NEUTRAL && !hero ? '' : 'truncate'} text-lg sm:text-2xl font-black tracking-tight bg-gradient-to-r from-pink-300 via-rose-200 to-amber-200 bg-clip-text text-transparent`}>
+            {pick('From Grosdoudou to Rondoudou', hero || <NameLogo />)}
           </h1>
           {NEUTRAL && hero && <span className="shrink-0 text-xs sm:text-sm font-black text-pink-300" data-testid="header-level">Niv. {levelInfo.level}</span>}
         </div>
-        {NEUTRAL && hero && <span className="shrink-0 text-sm sm:text-base font-black text-slate-300" data-testid="app-title">Road2Fit</span>}
+        {NEUTRAL && hero && <NameLogo />}
         {syncProblem && (
           <button type="button" onClick={syncStatus === 'error' ? onRetrySync : onOpenSync} aria-label="Mon compte et ma sauvegarde"
             className={`${chip} ${syncStatus === 'off' ? 'bg-amber-500/15 text-amber-300 border-amber-500/30' : 'bg-rose-500/15 text-rose-300 border-rose-500/30'}`}>

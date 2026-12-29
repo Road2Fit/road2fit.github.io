@@ -95,7 +95,7 @@ self.addEventListener('message', (event) => {
         if (list.some((c) => c.visibilityState === 'visible')) return null; // appli à l'écran : son et vibration suffisent
         return self.registration.showNotification('Repos terminé', {
           body: String(d.next || 'À toi pour la série suivante').slice(0, 120), tag: REST_TAG, renotify: true,
-          vibrate: [200, 100, 200], icon: './neutral/icon-192-r.png', badge: './neutral/favicon-48-r.png', timestamp: Number(d.endAt) || Date.now(),
+          vibrate: [200, 100, 200], icon: './neutral/icon-192-e.png', badge: './neutral/favicon-48-e.png', timestamp: Number(d.endAt) || Date.now(),
         });
       }).catch(() => {}).then(resolve);
     }, wait);
@@ -123,7 +123,7 @@ async function renderSession(alert) {
   const body = resting ? `Ensuite : ${session.rest.next || `${session.name} · ${session.set}`}` : `${session.name} · ${session.set} · ${session.detail}\n${session.progress}`;
   return self.registration.showNotification(title, {
     body, tag: SESSION_TAG, renotify: !!alert, silent: !alert, vibrate: alert ? [200, 100, 200] : undefined,
-    requireInteraction: true, icon: './neutral/icon-192-r.png', badge: './neutral/favicon-48-r.png',
+    requireInteraction: true, icon: './neutral/icon-192-e.png', badge: './neutral/favicon-48-e.png',
   }).catch(() => {});
 }
 function runSessionLoop() {
@@ -183,7 +183,7 @@ async function remindSession() {
   if (!Array.isArray(plan.dates) || !plan.dates.includes(today) || plan.notified === today) return;
   if (new Date().getHours() < 7) return; // pas de notification en pleine nuit : on réessaiera au prochain réveil
   await self.registration.showNotification('Séance prévue aujourd’hui', {
-    body: plan.title || 'Ton coach a préparé ta séance.', tag: 'rondoufit-session-day', icon: './neutral/icon-192-r.png', badge: './neutral/favicon-48-r.png',
+    body: plan.title || 'Ton coach a préparé ta séance.', tag: 'rondoufit-session-day', icon: './neutral/icon-192-e.png', badge: './neutral/favicon-48-e.png',
   });
   await cache.put(PLAN_URL, new Response(JSON.stringify({ ...plan, notified: today }), { headers: { 'Content-Type': 'application/json' } }));
 }
