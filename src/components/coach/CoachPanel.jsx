@@ -1,3 +1,4 @@
+import { pressHero } from '../../lib/heroPress';
 import { hasSides } from '../../lib/unilateral';
 import { Art } from '../Art';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -82,7 +83,6 @@ export function CoachPanel({
   const hasGoal = !!(coach.mainGoal && coach.mainGoal.kind);
   const [showSources, setShowSources] = useState(false);
   // grand rond : toucher le bouton noir fait réagir tout le rond, puis la séance s'ouvre (le temps de voir l'animation)
-  const [heroPress, setHeroPress] = useState(false);
   // le grand rond occupe le haut de l'écran : sa zone grandit jusqu'à ce que seul le titre « Prochaine séance » dépasse en bas
   // ⚠️ Hauteur d'écran FIGÉE (mémorisée par largeur) : sur téléphone la barre d'adresse se cache au premier défilement,
   // la hauteur change et la zone se recalculait → les menus s'écartaient du rond avant que la page défile.
@@ -154,14 +154,7 @@ export function CoachPanel({
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   });
-  const heroGo = fn => {
-    if (heroPress) return;
-    let quick = false;
-    try { quick = /jsdom/i.test(navigator.userAgent) || window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { quick = true; }
-    if (quick) { fn(); return; }
-    setHeroPress(true);
-    setTimeout(() => { setHeroPress(false); fn(); }, 520);
-  };
+  const heroGo = (e, fn) => pressHero(e.currentTarget.closest('.hero-round'), fn); // le rond s'enfonce, rebondit, puis l'écran s'ouvre
   const [matchInput, setMatchInput] = useState('');
   const [serie, setSerie] = useState({ dow: 0, from: today, to: addDaysISO(today, 364) });
   const [addSel, setAddSel] = useState('');
@@ -565,10 +558,10 @@ export function CoachPanel({
       })()}
       {/* GRANDE CARTE DE LA SÉANCE : tout en haut, la prochaine séance et le bouton pour la lancer */}
       {guidedActive && (
-        <div className="hero-zone"><section data-hero data-testid="session-hero" className={`hero-round bg-pink-600 text-white shadow-xl ${heroPress ? 'hero-press' : ''}`}>
+        <div className="hero-zone"><section data-hero data-testid="session-hero" className="hero-round bg-pink-600 text-white shadow-xl">
           <p className="text-xs font-black uppercase tracking-widest opacity-80">Séance en cours</p>
           <h2 className="text-4xl font-black leading-none">Reprends où<br />tu en étais</h2>
-          <button type="button" onClick={() => heroGo(onResumeGuided)} data-testid="resume-guided" className="hero-cta mt-2 px-7 py-3 rounded-full bg-slate-950 text-pink-400 text-xl font-black inline-flex items-center justify-center gap-2">
+          <button type="button" onClick={e => heroGo(e, onResumeGuided)} data-testid="resume-guided" className="hero-cta mt-2 px-7 py-3 rounded-full bg-slate-950 text-pink-400 text-xl font-black inline-flex items-center justify-center gap-2">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4.5v15l12-7.5Z" fill="currentColor" /></svg>Reprendre
           </button>
         </section></div>
@@ -577,11 +570,11 @@ export function CoachPanel({
       {cardioRun && <CardioSession session={cardioRun.session} startAtEnd={!!cardioRun.atEnd} gameState={gameState} onClose={() => setCardioRun(null)} onSave={res => saveCardio(cardioRun.session, res)} />}
       {cardioMsg && <p className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm font-bold text-emerald-200" data-testid="cardio-saved" onClick={() => setCardioMsg('')}><Art name="heart" />{cardioMsg}</p>}
       {!guidedActive && cardioToday && !muscuToday && (
-        <div className="hero-zone"><section data-hero data-testid="cardio-hero" className={`hero-round bg-pink-600 text-white shadow-xl ${heroPress ? 'hero-press' : ''}`}>
+        <div className="hero-zone"><section data-hero data-testid="cardio-hero" className="hero-round bg-pink-600 text-white shadow-xl">
           <p className="text-xs font-black uppercase tracking-widest opacity-80">Cardio du jour<br />{cardioToday.minutes} min{cardioToday.distanceText ? ` · ${cardioToday.distanceText}` : ''}</p>
           <h2 className="text-3xl font-black leading-none">{cardioToday.title.split(' · ')[0]}</h2>
           {gameState.bodyHero ? <BodyPic main={cardioWorked(cardioToday)} className="hero-body" /> : <div className="w-36 max-w-full"><MuscleBodyMap worked={cardioWorked(cardioToday)} /></div>}
-          <button type="button" onClick={() => heroGo(() => setCardioRun({ session: cardioToday }))} data-testid="cardio-start"
+          <button type="button" onClick={e => heroGo(e, () => setCardioRun({ session: cardioToday }))} data-testid="cardio-start"
             className="hero-cta mt-1 px-7 py-3 rounded-full bg-slate-950 text-pink-400 text-xl font-black inline-flex items-center justify-center gap-2">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4.5v15l12-7.5Z" fill="currentColor" /></svg>Lancer
           </button>
@@ -592,14 +585,14 @@ export function CoachPanel({
         const fc = sessionFocus(shownSession.exercises);
         const title = shownSession.maxTest ? 'Test de max' : shownSession.duo ? `Séance à deux${shownSession.duo.with ? ` avec ${shownSession.duo.with}` : ''}` : shownSession.program && !plan ? shownSession.templateId : fc ? fc.label : plan ? 'Séance perso' : shownSession.type ? shownSession.typeLabel : `Séance ${shownSession.templateId}`;
         return (
-          <div className="hero-zone"><section data-hero data-testid="session-hero" className={`hero-round bg-pink-600 text-white shadow-xl ${heroPress ? 'hero-press' : ''}`}>
+          <div className="hero-zone"><section data-hero data-testid="session-hero" className="hero-round bg-pink-600 text-white shadow-xl">
             <p className="text-xs font-black uppercase tracking-widest opacity-80">{isToday ? 'Séance du jour' : <>Prochaine séance<br />{formatDayFr(shownDate)}</>}<br />{shownSession.estMin} min</p>
             <h2 className="text-4xl font-black leading-none">{title}</h2>
             {/* schéma du corps : les muscles travaillés pendant la séance (même dessin que la page Équilibre) */}
             {gameState.bodyHero ? <BodyPic {...bodyOf(shownSession.exercises, gameState)} className="hero-body" /> : <div className="w-36 max-w-full">
               <MuscleBodyMap pro={isPro()} worked={shownSession.exercises.flatMap(e => { const q = (gameState.quests || []).find(x => x.id === e.questId); const sides = hasSides(e.zones); return !q ? [] : isPro() ? [...proMainOf(q), ...(sides ? ['obliques'] : [])] : [fineGroupOf(q), secondGroupOf(q), sides && 'Obliques'].filter(Boolean); })} />
             </div>}
-            <button type="button" onClick={() => heroGo(() => onStartGuided(sessionToStart))} data-testid={isToday ? 'start-today' : 'start-early'}
+            <button type="button" onClick={e => heroGo(e, () => onStartGuided(sessionToStart))} data-testid={isToday ? 'start-today' : 'start-early'}
               className="hero-cta mt-1 px-7 py-3 rounded-full bg-slate-950 text-pink-400 text-xl font-black inline-flex items-center justify-center gap-2">
               <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4.5v15l12-7.5Z" fill="currentColor" /></svg>
               {isToday ? 'Lancer' : 'Lancer en avance'}

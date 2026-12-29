@@ -21,8 +21,7 @@ export function MoreSheet({ badges = null, activeTab, gameState, importInputRef,
   const [prefs, setPrefs] = useState(readUiPrefs);
   const safety = readSafetyCopy();
   const toggleBigText = () => { const p = { ...prefs, bigText: !prefs.bigText }; setPrefs(p); saveUiPrefs(p); };
-  const setNeon = id => { const p = { ...prefs, neon: id, theme: 'neon' }; setPrefs(p); saveUiPrefs(p); };
-  const toggleTheme = () => { const p = { ...prefs, theme: prefs.theme === 'neon' ? 'classic' : 'neon' }; setPrefs(p); saveUiPrefs(p); };
+  const setNeon = id => { const p = { ...prefs, neon: id }; setPrefs(p); saveUiPrefs(p); };
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center" onClick={onClose}>
       <div className="w-full sm:max-w-md bg-slate-900 border border-slate-700 rounded-t-3xl sm:rounded-2xl p-4 pb-8 sm:pb-4 space-y-4 max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
@@ -30,7 +29,6 @@ export function MoreSheet({ badges = null, activeTab, gameState, importInputRef,
           <h3 className="font-black text-white">Réglages et données</h3>
           <button onClick={onClose} className="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 font-black" aria-label="Fermer">✕</button>
         </div>
-          {prefs.theme === 'neon' && (
             <div className="bg-slate-950 border border-slate-800 rounded-2xl px-3 py-3 space-y-2" data-testid="neon-colors">
               <p className="text-sm font-bold text-slate-200">Couleur du néon</p>
               <div className="flex flex-wrap gap-2.5">
@@ -40,7 +38,6 @@ export function MoreSheet({ badges = null, activeTab, gameState, importInputRef,
                 ))}
               </div>
             </div>
-          )}
 
         <button onClick={close(() => window.dispatchEvent(new Event('rondoufit-patchnotes')))} className={row} data-testid="open-patchnotes">
           <Art name="sparkle" size={22} bare />
@@ -72,10 +69,6 @@ export function MoreSheet({ badges = null, activeTab, gameState, importInputRef,
             <Art name="friends" size={22} bare />
             <span className="flex-1">Mon personnage sur l’accueil</span>
             <span className={`w-11 h-6 rounded-full p-0.5 ${gameState.bodyHero ? 'switch-on' : 'bg-slate-700'}`} aria-hidden="true"><span className={`block w-5 h-5 rounded-full bg-white transition-transform ${gameState.bodyHero ? 'translate-x-5' : ''}`} /></span>
-          </button>
-          <button onClick={toggleTheme} className={row} data-testid="toggle-theme">
-            <Art name="bolt" size={22} bare />
-            <span>Style : {prefs.theme === 'neon' ? 'néon de salle' : 'classique'}</span>
           </button>
           <button onClick={toggleBigText} className={row}>
             <Art name="text" size={22} bare />

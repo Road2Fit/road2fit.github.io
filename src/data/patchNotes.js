@@ -2,6 +2,16 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.84',
+    date: '2026-12-29',
+    title: 'Le grand rond réagit à nouveau',
+    items: [
+      'Lancer une séance : le grand rond s’enfonce, rebondit et envoie son onde de lumière avant d’ouvrir la séance, même sur un téléphone lent.',
+      'La même animation existe maintenant pour le cardio du jour.',
+      'Un seul style pour tout le monde : le néon de salle. Tu choisis toujours sa couleur dans les réglages.',
+    ],
+  },
+  {
     version: '4.83',
     date: '2026-12-29',
     title: 'Le nom de l’appli sur ta carte',

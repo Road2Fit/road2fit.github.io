@@ -1,6 +1,6 @@
 // Préférences d'affichage propres à cet appareil (jamais synchronisées) : taille du texte, style de l'interface.
 const KEY = 'rondoufit:ui';
-const DEFAULTS = { bigText: false, theme: 'neon', neon: 'lime' }; // style « néon de salle » (essai de novembre 2026) ; « classic » = l'ancien style
+const DEFAULTS = { bigText: false, neon: 'lime' }; // 4.84 : un seul style, le néon de salle (un ancien choix « classique » est ignoré)
 
 export function readUiPrefs() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) { return { ...DEFAULTS }; }
@@ -11,8 +11,7 @@ export function applyUiPrefs(prefs) {
   try {
     document.documentElement.style.fontSize = prefs.bigText ? '18px' : '';
     document.documentElement.dataset.neon = prefs.neon || 'lime'; // couleur du néon choisie (⚙️ Réglages et données → Couleur du néon)
-    if (prefs.theme === 'neon') document.documentElement.dataset.theme = 'neon';
-    else delete document.documentElement.dataset.theme;
+    document.documentElement.dataset.theme = 'neon';
   } catch (e) { /* rien */ }
 }
 
