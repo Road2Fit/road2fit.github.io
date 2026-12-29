@@ -9,7 +9,7 @@ import { planShort } from './methods';
 import { coachFmt } from './labels';
 import { getCoachSettings } from './settings';
 import { assistText } from '../lib/assist';
-import { getWeekStart } from '../lib/dates';
+import { formatDayFr, getWeekStart } from '../lib/dates';
 
 /** La prochaine séance comme dans « Prochaine séance » (CoachPanel). null s'il n'y en a pas. */
 export function nextSessionOf(state, today) {
@@ -39,7 +39,7 @@ export function exerciseLine(e) {
 /** Vue simple d'une séance (pour comparer) : date et lignes par exercice. */
 export function sessionView(s) {
   if (!s) return null;
-  return { date: s.date || null, items: (s.exercises || []).map(e => ({ id: e.questId, name: e.name, line: exerciseLine(e) })) };
+  return { date: s.date || null, min: Number(s.estMin) || 0, items: (s.exercises || []).map(e => ({ id: e.questId, catalogId: e.catalogId || null, name: e.name, line: exerciseLine(e) })) };
 }
 
 /** Différences entre deux vues de séance : [{ kind: 'date'|'added'|'removed'|'changed'|'order', text }]. */
@@ -58,6 +58,21 @@ export function diffSessions(a, b) {
   const kb = b.items.map(x => x.id).filter(id => A[id]).join(',');
   if (ka !== kb) out.push({ kind: 'order', text: 'Ordre des exercices changé.' });
   return out;
+}
+
+/** 4.88 : les mêmes différences, rangées pour les images : { min: [avant, après], date: [avant, après] | null, order, rows }. */
+export function compareSessions(a, b) {
+  const A = a ? a.items : [];
+  const B = b ? b.items : [];
+  const was = Object.fromEntries(A.map(x => [x.id, x]));
+  const now = new Set(B.map(x => x.id));
+  const rows = [
+    ...B.map(x => ({ id: x.id, catalogId: x.catalogId, name: x.name, before: was[x.id] ? was[x.id].line : null, after: x.line, kind: !was[x.id] ? 'added' : was[x.id].line === x.line ? 'same' : 'changed' })),
+    ...A.filter(x => !now.has(x.id)).map(x => ({ id: x.id, catalogId: x.catalogId, name: x.name, before: x.line, after: null, kind: 'removed' })),
+  ];
+  const da = a ? a.date : null;
+  const db = b ? b.date : null;
+  return { min: [a ? a.min : 0, b ? b.min : 0], date: da !== db ? [da, db] : null, order: diffSessions(a, b).some(d => d.kind === 'order'), rows };
 }
 
 const repsOf = e => (Array.isArray(e.baseReps) && e.baseReps.length ? e.baseReps : e.targetReps || []);
@@ -87,7 +102,7 @@ export function verifyActions(beforeState, afterState, actions, today) {
     } else if (a.type === 'session') {
       const ids = (after && after.exercises || []).map(e => e.baseId || e.questId);
       const missing = (x.exercises || []).map(e => e.questId).filter(id => !ids.includes(id));
-      out.push(missing.length ? { ok: false, text: `Absent de la séance : ${missing.map(name).join(', ')}.` } : { ok: true, text: `Séance du ${x.date} : ${(x.exercises || []).length} exercice(s)${(x.repeats || []).length ? ` + ${x.repeats.length} passage(s) en plus` : ''}.` });
+      out.push(missing.length ? { ok: false, text: `Absent de la séance : ${missing.map(name).join(', ')}.` } : { ok: true, text: `Séance de ${formatDayFr(x.date)} : ${(x.exercises || []).length} exercice${(x.exercises || []).length > 1 ? 's' : ''}${(x.repeats || []).length ? ` + ${x.repeats.length} passage(s) en plus` : ''}.` });
     } else if (a.type === 'day_style' && x.exercises && after && after.date && (x.dates || []).includes(after.date)) {
       Object.entries(x.exercises).forEach(([id, st]) => {
         if (!st || st === 'auto') return;

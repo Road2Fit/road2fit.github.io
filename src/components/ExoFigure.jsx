@@ -55,12 +55,12 @@ function Move({ catalogId, name, avatar, play, bare, fit, fallback }) {
 }
 
 /** Personnage dans une posture choisie (« Ma carte », 4.85). */
-function Posed({ posture }) {
+function Posed({ posture, avatar }) {
   const s = poseScene(posture);
-  return <Figure scene={s} pose={s.pose} bare fit="xMidYMax meet" />;
+  return <Figure scene={s} pose={s.pose} avatar={avatar} bare fit="xMidYMax meet" />;
 }
 
 export default function ExoFigure({ body = false, posture = null, ...p }) {
-  if (posture) return <Posed posture={posture} />;
+  if (posture) return <Posed posture={posture} avatar={p.avatar} />;
   return body ? <Body {...p} /> : <Move {...p} />;
 }

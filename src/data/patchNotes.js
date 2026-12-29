@@ -2,6 +2,17 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.88',
+    date: '2026-12-29',
+    title: 'Ton coach, en personne',
+    items: [
+      '« Parle à ton coach » s’ouvre en plein écran : le coach t’accueille et te dit ta prochaine séance. Le gros micro est en bas, près du pouce.',
+      'Ses propositions sont en images : ce qui change dans ta séance, avant → après, avec la nouvelle durée.',
+      'Onglet « Changements » : une route où chaque changement est une étape, que tu peux annuler.',
+      'Onglet « Mémoire » : ce que le coach retient de toi, effacer la discussion, couper le coach intelligent.',
+    ],
+  },
+  {
     version: '4.87.1',
     date: '2026-12-29',
     title: 'Objectif de sport plus clair',
