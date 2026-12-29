@@ -170,7 +170,7 @@ function DeleteAccount({ sync }) {
     <div className="border-t border-slate-800 pt-3 space-y-2" data-testid="account-delete-zone">
       <button type="button" onClick={() => setOpen(o => !o)} className="text-xs font-bold text-rose-300 underline" data-testid="account-delete-open">{open ? 'Annuler' : 'Supprimer mon compte'}</button>
       {open && (
-        <div className="rounded-xl border border-rose-500/50 bg-rose-950/30 p-3 space-y-2">
+        <div className="notice notice-col" data-tone="warn">
           <p className="text-xs text-rose-100">Ton compte et <b>toutes</b> tes données en ligne (séances, photos, profil ami, versions précédentes) seront supprimés <b>définitivement</b>, ainsi que les données de ce téléphone. Pense à exporter tes données avant si tu veux les garder (Réglages → Exporter).</p>
           <label className="block text-xs text-rose-100">Écris <b>SUPPRIMER</b> pour confirmer :
             <input value={word} onChange={e => setWord(e.target.value)} autoCapitalize="characters" className="mt-1 w-full bg-slate-950 border border-rose-500/50 rounded-lg px-2 py-1.5 text-sm text-white" data-testid="account-delete-word" />

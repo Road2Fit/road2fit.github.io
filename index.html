@@ -11,11 +11,23 @@
     <link rel="manifest" href="./neutral/manifest.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@400..800&display=swap" />
+    <link rel="preload" as="image" href="./neutral/logo-2g.png" />
+    <style>
+      /* le néon s'allume à l'ouverture (4.92) : retiré par src/lib/splash.js, et de toute façon après 6 s */
+      html { background: #0c0d0e; }
+      #splash { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 999; display: grid; place-items: center; pointer-events: none; background: radial-gradient(60% 34% at 50% 50%, #1b2410, #0c0d0e); transition: opacity .22s; animation: splash-end .3s 6s forwards; }
+      #splash.off { opacity: 0; }
+      #splash img { width: min(62vw, 270px); animation: splash-on .62s linear both; }
+      @keyframes splash-on { 0%, 14% { filter: grayscale(1) brightness(.3); } 20%, 26% { filter: brightness(.95); } 30%, 44% { filter: grayscale(.8) brightness(.38); } 52%, 58% { filter: brightness(.9); } 62%, 68% { filter: brightness(.55); } 82%, 100% { filter: brightness(1.06) drop-shadow(0 0 14px rgb(198 255 61 / .5)); } }
+      @keyframes splash-end { to { opacity: 0; visibility: hidden; } }
+      @media (prefers-reduced-motion: reduce) { #splash img { animation: none; } }
+    </style>
     <title>Road2Fit</title>
   </head>
   <body>
     <div id="root"></div>
+    <div id="splash" aria-hidden="true"><img src="./neutral/logo-2g.png" alt="" /></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

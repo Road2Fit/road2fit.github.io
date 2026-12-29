@@ -14,7 +14,7 @@ let seq = 0;
 /** Glissé assez loin (ou assez vite) pour fermer ? */
 export const isSwipe = (dx, ms) => Math.abs(dx) > 90 || (Math.abs(dx) > 35 && Math.abs(dx) / Math.max(1, ms) > 0.5);
 
-export function BottomCard({ rank = 5, icon, title, children = null, action = null, extra = null, onClose, autoMs = 0, more = 0, testId, role = 'status', closeLabel = 'Fermer', z = 69 }) {
+export function BottomCard({ rank = 5, icon, title, children = null, action = null, extra = null, onClose, autoMs = 0, more = 0, testId, role = 'status', closeLabel = 'Fermer', z = 69, tone = 'good' }) {
   const [id] = useState(() => { seq += 1; return seq; });
   const all = useSyncExternalStore(subscribe, read, read);
   useEffect(() => {
@@ -72,7 +72,7 @@ export function BottomCard({ rank = 5, icon, title, children = null, action = nu
   const card = (
     <div className={`msg-zone ${front ? '' : 'hidden'}`} style={{ zIndex: z }}>
       {waiting > 0 && <span className="msg-behind" aria-hidden="true" />}
-      <div ref={box} className="msg-card toast-in" role={role} data-testid={testId} data-front={front ? '1' : undefined}
+      <div ref={box} className="msg-card toast-in" role={role} data-testid={testId} data-tone={tone} data-front={front ? '1' : undefined}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
         onClickCapture={e => { if (moved.current) { e.preventDefault(); e.stopPropagation(); moved.current = false; } }}
         style={{ translate: `${dx}px 0`, opacity: 1 - Math.min(0.7, Math.abs(dx) / 420), transition: held ? 'none' : 'translate 0.18s ease-out, opacity 0.18s ease-out' }}>

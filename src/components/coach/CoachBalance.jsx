@@ -126,7 +126,7 @@ export function CoachBalance({ balance, heart = null, gameState, lowRows, onAddE
         </p>
       )}
       {alerts.map(al => (
-        <div key={al.id} className="text-xs text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-lg p-2 space-y-1.5" data-testid={`alert-${al.id}`}>
+        <div key={al.id} className="notice notice-col" data-tone="todo" data-testid={`alert-${al.id}`}>
           <p>{al.text}</p>
           <div className="flex flex-wrap gap-1.5">
             {al.arenas.flatMap(a => coachSuggestExercises(gameState, a, 2)).map(c => (

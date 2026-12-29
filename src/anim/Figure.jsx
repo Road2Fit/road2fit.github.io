@@ -94,11 +94,14 @@ const Stage = ({ scene, ghost, label, L, html, bare, fit }) => {
   const own = s => s.replace(/(id="|url\(#)(r2f-[\w-]+)/g, `$1$2-${uid}`);
   const b = sceneBox(scene);
   const o = fit ? 900 : 2; // cadre à remplir : le décor déborde (rien n'est coupé, aucun bord visible)
-  const floor = scene.view === 'top' ? '' : `<rect x="${b[0] - o}" y="200" width="${b[2] + 2 * o}" height="${rNum(Math.max(0, b[1] + b[3] - 200) + o)}" fill="url(#r2f-fl)"/><path d="M${b[0] - o} 200H${rNum(b[0] + b[2] + o)}" stroke="#4a5162" stroke-width=".8"/>`;
-  const bg = ghost || bare ? '' : `<rect x="${b[0] - o}" y="${b[1] - o}" width="${b[2] + 2 * o}" height="${b[3] + 2 * o}" fill="url(#r2f-bg)"/>${floor}`;
+  // 4.92 (G23 « Projecteur », choix de Gabin) : fond sombre, lumière derrière le personnage, reflet du néon au sol, contour éclairé
+  const lit = !ghost && !bare;
+  const cx = rNum(b[0] + b[2] / 2);
+  const spot = `<radialGradient id="r2f-spot" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${rNum(b[1] + b[3] * 0.4)}" r="${rNum(Math.max(b[2], b[3]) * 0.62)}"><stop offset="0" stop-color="#30353a"/><stop offset="1" stop-color="#101112"/></radialGradient><radialGradient id="r2f-glow"><stop offset="0" stop-color="var(--neon,#c6ff3d)" stop-opacity=".34"/><stop offset="1" stop-color="var(--neon,#c6ff3d)" stop-opacity="0"/></radialGradient>`;
+  const bg = !lit ? '' : `<g class="fig-bg"><rect x="${b[0] - o}" y="${b[1] - o}" width="${b[2] + 2 * o}" height="${b[3] + 2 * o}" fill="url(#r2f-spot)"/>${scene.view === 'top' ? '' : `<ellipse cx="${cx}" cy="202" rx="${rNum(b[2] * 0.42)}" ry="9" fill="url(#r2f-glow)"/>`}</g>`;
   return (
     <svg viewBox={b.join(' ')} preserveAspectRatio={fit || undefined} className={`w-full select-none ${fit ? 'h-full overflow-visible' : 'h-auto'}`} style={ghost ? { opacity: 0.3 } : undefined} aria-hidden={ghost ? true : undefined} role="img" aria-label={scene.title || label}
-      dangerouslySetInnerHTML={{ __html: own(`<title>${esc(scene.title || label)}</title><defs>${DEFS}${patternDefs(L)}</defs>${bg}${html}`) }} />
+      dangerouslySetInnerHTML={{ __html: own(`<title>${esc(scene.title || label)}</title><defs>${DEFS}${lit ? spot : ''}${patternDefs(L)}</defs>${bg}${lit ? `<g class="fig-lit">${html}</g>` : html}`) }} />
   );
 };
 const groundShadow = (x, w, o = 0.8) => `<ellipse cx="${rNum(x)}" cy="202.5" rx="${rNum(w)}" ry="${rNum(Math.min(6, w * 0.13))}" fill="url(#r2f-sh)" opacity="${rNum(o)}"/>`;

@@ -7,7 +7,7 @@ body {
   background-color: rgb(var(--slate-950));
   color: #f8fafc;
   margin: 0;
-  font-family: system-ui, -apple-system, sans-serif;
+  font-family: 'Manrope', system-ui, -apple-system, sans-serif;
 }
 /* Au doigt : boutons d'au moins 40 px de haut (tap-free = exceptions, comme les segments de progression) */
 @media (pointer: coarse) {
@@ -125,7 +125,7 @@ svg circle[stroke-dasharray] { transition: stroke-dashoffset 0.6s cubic-bezier(0
 .hero-zone { display: flex; align-items: center; justify-content: center; overflow-x: clip; padding: 0.9rem 0; }
 .seance-page { display: flex; flex-direction: column; gap: 0.75rem; }
 /* questions « à répondre une fois » : une seule à la fois (la page Séance doit tenir dans l'écran sans défiler) */
-.one-question > * + * { display: none; }
+.one-question > * + * { display: none !important; }
 .one-question:empty { display: none; }
 .seance-page > .hero-zone { flex: 1 1 0; min-height: 160px; padding: 0.4rem 0; container-type: size; }
 /* écran court (barre d'adresse du navigateur, message en haut) : le rond rapetisse sans le schéma, la page ne défile pas */
@@ -276,7 +276,7 @@ body:has(.msg-card[data-front]) .fab-stack { bottom: calc(var(--bnav-h, 64px) + 
 .poster { position: relative; display: block; width: 100%; height: 9.4rem; overflow: hidden; text-align: left; border-radius: 1rem; background: #171717; border: 1px solid #2b2b2b; }
 .poster-pic { position: absolute; top: 0; bottom: 0; right: -1.6rem; width: 62%; }
 .poster-icon { position: absolute; top: 50%; right: 1.4rem; transform: translateY(-50%); font-size: 5.5rem; line-height: 1; }
-.poster::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #171717 47%, rgb(23 23 23 / 0) 84%); }
+.poster-pic { -webkit-mask-image: linear-gradient(90deg, transparent, #000 48%); mask-image: linear-gradient(90deg, transparent, #000 48%); }
 .poster-text { position: absolute; z-index: 1; inset: 0 34% 0 0; padding: 0.75rem 0 0.7rem 0.9rem; display: flex; flex-direction: column; }
 
 /* écran de la série : le geste en grand en haut, fondu dans l'écran */
@@ -385,7 +385,7 @@ body:has(.msg-card[data-front]) .fab-stack { bottom: calc(var(--bnav-h, 64px) + 
 /* amis : affiches + bravo */
 .friend-poster { height: 10.6rem; }
 .friend-poster .poster-text { right: 30%; }
-.friend-body { position: absolute; z-index: 1; right: 0; top: 0; bottom: 0; width: 9.5rem; padding: 0.5rem 0 0.4rem; background: linear-gradient(90deg, rgb(52 58 72 / 0), #343a48 55%); }
+.friend-body { position: absolute; z-index: 1; right: 0; top: 0; bottom: 0; width: 9.5rem; padding: 0.5rem 0 0.4rem; background: none; }
 .poster-pic .friend-body { right: 1.6rem; }
 .friend-poster[data-empty] { height: 7.6rem; }
 .friend-poster[data-empty] .poster-text { right: 7rem; }
@@ -426,7 +426,7 @@ input[type="checkbox"]:disabled { opacity: 0.45; }
 /* 4.87 : fiche d'exercice en affiche */
 .quest-poster { overflow: hidden; border-radius: 1.4rem; background: #141414; border: 1px solid #2f2f2f; }
 .quest-poster.is-done { border-color: #fbbf24; }
-.qp-fig { height: min(15.5rem, 34dvh); background: #1c2027; overflow: hidden; }
+.qp-fig { height: min(15.5rem, 34dvh); background: #101112; overflow: hidden; }
 .qp-icon { display: grid; place-items: center; height: 100%; font-size: 6rem; line-height: 1; }
 .qp-track { height: 9px; }
 .qp-set { flex: 1 1 3rem; min-width: 3rem; height: 2.5rem; display: grid; place-items: center; font-size: 1.5rem; line-height: 1; border-radius: 0.7rem; color: #a3a3a3; background: #1d1d1d; border: 2px solid #3a3a3a; }
@@ -436,7 +436,7 @@ input[type="checkbox"]:disabled { opacity: 0.45; }
 
 /* mon plan : la grande affiche */
 .plan-poster { overflow: hidden; border-radius: 1.2rem; background: #141414; border: 1px solid #2f2f2f; }
-.plan-top { position: relative; height: 13.5rem; overflow: hidden; background: linear-gradient(rgb(var(--neon-rgb, 244 114 182) / 0.16), #1c2027 78%); }
+.plan-top { position: relative; height: 13.5rem; overflow: hidden; background: linear-gradient(rgb(var(--neon-rgb, 244 114 182) / 0.13), transparent 78%); }
 .plan-num { position: absolute; left: 1rem; top: 1rem; }
 .plan-pic { position: absolute; right: 0; bottom: 0; top: 1.5rem; width: 66%; display: flex; justify-content: flex-end; }
 .plan-steps { display: flex; gap: 0.5rem; }
@@ -444,7 +444,7 @@ input[type="checkbox"]:disabled { opacity: 0.45; }
 .plan-steps b { display: block; font-size: 1.25rem; line-height: 1.1; color: #fff; }
 .plan-steps small { display: block; font-size: 0.72rem; font-weight: 700; color: #a3a3a3; }
 .plan-mini { width: 100%; min-height: 4.6rem; display: flex; align-items: center; gap: 0.75rem; padding-right: 0.9rem; overflow: hidden; text-align: left; border-radius: 1rem; background: #141414; border: 1px solid #2f2f2f; }
-.plan-mini-pic { flex: none; width: 5rem; height: 4.6rem; display: flex; justify-content: center; overflow: hidden; background: #22262e; }
+.plan-mini-pic { flex: none; width: 5rem; height: 4.6rem; display: flex; justify-content: center; overflow: hidden; background: #101112; }
 
 /* réglages en tuiles */
 .set-tile { position: relative; height: 6.4rem; padding: 0.7rem 0.8rem; overflow: hidden; text-align: left; border-radius: 1rem; background: #141414; border: 1px solid #333; display: flex; flex-direction: column; align-items: flex-start; }
@@ -515,3 +515,63 @@ input[type="checkbox"]:disabled { opacity: 0.45; }
 .talk-card { background: #171717; border: 1px solid #333; border-radius: 0.9rem; padding: 0.6rem 0.8rem; }
 .talk-card-now { border-color: var(--key, #fff); }
 @media (prefers-reduced-motion: reduce) { .talk-alive, .talk-mic[aria-pressed="true"] { animation: none; } }
+
+/* ---- 4.92 : « Asphalte » (G21A, choix de Gabin) : plus de boîtes à bordure, une matière mate et une lumière venue du haut.
+   Trois niveaux : carte posée (--mat), bouton discret, creux (bloc noir DANS une carte). ---- */
+:root[data-theme="neon"] {
+  --grain: url('./assets/grain.png'); --mat: var(--grain), linear-gradient(180deg, #202123, #151617);
+  --mat-sh: inset 0 1px 0 rgb(255 255 255 / 0.09), 0 12px 22px -12px rgb(0 0 0 / 0.9);
+}
+:root[data-theme="neon"] body { background-color: #0c0d0e; }
+:root[data-theme="neon"] body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--grain), radial-gradient(120% 55% at 50% -8%, #25282b, #0c0d0e 62%); }
+:root[data-theme="neon"] .app-root { background: none; }
+:root[data-theme="neon"] :is(div, section, article, button, details, li, label)[class*="border-slate-"][class*="bg-slate-9"]:not([class*="bg-slate-95"]):not(.fixed),
+:root[data-theme="neon"] :is(.poster, .quest-poster, .plan-poster, .plan-mini, .set-tile, .msg-card, .talk-card, .notice) {
+  border-color: transparent; background: var(--mat); box-shadow: var(--mat-sh); }
+:root[data-theme="neon"] :is(div, section, article, button, details, li, label)[class*="border-slate-"][class*="bg-slate-95"]:not(.fixed),
+:root[data-theme="neon"] :is(.set-rows, .plan-steps > span, .qp-act, .qp-set:not([data-on]), .set-pill:not(.set-pill-done):not(.set-pill-now), .pose-btn:not([aria-checked="true"]), .cab-thumb:not([aria-pressed="true"])) {
+  border-color: transparent; background: rgb(0 0 0 / 0.3); box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.55), inset 0 -1px 0 rgb(255 255 255 / 0.05); }
+:root[data-theme="neon"] :is(button, a, label, span, div)[class*="border-slate-"][class*="bg-slate-8"]:not(.fixed) {
+  border-color: transparent; background: rgb(255 255 255 / 0.075); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07); }
+:root[data-theme="neon"] :is(.quest-poster.is-done) { box-shadow: var(--mat-sh), inset 0 0 0 1.5px #fbbf24; }
+:root[data-theme="neon"] .set-tile[data-hot] { box-shadow: var(--mat-sh), inset 0 0 0 1.5px var(--key); }
+:root[data-theme="neon"] :is(.border-t, .border-b, .divide-y > *)[class*="border-slate-"] { border-color: rgb(255 255 255 / 0.08); }
+:root[data-theme="neon"] .msg-behind { background: #18191a; border-color: transparent; }
+
+/* ---- 4.92 : personnage en studio (G23A) ---- */
+.fig-lit { filter: drop-shadow(0 0 1.6px rgb(var(--neon-rgb, 198 255 61) / 0.6)); }
+.poster-pic .fig-bg { display: none; }
+
+/* ---- 4.92 : un seul style de message (P19) : orange = à faire, framboise = attention, vert = bonne nouvelle ---- */
+.notice { --tone: var(--neon, #c6ff3d); position: relative; display: flex; align-items: center; gap: 0.5rem; min-height: 3.25rem; padding: 0.4rem 0.6rem 0.4rem 1.5rem; border-radius: 1.15rem; background: #1b1c1e; color: #e5e7e9; font-size: 0.82rem; line-height: 1.35; }
+.notice[data-tone="todo"], .msg-card[data-tone="todo"] { --tone: #ffb340; }
+.notice[data-tone="warn"], .msg-card[data-tone="warn"] { --tone: var(--key, #ff3d6e); }
+.notice::before, .msg-card::before { content: ''; position: absolute; left: 0.7rem; top: 0.7rem; bottom: 0.7rem; width: 4px; border-radius: 9px; background: var(--tone); box-shadow: 0 0 10px var(--tone); }
+.notice-t { flex: 1; min-width: 0; font-size: 0.9rem; font-weight: 700; line-height: 1.2; color: #fff; }
+.notice-btn, .msg-btn { flex-shrink: 0; padding: 0.45rem 0.85rem; border-radius: 99px; background: rgb(255 255 255 / 0.13); color: #fff; font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
+.notice-no { background: none; color: #a9adb1; padding: 0.45rem 0.5rem; }
+.notice-x { flex-shrink: 0; width: 1.9rem; height: 2.2rem; color: #a9adb1; }
+.notice-col { display: block; padding-top: 0.75rem; padding-bottom: 0.75rem; }
+.notice-col > * + * { margin-top: 0.5rem; }
+.notice-txt { display: block; min-height: 0; padding-top: 0.7rem; padding-bottom: 0.7rem; }
+.msg-card { --tone: var(--neon, #c6ff3d); border: 0; border-radius: 1.25rem; padding: 0.75rem 0.9rem 0.75rem 1.6rem; }
+
+/* ---- 4.92 : réglages de la séance en lignes (P18) ---- */
+.set-rows { border-radius: 1.15rem; padding: 0 0.9rem; background: #1b1c1e; }
+.set-row + .set-row { border-top: 1px solid rgb(255 255 255 / 0.08); }
+.set-row-b { width: 100%; min-height: 3.1rem; display: flex; align-items: center; gap: 0.75rem; text-align: left; }
+:root[data-theme="neon"] .set-row-b svg.art { color: #8d9094; }
+.set-row-l { font-size: 0.93rem; font-weight: 600; color: #fff; }
+.set-row-v { flex: 1; min-width: 0; text-align: right; font-size: 0.87rem; font-weight: 600; color: #b4b8bc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.set-row-c { color: #6b7074; font-size: 1.2rem; line-height: 1; transition: transform 0.18s; }
+.set-row-b[aria-expanded="true"] .set-row-c { transform: rotate(90deg); }
+.set-row-b[aria-expanded="true"] .set-row-v { color: var(--neon, #fff); }
+.set-row-o { padding: 0.1rem 0 0.85rem; }
+.set-row-o > * + * { margin-top: 0.5rem; }
+/* le micro flottant : opaque et cerclé de néon, impossible à rater */
+.fab-mic { background: #232527; box-shadow: inset 0 0 0 2px rgb(var(--neon-rgb, 198 255 61) / 0.65), 0 8px 20px rgb(0 0 0 / 0.7); }
+/* bordure transparente : la matière va jusqu'au bord (sinon un filet se voit) */
+:root[data-theme="neon"] :is(div, section, article, button, details, li, label)[class*="border-slate-"]:not(.fixed), :root[data-theme="neon"] :is(.poster, .quest-poster, .plan-poster, .plan-mini, .set-tile) { background-origin: border-box; }
+nav[aria-label="Navigation"] button { letter-spacing: -0.02em; }
+/* halo du grand rond : il s'éteint au bord de l'écran, pas au bord de la colonne (on voyait une bande plus claire) */
+@media (max-width: 767px) { .seance-page > .hero-zone { margin-left: -1rem; margin-right: -1rem; } }

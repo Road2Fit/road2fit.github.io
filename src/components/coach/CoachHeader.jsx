@@ -27,11 +27,11 @@ export function CoachHeader({ coach, guidedActive, onResumeGuided, trainingWeeks
       )}
 
       {trainingWeeks >= 6 && !w0.deload && !coach.cycleWeeks && (
-        <div className="bg-amber-950/30 border border-amber-500/40 rounded-xl p-3 text-xs text-amber-100 flex flex-wrap items-center justify-between gap-2">
+        <div className="notice notice-col" data-tone="todo">
           <span>
             Tu t’entraînes depuis <b>{trainingWeeks} semaines d’affilée</b>. Une semaine allégée (−10 % de charge, une série de moins) est une pratique courante pour récupérer. Les preuves directes sont limitées, à toi de voir.
           </span>
-          <button onClick={() => updateCoach({ deloadWeeks: [...(coach.deloadWeeks || []), weekStart0] })} className="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-black">
+          <button onClick={() => updateCoach({ deloadWeeks: [...(coach.deloadWeeks || []), weekStart0] })} className="notice-btn self-start">
             Activer la semaine allégée
           </button>
         </div>

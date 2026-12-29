@@ -57,7 +57,7 @@ describe('prochaine séance en deux lignes', () => {
     const h = await launch({ openCoach: true });
     open.push(h);
     await advance(h, 300);
-    await clickText(h, 'Choisir le jour / modifier');
+    await clickText(h, 'Modifier les exercices');
     const names = () => all(h, 'next-ex').map(r => r.querySelector('p').textContent.trim());
     const before = names();
     expect(before.length).toBeGreaterThan(2);
@@ -70,7 +70,7 @@ describe('prochaine séance en deux lignes', () => {
     await clickEl(h, p0().querySelector('[data-testid="ex-remove"]'));
     expect(names()).not.toContain(before[0]);
     expect(names()).toHaveLength(before.length - 1);
-    // l'encadré jour / groupes est ouvert juste après « Choisir le jour / modifier », puis se range derrière le crayon
+    // l'encadré jour / groupes est ouvert juste après « Modifier les exercices », puis se range derrière le crayon
     expect(one(h, 'plan-box')).toBeTruthy();
     await clickEl(h, one(h, 'plan-edit'));
     expect(one(h, 'plan-box')).toBeNull();

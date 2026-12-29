@@ -15,6 +15,7 @@ import { sessionFocus } from '../../coach/focus';
 import { card } from './ui';
 import { CustomSetsEditor } from './CustomSetsEditor';
 import { HomeOnceToggle } from './CoachPlace';
+import { isHomeDay, placeOf } from '../../coach/equipment';
 import { DayThemePicker } from './DayTheme';
 import { EX_STYLE_IDS, exStylesOf, styleInfo } from '../../coach/contraction';
 import { ZONES, canUnilateral, canZones, defaultZones, isPlank, isUnilateral, sideWord, withZones, zonesOf } from '../../lib/unilateral';
@@ -37,19 +38,30 @@ export function CoachNextSession({
   const [customFor, setCustomFor] = useState(null); // exercice dont on règle la forme personnalisée
   const [planEdit, setPlanEdit] = useState(false); // séance perso : jour, groupes, exercices à ajouter (derrière le crayon)
   const backup = !plan && coach && coach.planBackup && coach.planBackup.date >= today ? coach.planBackup : null;
+  // jour, thème, façon, lieu : quatre lignes ; sans séance à montrer, le jour reste dans l'encadré du crayon
+  const rows = !preview && !ov.program && shownSession && shownSession.exercises.length > 0;
+  const dayPick = (
+    <div className="flex flex-wrap items-center gap-2 text-xs">
+      <input type="date" aria-label="Jour de la séance" data-testid="plan-date" min={today} value={(plan ? plan.date : shownDate) || today}
+        onChange={e => { const d = e.target.value; if (!d || d < today) return; if (!plan) startCustom(); planDate(d); }} className="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white" />
+      {planDayInfo && planDayInfo.isMatch && <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold">match</span>}
+      {planDayInfo && planDayInfo.isVolley && <span className="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/40 font-bold">{planDayInfo.sport.icon} {planDayInfo.sport.label}</span>}
+    </div>
+  );
+  const atHome = isHomeDay(coach, shownDate);
   return (
     <section className={card}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-black text-white" data-testid="next-session-title"><Art name="dumbbell" />{preview ? 'Aperçu de la séance suivante' : 'Prochaine séance'} {plan ? <span className="text-xs text-pink-300 font-bold">· personnalisée</span> : null}</h3>
         {!plan && ov.hasExercises && !preview && (
-          <button onClick={() => { startCustom(); setPlanEdit(true); }} data-testid="plan-start" className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-100"><Art name="pencil" />Choisir le jour / modifier</button>
+          <button onClick={() => { startCustom(); setPlanEdit(true); }} data-testid="plan-start" className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-100"><Art name="pencil" />Modifier les exercices</button>
         )}
         {backup && (
           <button onClick={() => { updateCoach({ plan: backup, planBackup: null }); setPlanEdit(false); }} data-testid="plan-restore" className="px-3 py-1.5 rounded-lg bg-violet-900/50 border border-violet-500/40 text-xs font-bold text-violet-200"><Art name="repeat" />Revenir à ma séance perso</button>
         )}
         {plan && (
           <div className="flex items-center gap-1.5">
-            <button type="button" onClick={() => setPlanEdit(v => !v)} aria-expanded={planEdit} aria-label="Modifier le jour et les exercices" title="Modifier le jour et les exercices" data-testid="plan-edit"
+            <button type="button" onClick={() => setPlanEdit(v => !v)} aria-expanded={planEdit} aria-label="Modifier les exercices" title="Modifier les exercices" data-testid="plan-edit"
               className={`tap-free w-9 h-9 rounded-xl border flex items-center justify-center ${planEdit ? 'bg-pink-600 border-pink-400' : 'bg-slate-800 border-slate-700'}`}><Art name="pencil" size={18} bare /></button>
             <button onClick={() => { updateCoach({ plan: null, planBackup: plan }); setPlanEdit(false); }} data-testid="plan-reset" className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-100"><Art name="repeat" />Revenir à la proposition du coach</button>
           </div>
@@ -78,13 +90,7 @@ export function CoachNextSession({
 
       {plan && planEdit && (
         <div className="bg-slate-950 border border-pink-500/30 rounded-xl p-3 space-y-3" data-testid="plan-box">
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="font-bold text-slate-300">Jour de la séance :</span>
-            <input type="date" data-testid="plan-date" min={today} value={plan.date} onChange={e => planDate(e.target.value)} className="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white" />
-            <span className="text-slate-300 font-bold">{coachDayLabel(plan.date)}</span>
-            {planDayInfo.isMatch && <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold">match</span>}
-            {planDayInfo.isVolley && <span className="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/40 font-bold">{planDayInfo.sport.icon} {planDayInfo.sport.label}</span>}
-          </div>
+          {!rows && dayPick}
           <div className="space-y-2">
             <p className="text-xs font-bold text-slate-300">Ajouter un groupe musculaire :</p>
             <div className="flex flex-wrap gap-1.5">
@@ -152,8 +158,10 @@ export function CoachNextSession({
               return pf.id ? <span className="px-2 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-500/40 text-indigo-200 font-bold">{PROFILES[pf.id].label}</span> : null;
             })()}
           </div>
-          {!plan && !preview && !ov.program && <HomeOnceToggle coach={coach} date={shownDate} today={today} updateCoach={updateCoach} gameState={gameState} setGameState={setGameState} />}
-          {!preview && !ov.program && <DayThemePicker coach={coach} date={shownDate} today={today} updateCoach={updateCoach} gameState={gameState} setGameState={setGameState} customPlan={!!plan} />}
+          {rows && <DayThemePicker coach={coach} date={shownDate} today={today} updateCoach={updateCoach} gameState={gameState} setGameState={setGameState} customPlan={!!plan}
+            before={{ id: 'day', icon: 'calendar', label: 'Jour', value: shownDate === today ? 'Aujourd’hui' : coachDayLabel(shownDate), body: dayPick }}
+            after={!plan && placeOf(coach) !== 'home' ? { id: 'place', icon: 'compass', label: 'Lieu', value: atHome ? 'À la maison' : 'En salle', force: atHome,
+              body: <HomeOnceToggle coach={coach} date={shownDate} today={today} updateCoach={updateCoach} gameState={gameState} setGameState={setGameState} /> } : null} />}
           <div className="space-y-2">
             {shownSession.exercises.map(e => {
               const b = COACH_CHANGE_BADGES[e.change] || COACH_CHANGE_BADGES.new;

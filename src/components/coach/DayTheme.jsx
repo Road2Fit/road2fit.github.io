@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { Art } from '../Art';
 import { DAY_THEMES, dayTypeOf, setDayType } from '../../coach/dayTheme';
 import { AUTO_HELP, DAY_STYLES, dayStylesOf, plyoPackFor, plyoQuests, setDayStyle, toggleDayStyle } from '../../coach/contraction';
 import { EXERCISE_CATALOG } from '../../data/catalog';
@@ -8,7 +10,8 @@ import { makeQuestFromCatalog } from '../../lib/questFactory';
  * 4.42-4.43 : et la ou les façons de travailler (pauses iso, tenues iso, excentrique, explosif, pliométrie) : plusieurs à la
  * fois = séance mixte (Normale + Pliométrie, Normale + Pauses iso…) ; « Auto » = le coach gère tout (rien de choisi). Pliométrie sans exercice de sauts suivi : ceux du sport sont ajoutés.
  */
-export function DayThemePicker({ coach, date, today, updateCoach, gameState = null, setGameState = null, prefix = 'day-theme', customPlan = false }) {
+export function DayThemePicker({ coach, date, today, updateCoach, gameState = null, setGameState = null, prefix = 'day-theme', customPlan = false, before = null, after = null }) {
+  const [open, setOpen] = useState(null);
   if (!date || !updateCoach) return null;
   const cur = dayTypeOf(coach, date);
   const sty = dayStylesOf(coach, date);
@@ -33,18 +36,30 @@ export function DayThemePicker({ coach, date, today, updateCoach, gameState = nu
     <button key={id} type="button" onClick={fn} aria-pressed={on} data-testid={tid}
       className={`tap-free px-2.5 py-1.5 rounded-lg text-xs font-black border ${on ? 'bg-pink-600 border-pink-400 text-white' : 'bg-slate-900 border-slate-700 text-slate-300'}`}>{label}</button>
   );
+  // 4.92 (P18, choix de Gabin) : une ligne par réglage, ses options s'ouvrent au toucher (toujours montées, seulement cachées)
+  const row = ({ id, icon, label, value, body, force = false }) => {
+    const on = force || open === id;
+    return (
+      <div key={id} className="set-row">
+        <button type="button" className="set-row-b" onClick={() => setOpen(open === id ? null : id)} aria-expanded={on} data-testid={`${prefix}-row-${id}`}>
+          <Art name={icon} size={21} bare /><span className="set-row-l">{label}</span><span className="set-row-v">{value}</span><span className="set-row-c" aria-hidden="true">›</span>
+        </button>
+        <div className={on ? 'set-row-o' : 'hidden'}>{body}</div>
+      </div>
+    );
+  };
   return (
-    <div className="space-y-2" data-testid={prefix}>
-      <div className="space-y-1">
-        <p className="text-xs font-bold text-slate-400">Thème de la séance</p>
+    <div className="set-rows" data-testid={prefix}>
+      {before && row(before)}
+      {row({ id: 'theme', icon: 'target', label: 'Thème', value: cur ? DAY_THEMES.find(t => t.id === cur).short : 'Auto', body: <>
         {customPlan && <p className="text-[11px] text-slate-500" data-testid={`${prefix}-custom-note`}>Ta liste perso garde ses exercices ; choisir un thème la remplace par celle du coach pour ce thème.</p>}
         <div className="flex flex-wrap gap-1.5">
           {chip('auto', 'Auto', !cur, () => pick(null), `${prefix}-auto`)}
           {DAY_THEMES.map(t => chip(t.id, t.short, cur === t.id, () => pick(t.id), `${prefix}-${t.id}`))}
         </div>
-      </div>
-      <div className="space-y-1">
-        <p className="text-xs font-bold text-slate-400">Façon de travailler <span className="font-normal text-slate-500">(plusieurs possibles ; pour un seul exercice : son crayon)</span></p>
+      </> })}
+      {row({ id: 'style', icon: 'bolt', label: 'Façon', value: sty.length ? DAY_STYLES.filter(x => sty.includes(x.id)).map(x => x.short).join(' + ') : 'Auto', body: <>
+        <p className="text-xs text-slate-400">Plusieurs possibles. Pour un seul exercice : son crayon.</p>
         <div className="flex flex-wrap gap-1.5">
           {chip('auto', 'Auto', !sty.length, () => updateCoach({ dayStyles: setDayStyle(coach, date, null, today) }), `${prefix}-style-auto`)}
           {DAY_STYLES.map(s => chip(s.id, s.short, sty.includes(s.id), () => toggle(s.id), `${prefix}-style-${s.id}`))}
@@ -62,7 +77,8 @@ export function DayThemePicker({ coach, date, today, updateCoach, gameState = nu
             {sty.filter(x => x !== 'plyo').length > 1 && <li className="text-[11px] text-slate-400">Séance mixte : le coach répartit ces façons entre les exercices (l’explosif sur les gros exercices). Chaque exercice reste réglable au crayon.</li>}
           </ul>
         )}
-      </div>
+      </> })}
+      {after && row(after)}
     </div>
   );
 }

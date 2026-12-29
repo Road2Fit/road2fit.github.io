@@ -4,7 +4,6 @@ import { card } from './ui';
 import { missingPlyo, plyoPerWeek } from '../../coach/contraction';
 import { sportPerf } from '../../data/sportPerf';
 import { armOn, startArm } from '../../coach/goalSetup';
-import { Art } from '../Art';
 import { STYLE_LABEL } from './perfLabels';
 import { makeQuestFromCatalog } from '../../lib/questFactory';
 import { sportInfo } from '../../data/sports';
@@ -17,11 +16,10 @@ export function ArmInvite({ gameState, setGameState }) {
   const arm = sportPerf(sp.id).arm;
   if (!arm || !c.sport || c.armAsked === sp.id || armOn(gameState, sp.id)) return null;
   return (
-    <section data-testid="notif-arm" className="rounded-2xl border border-pink-400/50 bg-slate-900/80 px-3 py-1.5 flex items-center gap-2">
-      <Art name="target" size={22} bare />
-      <span className="flex-1 min-w-0 text-sm font-black text-white leading-tight">{sp.cap} : priorité au {arm.label} ?</span>
-      <button type="button" onClick={() => setGameState(prev => startArm(prev, sp.id, getTodayISODate()))} data-testid="notif-arm-yes" className="shrink-0 px-3 py-1.5 rounded-xl bg-pink-600 text-white text-xs font-black">Oui</button>
-      <button type="button" onClick={() => setGameState(prev => ({ ...prev, coach: { ...prev.coach, armAsked: sp.id } }))} data-testid="notif-arm-no" className="shrink-0 px-3 py-1.5 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold">Non</button>
+    <section data-testid="notif-arm" className="notice">
+      <span className="notice-t">{sp.cap} : priorité au {arm.label} ?</span>
+      <button type="button" onClick={() => setGameState(prev => startArm(prev, sp.id, getTodayISODate()))} data-testid="notif-arm-yes" className="notice-btn">Oui</button>
+      <button type="button" onClick={() => setGameState(prev => ({ ...prev, coach: { ...prev.coach, armAsked: sp.id } }))} data-testid="notif-arm-no" className="notice-btn notice-no">Non</button>
     </section>
   );
 }

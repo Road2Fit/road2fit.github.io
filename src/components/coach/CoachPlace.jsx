@@ -69,10 +69,9 @@ export function EquipNotice({ gameState, setGameState, triggerToast }) {
   const { run, toAdd } = useSwap(gameState, setGameState, triggerToast);
   if (!undoableQuests(gameState).length || !toAdd.length) return null;
   return (
-    <section data-testid="notif-equip" className="rounded-2xl border border-amber-500/50 bg-slate-900/80 px-3 py-1.5 flex items-center gap-2">
-      <Art name="lifter" size={22} bare />
-      <span className="flex-1 min-w-0 text-sm font-black text-white leading-tight">{toAdd.length} exercice{toAdd.length > 1 ? 's' : ''} à remplacer pour la maison</span>
-      <button type="button" onClick={run} data-testid="equip-swap" className="shrink-0 px-3 py-1.5 rounded-xl bg-pink-600 text-white text-xs font-black">Remplacer</button>
+    <section data-testid="notif-equip" className="notice" data-tone="todo">
+      <span className="notice-t">{toAdd.length} exercice{toAdd.length > 1 ? 's' : ''} à remplacer pour la maison</span>
+      <button type="button" onClick={run} data-testid="equip-swap" className="notice-btn">Remplacer</button>
     </section>
   );
 }

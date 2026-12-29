@@ -7,6 +7,7 @@ import { applyUiPrefs, readUiPrefs } from './lib/uiPrefs';
 import { applyEdition } from './edition';
 import { startErrorReport } from './lib/errorReport';
 import { startWheelHScroll } from './lib/hScroll';
+import { endSplash } from './lib/splash';
 
 if (import.meta.env.PROD) startErrorReport();
 import './styles.css';
@@ -14,6 +15,7 @@ import './styles.css';
 applyEdition();
 applyUiPrefs(readUiPrefs());
 createRoot(document.getElementById('root')).render(<ErrorBoundary><App /></ErrorBoundary>);
+endSplash();
 // fenêtre ouverte : la page derrière ne défile plus (téléphone compris)
 startScrollLock();
 // rangées qui défilent sur le côté (groupes d'exercices, pages du Coach) : la molette de la souris les fait glisser

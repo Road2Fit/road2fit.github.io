@@ -1,4 +1,3 @@
-import { Art } from './Art';
 import { BottomCard, CardButton } from './BottomCard';
 import { useEffect, useState } from 'react';
 
@@ -28,7 +27,7 @@ export function UpdateBanner() {
     );
   }
   return (
-    <BottomCard rank={4} testId="update-banner" icon={<Art name="sparkle" size={28} bare />} title="Une nouvelle version est disponible" closeLabel="Plus tard" onClose={() => setSmall(true)}
+    <BottomCard rank={4} testId="update-banner" title="Une nouvelle version est disponible" closeLabel="Plus tard" onClose={() => setSmall(true)}
       action={<CardButton onClick={() => window.location.reload()}>Rafraîchir</CardButton>}>
       {note.title && <p className="text-xs text-slate-300 mt-0.5 line-clamp-3">{note.version ? `${note.version} : ` : ''}{note.title}</p>}
     </BottomCard>

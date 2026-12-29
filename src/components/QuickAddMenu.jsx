@@ -36,7 +36,7 @@ export function QuickAddMenu({ onCourse, onExercise, onTimer, onVoice, voiceBadg
         )}
         {!open && onVoice && (
           <button type="button" onClick={onVoice} aria-label="Dicter ma séance" title="Dicter ma séance" data-testid="fab-voice"
-            className="relative w-14 h-14 rounded-full flex items-center justify-center shadow-xl bg-slate-800 border border-slate-600">
+            className="fab-mic relative w-14 h-14 rounded-full flex items-center justify-center">
             <Art name="mic" size={28} bare />
             {voiceBadge && <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-rose-500 border-2 border-slate-950 animate-pulse" data-testid="fab-voice-badge" aria-label="Nouveau : dicter ta prochaine séance" />}
           </button>

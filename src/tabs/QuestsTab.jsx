@@ -159,7 +159,7 @@ export function QuestsTab({
     <div className="space-y-4">
       {gameState.quests.length > 0 && (
         <button type="button" onClick={() => setShowTable(true)} data-testid="maxima-open"
-          className="tap-free w-full flex items-center gap-3 rounded-2xl border border-amber-400/50 bg-amber-500/10 px-4 py-2.5 text-left">
+          className="tap-free w-full flex items-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 px-4 py-2.5 text-left">
           <span className="text-xl">🏆</span>
           <span className="flex-1">
             <span className="block text-sm font-black text-white">Mes maxima</span>
@@ -231,8 +231,8 @@ export function QuestsTab({
                   <ExoPic catalogId={quest.catalogId} name={quest.name} play className="w-full h-28 bg-slate-950" fallback={<span className="w-full h-full flex items-center justify-center text-5xl">{quest.icon}</span>} />
                   <span className="flex-1 w-full px-2.5 pt-1.5 pb-2 flex flex-col">
                     <span className="flex-1 text-sm font-bold text-white leading-tight line-clamp-2">{quest.name}</span>
-                    <span className="mt-1 h-7 flex items-center justify-between gap-1">
-                      {cur ? <span className="disp c-neon text-2xl leading-none whitespace-nowrap" data-testid="quest-now">{cur.value} <span className="text-base">{cur.unit}</span></span> : <span className="text-xs text-slate-500">pas encore fait</span>}
+                    <span className="mt-1 h-8 flex items-center justify-between gap-1">
+                      {cur ? <span className="disp c-neon text-3xl leading-none whitespace-nowrap" data-testid="quest-now">{cur.value} <span className="text-base">{cur.unit}</span></span> : <span className="text-xs text-slate-500">pas encore fait</span>}
                       <Spark values={sparkValues(quest)} />
                     </span>
                   </span>

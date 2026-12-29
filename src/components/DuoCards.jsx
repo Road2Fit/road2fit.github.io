@@ -26,18 +26,18 @@ export function DuoCards({ duo, compact = false }) {
         const when = formatDayFr(r.date);
         const head = r.status === 'accepted' ? `Séance à deux avec ${who}, ${when}` : r.mine ? `Invitation envoyée à ${who} pour ${when}` : `${who} t’invite à une séance à deux, ${when}`;
         return (
-          <section key={r.id} data-testid={`duo-${r.status === 'accepted' ? 'accepted' : r.mine ? 'out' : 'in'}`} className="rounded-2xl border border-sky-400/60 bg-sky-500/10 px-3 py-2 space-y-1.5">
-            <p className="text-sm font-black text-white leading-tight">🤝 {head}</p>
+          <section key={r.id} data-testid={`duo-${r.status === 'accepted' ? 'accepted' : r.mine ? 'out' : 'in'}`} className="notice notice-col">
+            <p className="text-sm font-black text-white leading-tight">{head}</p>
             <p className="text-[11px] text-slate-300">{duoThemeLabel(r.theme)}{r.status === 'accepted' ? ` · ${(r.plan && r.plan.ex ? r.plan.ex.length : 0)} exercices en commun, mêmes séries et répétitions, chacun ses charges` : r.mine ? ' · en attente de sa réponse' : ' · mêmes exercices, séries et répétitions pour vous deux, chacun ses charges'}</p>
             <div className="flex gap-2">
               {!r.mine && r.status === 'pending' && (
                 <>
-                  <button type="button" disabled={!!busy} onClick={() => act(duo.accept, r, 'Accepté : la séance à deux est dans ton Coach ce jour-là.')} data-testid="duo-accept" className="flex-1 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-black disabled:opacity-40">{busy === r.id ? '…' : 'Accepter'}</button>
-                  <button type="button" disabled={!!busy} onClick={() => act(duo.decline, r, 'Invitation refusée.')} data-testid="duo-decline" className="flex-1 py-1.5 rounded-lg bg-slate-800 text-slate-200 text-xs font-bold disabled:opacity-40">Refuser</button>
+                  <button type="button" disabled={!!busy} onClick={() => act(duo.accept, r, 'Accepté : la séance à deux est dans ton Coach ce jour-là.')} data-testid="duo-accept" className="notice-btn flex-1 disabled:opacity-40">{busy === r.id ? '…' : 'Accepter'}</button>
+                  <button type="button" disabled={!!busy} onClick={() => act(duo.decline, r, 'Invitation refusée.')} data-testid="duo-decline" className="notice-btn notice-no flex-1 disabled:opacity-40">Refuser</button>
                 </>
               )}
               {(r.mine || r.status === 'accepted') && (
-                <button type="button" disabled={!!busy} onClick={() => act(duo.cancel, r, 'Séance à deux annulée.')} data-testid="duo-cancel" className="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 text-xs font-bold disabled:opacity-40">Annuler</button>
+                <button type="button" disabled={!!busy} onClick={() => act(duo.cancel, r, 'Séance à deux annulée.')} data-testid="duo-cancel" className="notice-btn notice-no disabled:opacity-40">Annuler</button>
               )}
             </div>
           </section>

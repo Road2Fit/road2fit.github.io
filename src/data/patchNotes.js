@@ -2,6 +2,18 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.92',
+    date: '2026-12-29',
+    title: 'Un look plus soigné',
+    items: [
+      'Nouvelle matière « asphalte » : des cartes mates éclairées par le haut, sans contours, et une nouvelle écriture plus nette.',
+      'Le personnage est éclairé comme en studio, avec le reflet du néon au sol.',
+      'Prochaine séance : jour, thème, façon de travailler et lieu tiennent en quatre lignes. Touche une ligne pour la changer.',
+      'Tous les messages ont le même style : barre orange = à faire, framboise = attention, couleur du néon = bonne nouvelle ou question.',
+      'À l’ouverture, le logo s’allume comme un vrai néon.',
+    ],
+  },
+  {
     version: '4.91.2',
     date: '2026-12-29',
     title: 'L’accueil ne défile plus',

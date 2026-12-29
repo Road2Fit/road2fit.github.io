@@ -490,36 +490,32 @@ export function CoachPanel({
       <DuoCards duo={duo} compact />
       {/* séance prévue ces derniers jours et pas faite : une ligne, la faire maintenant en un geste */}
       {missedSession && sessionToStart && !guidedActive && (
-        <section data-testid="missed-session" className="rounded-2xl border border-amber-400/60 bg-amber-500/10 px-3 py-1.5 flex items-center gap-2">
-          <Art name="calendar" size={22} bare />
-          <span className="flex-1 min-w-0 text-sm font-black text-white leading-tight">Séance de {formatDayFr(missedSession.iso)} pas faite</span>
-          <button type="button" data-testid="missed-session-start" onClick={() => onStartGuided(sessionToStart)} className="shrink-0 px-3 py-1.5 rounded-xl bg-pink-600 text-white text-xs font-black">La faire</button>
-          <button type="button" onClick={() => updateCoach({ missedDismissed: [...(coach.missedDismissed || []), missedSession.iso].slice(-10) })} aria-label="Ignorer" className="shrink-0 w-8 h-8 rounded-xl bg-slate-800 text-slate-300 text-sm font-black">✕</button>
+        <section data-testid="missed-session" className="notice" data-tone="todo">
+          <span className="notice-t">Séance de {formatDayFr(missedSession.iso)} pas faite</span>
+          <button type="button" data-testid="missed-session-start" onClick={() => onStartGuided(sessionToStart)} className="notice-btn">La faire</button>
+          <button type="button" onClick={() => updateCoach({ missedDismissed: [...(coach.missedDismissed || []), missedSession.iso].slice(-10) })} aria-label="Ignorer" className="notice-x">✕</button>
         </section>
       )}
       <EquipNotice gameState={gameState} setGameState={setGameState} />
       <CardioInvite gameState={gameState} setGameState={setGameState} />
       {!hasGoal && (
-        <section data-testid="notif-goal" className="rounded-2xl border border-pink-400/50 bg-slate-900/80 px-3 py-1.5 flex items-center gap-2">
-          <Art name="target" size={22} bare />
-          <span className="flex-1 min-w-0 text-sm font-black text-white leading-tight">Quel est ton objectif ?</span>
-          <button type="button" onClick={() => setSheet('goal')} data-testid="goal-open" className="shrink-0 px-3 py-1.5 rounded-xl bg-pink-600 text-white text-xs font-black">Choisir</button>
+        <section data-testid="notif-goal" className="notice">
+          <span className="notice-t">Quel est ton objectif ?</span>
+          <button type="button" onClick={() => setSheet('goal')} data-testid="goal-open" className="notice-btn">Choisir</button>
         </section>
       )}
       <ArmInvite gameState={gameState} setGameState={setGameState} />
       {!coach.program && !coach.noCoach && (
-        <section data-testid="notif-program" className="rounded-2xl border border-slate-700 bg-slate-900/80 px-3 py-1.5 flex items-center gap-2">
-          <Art name="clipboard" size={22} bare />
-          <span className="flex-1 min-w-0 text-sm font-black text-white leading-tight">Tu as déjà un coach ?</span>
-          <button type="button" onClick={() => setSheet('program')} data-testid="program-open" className="shrink-0 px-3 py-1.5 rounded-xl bg-pink-600 text-white text-xs font-black">Oui</button>
-          <button type="button" onClick={() => updateCoach({ noCoach: true })} data-testid="notif-program-no" className="shrink-0 px-3 py-1.5 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold">Non</button>
+        <section data-testid="notif-program" className="notice">
+          <span className="notice-t">Tu as déjà un coach ?</span>
+          <button type="button" onClick={() => setSheet('program')} data-testid="program-open" className="notice-btn">Oui</button>
+          <button type="button" onClick={() => updateCoach({ noCoach: true })} data-testid="notif-program-no" className="notice-btn notice-no">Non</button>
         </section>
       )}
       {coach.program && coach.program.askTakeOver && (
-        <section data-testid="notif-takeover" className="rounded-2xl border border-amber-400/60 bg-amber-500/10 px-3 py-1.5 flex items-center gap-2">
-          <Art name="clipboard" size={22} bare />
-          <span className="flex-1 min-w-0 text-sm font-black text-white leading-tight">Après ton programme, l’appli prend le relais ?</span>
-          <button type="button" onClick={() => setSheet('program')} data-testid="program-open" className="shrink-0 px-3 py-1.5 rounded-xl bg-pink-600 text-white text-xs font-black">Répondre</button>
+        <section data-testid="notif-takeover" className="notice" data-tone="todo">
+          <span className="notice-t">Après ton programme, l’appli prend le relais ?</span>
+          <button type="button" onClick={() => setSheet('program')} data-testid="program-open" className="notice-btn">Répondre</button>
         </section>
       )}
       </div>

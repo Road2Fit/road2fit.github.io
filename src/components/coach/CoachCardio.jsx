@@ -136,11 +136,10 @@ export function CardioInvite({ gameState, setGameState }) {
   if (c.on || c.asked) return null;
   const weight = cardioGoalFromMain(gameState) === 'weight';
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-3 flex items-center gap-3" data-testid="cardio-invite">
-      <Art name="heart" size={28} bare />
-      <p className="flex-1 text-sm font-bold text-slate-100">{weight ? 'Ajouter du cardio pour perdre du poids ?' : 'Entraîner aussi ton cœur ?'}</p>
-      <button type="button" data-testid="cardio-invite-yes" onClick={() => setCardio(setGameState, { on: true, asked: true, goal: cardioGoalFromMain(gameState), perWeek: 2, minutes: 30 })} className="px-3 py-2 rounded-lg bg-pink-600 text-white text-xs font-black">Oui</button>
-      <button type="button" data-testid="cardio-invite-no" onClick={() => setCardio(setGameState, { asked: true })} className="px-3 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">Non merci</button>
+    <section className="notice" data-testid="cardio-invite">
+      <p className="notice-t">{weight ? 'Ajouter du cardio pour perdre du poids ?' : 'Entraîner aussi ton cœur ?'}</p>
+      <button type="button" data-testid="cardio-invite-yes" onClick={() => setCardio(setGameState, { on: true, asked: true, goal: cardioGoalFromMain(gameState), perWeek: 2, minutes: 30 })} className="notice-btn">Oui</button>
+      <button type="button" data-testid="cardio-invite-no" onClick={() => setCardio(setGameState, { asked: true })} className="notice-btn notice-no">Non merci</button>
     </section>
   );
 }
