@@ -392,10 +392,10 @@ export function CoachChat(props) {
         </button>
       ) : (
         <button type="button" onClick={() => setOpen(true)} data-testid="coach-chat-open"
-          className={`w-full flex items-center gap-3 rounded-2xl border border-pink-400/50 bg-slate-900 px-4 text-left ${props.slim ? 'py-1.5' : 'py-3'}`}>
-          <span className="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center shrink-0"><Art name="coach" size={26} bare /></span>
+          className={`w-full flex items-center gap-3 rounded-2xl border border-slate-800 bg-slate-900 px-4 text-left ${props.slim ? 'py-1.5' : 'py-3'}`}>
+          <span className="w-10 h-10 rounded-xl bg-slate-950 flex items-center justify-center shrink-0"><Art name="coach" size={26} bare /></span>
           <span className="flex-1 font-black text-white">Parle à ton coach</span>
-          <span className="text-slate-400 font-black">›</span>
+          <span className="text-pink-300 font-black" aria-hidden="true">›</span>
         </button>
       )}
       {open && (

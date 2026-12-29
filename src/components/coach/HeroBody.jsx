@@ -3,15 +3,15 @@ import { BodyPic } from '../ExoPic';
 // Grand rond (4.93, G22C choisi par Gabin) : mannequin gris, muscles du jour allumés en néon, de face et de dos.
 const MANNEQUIN = { skin: 's3', body: 'm', hair: 'short', hairColor: 'black', top: 'tank', topColor: 'black', bottom: 'shorts', bottomColor: 'graphite', shoeColor: 'white' };
 
-/** `own` : MON personnage en couleurs (réglage « personnage sur l'accueil ») au lieu du mannequin. */
+/** `own` : MON personnage (réglage « personnage sur l'accueil ») au lieu du mannequin. Toujours en noir et blanc :
+ *  seuls les muscles sont en couleur, sinon une tenue de la couleur du néon les cache (4.93.1, Gabin). */
 export function HeroBody({ main, second = [], own = false, look = null }) {
   const p = { main, second };
-  if (own) return <span className="hero-body" data-testid="session-muscles"><BodyPic {...p} className="lit-muscles h-full" /></span>;
   const woman = !!look && look.body === 'f';
-  const avatar = { ...MANNEQUIN, body: woman ? 'f' : 'm', hair: woman ? 'bun' : 'short' };
+  const avatar = own ? null : { ...MANNEQUIN, body: woman ? 'f' : 'm', hair: woman ? 'bun' : 'short' };
   return (
     <span className="hero-body" data-testid="session-muscles">
-      <BodyPic main={[]} avatar={avatar} className="hero-grey h-full" />
+      <BodyPic main={[]} avatar={avatar} className={`hero-grey h-full ${own ? 'hero-own' : ''}`} />
       <BodyPic {...p} avatar={avatar} className="lit-muscles only-muscles h-full" />
     </span>
   );

@@ -2,6 +2,12 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.93.1',
+    date: '2026-12-29',
+    title: 'Les muscles ressortent mieux',
+    items: ['Dans le grand rond, ton personnage passe en noir et blanc : seuls les muscles du jour sont en couleur. Le titre est aussi plus loin du bord.', 'Le bouton « Parle à ton coach » a la même matière que les autres cartes.'],
+  },
+  {
     version: '4.93',
     date: '2026-12-29',
     title: 'Tes muscles du jour s’allument',
