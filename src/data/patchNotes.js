@@ -2,6 +2,14 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.83',
+    date: '2026-12-29',
+    title: 'Le nom de l’appli sur ta carte',
+    items: [
+      '« Ma carte Road2Fit » est écrit au-dessus de ton prénom, à l’écran et sur l’image partagée.',
+    ],
+  },
+  {
     version: '4.82',
     date: '2026-12-29',
     title: 'Tes amis avec leur personnage, objectifs plus clairs',

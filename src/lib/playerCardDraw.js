@@ -28,6 +28,7 @@ export function drawPlayerCard(g, data, C, body, k = 1) {
   g.textBaseline = 'alphabetic'; g.textAlign = 'left';
   g.fillStyle = C.accent; g.font = big(170); g.fillText(String(data.level), 62, 196);
   g.fillStyle = C.key; fit(data.rank, 52, 230); g.fillText(data.rank, 64, 254);
+  g.fillStyle = C.key; g.font = `800 25px ${C.font}`; g.fillText('MA CARTE ROAD2FIT', 64, 660);
   g.fillStyle = '#ffffff'; fit(data.name, 72, 240); g.fillText(data.name, 64, 728);
   data.scores.forEach((s, i) => {
     const x = i % 2 ? 344 : 64; const y = 806 + Math.floor(i / 2) * 60;
