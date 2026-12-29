@@ -110,7 +110,7 @@ export function CoachSettings({
       {/* 4.75 : durée estimée adaptée au rythme réel, mesuré pendant les séances guidées */}
       <div className="text-xs" data-testid="pace">
         <label className="flex items-center gap-2 text-slate-300 font-bold">
-          <input type="checkbox" checked={!coach.paceOff} onChange={e => updateCoach({ paceOff: !e.target.checked })} data-testid="pace-on" className="w-4 h-4 accent-pink-500" />
+          <input type="checkbox" checked={!coach.paceOff} onChange={e => updateCoach({ paceOff: !e.target.checked })} data-testid="pace-on" className="w-4 h-4" />
           Durée estimée adaptée à mon rythme
         </label>
         {!coach.paceOff && <p className="text-slate-400 mt-1" data-testid="pace-text">{paceText() || 'Se règle toute seule à partir de ta prochaine séance guidée.'}</p>}

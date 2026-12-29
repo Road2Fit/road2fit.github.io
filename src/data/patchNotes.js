@@ -2,6 +2,15 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.86',
+    date: '2026-12-29',
+    title: 'Des cases à cocher néon',
+    items: [
+      'Partout dans l’appli, les cases à cocher prennent la couleur de ton néon, et elles sont plus grandes.',
+      'Les curseurs, les calendriers et la barre de défilement suivent aussi : plus de bleu qui dénote.',
+    ],
+  },
+  {
     version: '4.85',
     date: '2026-12-29',
     title: 'Prends la pose',

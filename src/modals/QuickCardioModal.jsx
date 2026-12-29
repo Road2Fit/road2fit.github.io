@@ -116,7 +116,7 @@ export function QuickCardioModal({
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-400 mb-1">Intensité RPE ({quickCardioRpe}/10)</label>
-              <input type="range" min="1" max="10" value={quickCardioRpe} onChange={e => setQuickCardioRpe(Number(e.target.value))} className="w-full accent-emerald-500 mt-2" />
+              <input type="range" min="1" max="10" value={quickCardioRpe} onChange={e => setQuickCardioRpe(Number(e.target.value))} className="w-full mt-2" />
             </div>
           </div>
 

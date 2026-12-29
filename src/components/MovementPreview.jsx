@@ -168,7 +168,7 @@ export function MovementPreview({ initial = null }) {
             <div className="flex flex-wrap items-center gap-2 bg-slate-950/60 border border-slate-800 rounded-xl p-2">
               <button type="button" onClick={() => setPlaying(p => !p)} className="px-3 py-2 rounded-xl bg-sky-600 text-white text-sm font-black">{playing ? 'Pause' : '▶ Lecture'}</button>
               <label className="flex items-center gap-1.5 text-xs font-bold text-slate-400">Vitesse
-                <input type="range" min="0.25" max="2" step="0.05" value={speed} data-testid="speed" onChange={e => setSpeed(Number(e.target.value))} className="w-20 accent-sky-400" />
+                <input type="range" min="0.25" max="2" step="0.05" value={speed} data-testid="speed" onChange={e => setSpeed(Number(e.target.value))} className="w-20" />
                 <span className="tabular-nums text-slate-200">{speed.toFixed(1).replace('.', ',')}×</span>
               </label>
               <button type="button" onClick={() => setShowMuscles(v => !v)} aria-pressed={showMuscles} data-testid="toggle-muscles" className={`px-3 py-2 rounded-xl border text-sm font-bold ${showMuscles ? 'bg-rose-700 border-rose-400 text-white' : 'bg-slate-800 border-slate-600 text-slate-200'}`}>Muscles</button>
@@ -177,7 +177,7 @@ export function MovementPreview({ initial = null }) {
               <input
                 type="range" min="0" max="100" value={Math.round(u * 100)} aria-label="Position dans le mouvement" data-testid="position"
                 onChange={e => { setPlaying(false); setPhase(phaseOfU(Number(e.target.value) / 100, scene.loop, eff)); }}
-                className="w-full accent-sky-400"
+                className="w-full"
               />
             </div>
             <div className="flex justify-end">

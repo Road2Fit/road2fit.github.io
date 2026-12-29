@@ -47,7 +47,7 @@ export function ExpertFields({ exp, onChange }) {
       </div>
       <BreakPicker value={exp.breakMonths} onChange={v => onChange({ breakMonths: v })} />
       <label className="flex items-start gap-2 text-xs text-slate-300">
-        <input type="checkbox" checked={!!exp.rir} onChange={e => onChange({ rir: e.target.checked })} className="mt-0.5 accent-sky-400" data-testid="xp-rir" />
+        <input type="checkbox" checked={!!exp.rir} onChange={e => onChange({ rir: e.target.checked })} className="mt-0.5" data-testid="xp-rir" />
         <span>Je sais estimer mes répétitions en réserve (RPE) : le coach et « Mes maxima » tiennent compte de mon ressenti.</span>
       </label>
       <div>

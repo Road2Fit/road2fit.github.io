@@ -186,7 +186,7 @@ export function OnboardingModal({ sync, setGameState, onDone, triggerToast }) {
                 return (
                   <div key={c.id} className={`rounded-xl border p-2.5 ${on ? 'border-sky-500/60 bg-sky-950/20' : 'border-slate-800 bg-slate-900'}`}>
                     <label className="flex items-center gap-2 text-sm font-bold text-white">
-                      <input type="checkbox" checked={on} onChange={() => toggleEx(c.id)} data-testid={`ex-${c.id}`} className="accent-sky-400 w-4 h-4" />
+                      <input type="checkbox" checked={on} onChange={() => toggleEx(c.id)} data-testid={`ex-${c.id}`} className=" w-4 h-4" />
                       <span>{c.icon} {c.name}</span>
                     </label>
                     {on && a.level !== 'beginner' && c.unit === 'kg' && (
