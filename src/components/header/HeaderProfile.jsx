@@ -9,8 +9,9 @@ import { JigglypuffAvatar } from '../JigglypuffAvatar';
 import { NeutralAvatar } from '../NeutralAvatar';
 import { getAllEntries } from '../../lib/quests';
 import { weekStreak } from '../../lib/xp';
-import { Permit } from './Permit';
-import { RoadHero } from './RoadHero';
+import { PlayerCard } from './PlayerCard';
+import { ProfileHero } from './ProfileHero';
+import { coinsLeft } from '../../anim/shop';
 import { NEUTRAL, pick } from '../../edition';
 
 const chip = 'px-2.5 py-1 rounded-full text-xs font-bold border flex items-center gap-1';
@@ -43,7 +44,7 @@ export function HeaderProfile({
   const unreadNotes = useUnreadNotes();
   const [open, setOpen] = useState(false);
   const [showWeight, setShowWeight] = useState(false);
-  const [permit, setPermit] = useState(false);
+  const [card, setCard] = useState(false);
   // ouvrir directement le suivi du poids depuis ailleurs (événement rondoufit-open-weight)
   useEffect(() => {
     const h = () => { setOpen(true); setShowWeight(true); };
@@ -57,6 +58,8 @@ export function HeaderProfile({
   const weeks = useMemo(() => (open ? weekStreak(gameState, getTodayISODate()) : 0), [open, gameState.quests]);
   const locked = !!levelInfo.locked;
   const syncProblem = syncStatus === 'off' || syncStatus === 'error';
+  const coins = coinsLeft(levelInfo.level, gameState.avatarOwned);
+  const openAvatar = () => { setOpen(false); try { window.dispatchEvent(new CustomEvent('rondoufit-avatar')); } catch (e) { /* rien */ } };
   const go = tab => { setOpen(false); setActiveTab(tab); };
 
   return (
@@ -90,21 +93,18 @@ export function HeaderProfile({
         <div className="fixed inset-0 z-[65] bg-slate-950/85 backdrop-blur-sm flex items-start justify-center px-3 pt-14 pb-6 overflow-y-auto" onClick={() => setOpen(false)}>
           <div className="relative w-full max-w-md bg-slate-900 border border-slate-700 rounded-3xl p-5 space-y-4 overflow-hidden" onClick={e => e.stopPropagation()} role="dialog" aria-label="Mon profil" data-testid="profile-sheet">
             <button type="button" onClick={() => setOpen(false)} aria-label="Fermer" className="absolute top-3 right-3 z-10 w-9 h-9 rounded-lg bg-slate-800 text-slate-300 font-black">✕</button>
-            <RoadHero level={levelInfo.level} locked={locked} />
+            <ProfileHero locked={locked} />
             <div>
+              <p className="text-sm font-black uppercase c-key leading-tight" data-testid="profile-rank">{levelInfo.rank.title}</p>
               <div className="flex items-end justify-between gap-3">
-                <p className="disp text-4xl leading-none text-white truncate min-w-0">{hero || pick('Rondoudou', 'Moi')}</p>
-                <p className="disp text-2xl leading-none c-key shrink-0" data-testid="profile-rank">{levelInfo.rank.title}</p>
+                <p className="disp text-4xl leading-none text-white">Niveau {levelInfo.level}</p>
+                <button type="button" onClick={openAvatar} data-testid="profile-coins" aria-label={`${coins} pièces pour la boutique de ton personnage`} className="flex items-center gap-2 disp text-3xl leading-none text-white shrink-0"><Art name="gem" size={22} bare />{coins}</button>
               </div>
               {title.id && <p className="mt-1.5 text-xs font-bold text-slate-300">{title.label}</p>}
               <div className="mt-2.5 w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
                 <div className={`h-full rounded-full bg-gradient-to-r ${theme.bar}`} style={{ width: `${levelInfo.progressPct}%` }} />
               </div>
-              <div className="mt-1 flex justify-between text-xs font-bold text-slate-400">
-                <span>Niveau {levelInfo.level}</span>
-                <span>{levelInfo.currentLevelXp} / {levelInfo.nextLevelXp} EXP</span>
-                <span>Niveau {levelInfo.level + 1}</span>
-              </div>
+              <p className="mt-1 text-right text-xs font-bold text-slate-400">{levelInfo.currentLevelXp} / {levelInfo.nextLevelXp} EXP</p>
               {locked ? (
                 <p className="mt-2 text-xs text-amber-300">🔒 Niveau bloqué : réussis l’épreuve pour devenir {levelInfo.locked.badge} {levelInfo.locked.title}. Ton EXP en réserve : {levelInfo.reserve}.</p>
               ) : levelInfo.nextRank && (
@@ -113,15 +113,16 @@ export function HeaderProfile({
             </div>
 
             <div className="grid grid-cols-3 gap-2" data-testid="profile-figures">
-              {[[sessions, 'séance'], [weeks, 'semaine', 'd’affilée'], [(gameState.unlockedAchievements || []).length, 'trophée']].map(([v, t, more]) => (
+              {[['calendar', sessions, 'séance'], ['flame', weeks, 'semaine', 'd’affilée'], ['trophy', (gameState.unlockedAchievements || []).length, 'trophée']].map(([icon, v, t, more]) => (
                 <div key={t} className="rounded-2xl bg-slate-950 border border-slate-800 py-2.5 text-center">
-                  <p className="disp text-3xl leading-none c-neon">{v}</p>
+                  <span className="flex justify-center c-neon mb-1"><Art name={icon} size={22} bare /></span>
+                  <p className="disp text-3xl leading-none text-white">{v}</p>
                   <p className="text-xs text-slate-400 mt-0.5">{t}{v > 1 ? 's' : ''}{more ? ` ${more}` : ''}</p>
                 </div>
               ))}
             </div>
 
-            <button type="button" onClick={() => setPermit(true)} data-testid="profile-permit" data-hero className="w-full py-3 rounded-2xl bg-pink-600 text-white font-black"><Art name="friends" size={18} />Mon permis</button>
+            <button type="button" onClick={() => setCard(true)} data-testid="profile-card" data-hero className="w-full py-3 rounded-2xl bg-pink-600 text-white font-black"><Art name="friends" size={18} />Ma carte</button>
 
             <div className="flex flex-wrap gap-1.5">
               {currentStreak > 1 && <span className={`${chip} bg-amber-500/15 text-amber-300 border-amber-500/30`}><Art name="flame" size={15} bare /> {currentStreak} jours de suite</span>}
@@ -147,14 +148,14 @@ export function HeaderProfile({
               {trialRank && <button type="button" onClick={() => { setOpen(false); onOpenTrial(); }} className={`py-3 rounded-xl text-sm font-black ${locked ? 'bg-amber-400 text-slate-950 animate-pulse' : 'bg-slate-800 text-slate-100'}`}>🔒 Épreuve de rang</button>}
               <button type="button" onClick={() => setShowWeight(v => !v)} aria-pressed={showWeight} data-testid="profile-weight-button" className={`py-3 rounded-xl text-sm font-bold ${showWeight ? 'bg-pink-600 text-white' : 'bg-slate-800 text-slate-100'}`}><Art name="scale" size={16} />Mon poids</button>
               <button type="button" onClick={() => { setOpen(false); onOpenRewards(); }} className="py-3 rounded-xl text-sm font-bold bg-slate-800 text-slate-100"><Art name="gift" size={16} />Récompenses</button>
-              <button type="button" onClick={() => { setOpen(false); try { window.dispatchEvent(new CustomEvent('rondoufit-avatar')); } catch (e) { /* rien */ } }} data-testid="profile-avatar" className="py-3 rounded-xl text-sm font-bold bg-slate-800 text-slate-100"><Art name="lifter" size={16} />Mon avatar</button>
+              <button type="button" onClick={openAvatar} data-testid="profile-avatar" className="py-3 rounded-xl text-sm font-bold bg-slate-800 text-slate-100"><Art name="lifter" size={16} />Mon avatar</button>
               <button type="button" onClick={() => go('bilan')} className="py-3 rounded-xl text-sm font-bold bg-slate-800 text-slate-100"><Art name="chart" size={16} />Bilan</button>
               <button type="button" onClick={() => go('trophies')} className="py-3 rounded-xl text-sm font-bold bg-slate-800 text-slate-100"><Art name="trophy" size={16} />Trophées</button>
             </div>
           </div>
         </div>
       )}
-      {permit && <Permit gameState={gameState} levelInfo={levelInfo} name={hero || pick('Rondoudou', 'Moi')} onClose={() => setPermit(false)} />}
+      {card && <PlayerCard gameState={gameState} levelInfo={levelInfo} name={hero || pick('Rondoudou', 'Moi')} onClose={() => setCard(false)} />}
     </>
   );
 }

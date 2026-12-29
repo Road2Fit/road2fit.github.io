@@ -290,20 +290,11 @@ body:has(.msg-card[data-front]) .fab-stack { bottom: calc(var(--bnav-h, 64px) + 
 .rest-ring { stroke: var(--neon, rgb(var(--pink-500))); transition: stroke 0.4s; }
 .rest-soon { stroke: var(--key, rgb(var(--pink-300))); filter: drop-shadow(0 0 3px var(--key, transparent)); }
 
-/* ---- 4.80 : profil sur la route, borne, permis ---- */
-.road-hero { position: relative; margin: -1.25rem -1.25rem 0; }
-.road-hero > svg { display: block; width: 100%; height: auto; }
-.rh-sun { fill: none; stroke: var(--neon, rgb(var(--pink-500))); stroke-width: 4; filter: drop-shadow(0 0 9px var(--neon, rgb(var(--pink-500)))); }
-.rh-ground { fill: #0d0d0d; }
-.rh-line { stroke: var(--neon, rgb(var(--pink-500))); fill: none; }
-.rh-mid { stroke: var(--key, rgb(var(--pink-300))); stroke-width: 6; fill: none; }
-.rh-body { position: absolute; left: 0; right: 0; top: 10%; height: 85%; }
-.rh-borne { position: absolute; right: 4%; bottom: 5%; }
-.rh-lock { position: absolute; right: 3%; bottom: 31%; font-size: 1.4rem; }
-.borne { width: 5.2rem; text-align: center; border-radius: 2.6rem 2.6rem 0.5rem 0.5rem; overflow: hidden; background: #eee; color: #111; }
-.borne > i { display: block; height: 1.9rem; background: var(--key, rgb(var(--pink-500))); }
-.borne > b { display: block; font-size: 2.5rem; line-height: 1; padding-top: 0.3rem; color: #111; }
-.borne > small { display: block; font-size: 0.7rem; font-weight: 800; padding-bottom: 0.35rem; }
+/* ---- 4.81 : profil, le personnage devant son cercle ---- */
+.profile-hero { position: relative; margin: -1.25rem -1.25rem 0; height: 20.5rem; background: radial-gradient(circle at 50% 50%, rgb(var(--neon-rgb, 244 114 182) / 0.2), transparent 68%); }
+.ph-ring { position: absolute; left: 50%; top: 50%; width: 14.5rem; height: 14.5rem; margin: -7.25rem 0 0 -7.25rem; border-radius: 50%; border: 4px solid var(--neon, rgb(var(--pink-500))); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.5), inset 0 0 22px rgb(var(--neon-rgb, 244 114 182) / 0.3), 0 0 20px rgb(var(--neon-rgb, 244 114 182) / 0.5); }
+.ph-body { position: absolute; left: 0; right: 0; top: 6%; height: 91%; }
+.ph-lock { position: absolute; right: 6%; bottom: 8%; font-size: 1.4rem; }
 
 /* équilibre : du plus oublié au plus travaillé */
 .mbar { display: flex; align-items: center; gap: 0.6rem; height: 2.6rem; }

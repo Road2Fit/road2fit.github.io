@@ -1,4 +1,4 @@
-// 4.80 (suite) : muscles, permis, trophées, route du mois, étape franchie, calories, pesée, affiches et bravos des amis.
+// 4.80 (suite) : muscles, carte, trophées, route du mois, étape franchie, calories, pesée, affiches et bravos des amis.
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEMO_STATE } from './demo';
 import { SUPABASE_URL, advance, clickEl, clickText, fakeSupabase, launch, setInput } from './harness';
@@ -11,19 +11,19 @@ const saved = h => JSON.parse(h.w.localStorage.getItem('rondoudou_save_v1'));
 const start = async (extra = {}) => { const h = await launch({ storage: { __classic: '1', rondoudou_save_v1: JSON.stringify({ ...DEMO_STATE, onboarded: true, ...extra }) } }); open.push(h); await advance(h, 500); return h; };
 
 describe('4.80 : la route', () => {
-  it('profil → permis (les 4 notes, l’aide), puis trophées en route avec le détail au toucher', async () => {
+  it('profil → carte (les 4 notes, l’aide), puis trophées en route avec le détail au toucher', async () => {
     const h = await start();
     await clickEl(h, q(h, 'profile-button'));
-    expect(q(h, 'road-hero')).toBeTruthy();
+    expect(q(h, 'profile-hero')).toBeTruthy();
     expect(q(h, 'profile-figures')).toBeTruthy();
-    await clickEl(h, q(h, 'profile-permit'));
+    await clickEl(h, q(h, 'profile-card'));
     await advance(h, 300);
-    expect(q(h, 'permit')).toBeTruthy();
-    expect(q(h, 'permit-share')).toBeTruthy();
-    await clickEl(h, q(h, 'permit-help'));
-    expect(q(h, 'permit-help-text')).toBeTruthy();
-    await clickEl(h, q(h, 'permit-close'));
-    expect(q(h, 'permit')).toBeNull();
+    expect(q(h, 'player-card')).toBeTruthy();
+    expect(q(h, 'player-card-share')).toBeTruthy();
+    await clickEl(h, q(h, 'player-card-help'));
+    expect(q(h, 'player-card-help-text')).toBeTruthy();
+    await clickEl(h, q(h, 'player-card-close'));
+    expect(q(h, 'player-card')).toBeNull();
     await clickText(h, 'Trophées');
     await advance(h, 300);
     const stops = [...h.doc.querySelectorAll('[data-testid="trophy-road"] .trophy-stop')];

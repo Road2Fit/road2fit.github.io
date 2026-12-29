@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { snakeRoad } from './snake';
 import { cleanSummary, dayWord, friendPoster } from './friendPoster';
-import { permitScores } from './permit';
+import { cardScores } from './playerCard';
 
 describe('route du mois', () => {
   it('une étape par jour, une rangée sur deux repart en sens inverse, distance toujours croissante', () => {
@@ -40,9 +40,9 @@ describe('résumé écrit par un autre compte', () => {
   });
 });
 
-describe('permis', () => {
+describe('ma carte', () => {
   it('sans aucune séance : pas de chiffre inventé, notes toujours entre 0 et 100', () => {
-    const s = permitScores({ quests: [], coach: {}, weightHistory: [] }, '2026-12-29');
+    const s = cardScores({ quests: [], coach: {}, weightHistory: [] }, '2026-12-29');
     expect(s.map(x => x.id)).toEqual(['force', 'regularity', 'endurance', 'balance']);
     s.forEach(x => { if (x.value !== null) { expect(x.value).toBeGreaterThanOrEqual(0); expect(x.value).toBeLessThanOrEqual(100); } });
   });
