@@ -1,11 +1,13 @@
 // Dessin de la carte : une seule fonction, pour l'écran ET pour l'image partagée (donc toujours identiques).
+import { NAME_RATIO } from './brand';
+
 export const CARD_W = 640;
-export const CARD_H = 940;
+export const CARD_H = 1036;
 
 const round = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
 
-/** `data` = { level, rank, name, scores } ; `C` = couleurs du thème (readColors) ; `body` = { image, box } du personnage (ou null). JAMAIS le poids. */
-export function drawPlayerCard(g, data, C, body, k = 1) {
+/** `data` = { level, rank, name, scores } ; `C` = couleurs du thème (readColors) ; `body` = { image, box } du personnage (ou null). JAMAIS le poids. `brand` = images des deux logos (ou null). */
+export function drawPlayerCard(g, data, C, body, k = 1, brand = null) {
   const disp = C.display ? `${C.display}, ${C.font}` : C.font;
   const big = size => `${C.display ? 400 : 900} ${size}px ${disp}`;
   const fit = (s, size, max) => { let z = size; g.font = big(z); while (z > 24 && g.measureText(s).width > max) { z -= 2; g.font = big(z); } };
@@ -38,5 +40,11 @@ export function drawPlayerCard(g, data, C, body, k = 1) {
     g.textAlign = 'left'; g.fillStyle = '#dddddd'; g.font = `600 28px ${C.font}`; g.fillText(s.label, x, y);
     g.textAlign = 'right'; g.fillStyle = C.accent; g.font = big(50); g.fillText(s.value === null ? '–' : String(s.value), x + 232, y + 4);
   });
+  // bande du bas : icône de l'appli + logo du nom, centrés ensemble
+  g.globalAlpha = 0.35; g.fillStyle = C.accent; g.fillRect(64, 902, CARD_W - 128, 2); g.globalAlpha = 1;
+  if (brand) {
+    const s = 90; const h = 96; const w = h * NAME_RATIO; const x = (CARD_W - (s + 8 + w)) / 2;
+    g.drawImage(brand.icon, x, 957 - s / 2, s, s); g.drawImage(brand.name, x + s + 8, 957 - h / 2, w, h);
+  } else { g.textAlign = 'center'; g.fillStyle = C.accent; g.font = big(50); g.fillText('ROAD2FIT', CARD_W / 2, 974); }
   g.restore();
 }

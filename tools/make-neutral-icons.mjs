@@ -3,7 +3,7 @@
 // - le logo du nom « 2G » (logo-2g.png, fond transparent) : R2F penché, pointillés de route dans le R, lignes du F fondues dans l'haltère.
 // Dessin en SVG photographié par Edge (police Russo One, Google Fonts : il faut Internet), puis réduit à chaque taille.
 // Usage (Windows) : node tools/make-neutral-icons.mjs
-// ⚠️ Nouveau dessin = nouveau SUFFIXE (+ index.html, public/sw.js, src/lib/restNotify.js) : les téléphones gardent les anciens fichiers.
+// ⚠️ Nouveau dessin = nouveau SUFFIXE (+ index.html, public/sw.js, src/lib/restNotify.js, src/lib/brand.js) : les téléphones gardent les anciens fichiers.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

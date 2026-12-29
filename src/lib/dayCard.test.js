@@ -55,3 +55,14 @@ describe('mise en page', () => {
     expect([...modes].sort()).toEqual(['big', 'cols', 'line']);
   });
 });
+
+describe('logos', () => {
+  it('l’icône et le logo du nom sont en haut de l’affiche, sans toucher la silhouette', () => {
+    [1, 6, 14].forEach(n => {
+      const card = layoutDayCard(dayCardData(many(n)), { H: 1700, C, maps: [], measure });
+      const logos = card.shapes.filter(s => s.t === 'image');
+      expect(logos.map(s => s.src)).toEqual(['icon', 'name']);
+      logos.forEach(s => { expect(s.y).toBeGreaterThanOrEqual(0); expect(s.x + s.w).toBeLessThan(560); expect(s.y + s.h).toBeLessThan(140); });
+    });
+  });
+});

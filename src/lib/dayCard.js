@@ -3,6 +3,7 @@
 // 1. dayCardData(jour) : ce qu'il faut dire (pur) ; 2. layoutDayCard(data, …) : une liste de formes simples (rect, texte, ellipse, tracé).
 // Ces formes sont dessinées à l'identique à l'écran (SVG, components/DayCard.jsx) et dans l'image envoyée (canvas, drawDayCard) :
 // ce qu'on voit est exactement ce qu'on partage. Jamais de poids du corps, de note ni de nom sur l'affiche.
+import { NAME_RATIO } from './brand';
 import { fineGroupOf, secondGroupOf } from '../data/muscles';
 import { sportMusclesOf } from '../data/sportMuscles';
 import { stripEmoji } from '../jsx/jsx-runtime';
@@ -182,7 +183,7 @@ export function layoutDayCard(data, { H = 1700, C, maps, measure }) {
   // Place des lignes : grandes (2 étages), simples (1 étage) ou 2 colonnes
   const HEAD = 56; const GAP = 22;
   const extra = heads * HEAD + (data.blocks.length - 1) * GAP;
-  const side = 372; // en-tête avec la silhouette à droite
+  const side = 400; // en-tête avec la silhouette à droite
   const free = H - side - STATS - FOOT - extra - 24;
   const mode = free / n >= 100 ? 'big' : free / n >= 56 ? 'line' : 'cols';
   const lines = mode === 'cols' ? data.blocks.reduce((s, b) => s + Math.ceil(b.rows.length / 2), 0) : n;
@@ -193,17 +194,19 @@ export function layoutDayCard(data, { H = 1700, C, maps, measure }) {
   const hero = mode === 'big' && spare > 310;
 
   // En-tête
-  text(P, 84, 'ROAD2FIT', 30, { w: 800, fill: C.accent, sp: 6 });
+  // icône de l'appli et logo du nom (« alt » : écrit à la place si les images manquent)
+  out.push({ t: 'image', src: 'icon', x: P - 4, y: 18, w: 104, h: 104 });
+  out.push({ t: 'image', src: 'name', x: P + 108, y: 10, w: 112 * NAME_RATIO, h: 112, alt: 'ROAD2FIT' });
   const titleMax = hero ? IN : IN - 372 - 26;
   const day = C.display ? data.day.toUpperCase() : data.day;
-  text(P, 146, data.weekday.charAt(0).toUpperCase() + data.weekday.slice(1), 40, { w: 600, fill: C.soft });
+  text(P, 174, data.weekday.charAt(0).toUpperCase() + data.weekday.slice(1), 40, { w: 600, fill: C.soft });
   const ts = shrink(day, titleMax, hero ? 124 : 104, 'd', measure, 48);
-  text(P, 146 + ts * 0.92, day, ts, { w: 900, d: true });
-  let y = 146 + ts * 0.92 + 54;
+  text(P, 174 + ts * 0.92, day, ts, { w: 900, d: true });
+  let y = 174 + ts * 0.92 + 54;
   text(P, y, fitText(data.focus, titleMax, 36, 700, measure), 36, { w: 700, fill: C.accent });
   if (data.wins) { y += 50; text(P, y, `▲ ${fitText(data.wins, titleMax - 40, 32, 700, measure)}`, 32, { w: 700, fill: C.good }); }
   const mapW = hero ? Math.min(660, (side + spare - y - 64) / 0.83) : 372; // la silhouette prend exactement la place qui reste
-  if (hero) { body(out, data, maps, C, (W - mapW) / 2, y + 40, mapW); y += 40 + mapW * 0.83 + 24; } else { body(out, data, maps, C, W - P - mapW + 14, 52, mapW); y = side; }
+  if (hero) { body(out, data, maps, C, (W - mapW) / 2, y + 40, mapW); y += 40 + mapW * 0.83 + 24; } else { body(out, data, maps, C, W - P - mapW + 14, 66, mapW); y = side; }
 
   // Chiffres du jour
   out.push({ t: 'rect', x: P, y, w: IN, h: STATS - 28, r: 26, fill: C.panel, o: 1 });
@@ -271,8 +274,8 @@ export function layoutDayCard(data, { H = 1700, C, maps, measure }) {
 
 export const fontOf = (C, s) => `${s.d && C.display ? '400' : s.w === 'd' ? 900 : s.w} ${s.size}px ${s.d && C.display ? C.display + ', ' : ''}${C.font}`;
 
-/** Dessine les mêmes formes dans une image (canvas). */
-export function drawDayCard(g, card, C, scale = 1) {
+/** Dessine les mêmes formes dans une image (canvas). `brand` = images des deux logos (ou null). */
+export function drawDayCard(g, card, C, scale = 1, brand = null) {
   g.save();
   g.scale(scale, scale);
   g.fillStyle = C.bg; g.fillRect(0, 0, card.W, card.H);
@@ -280,7 +283,10 @@ export function drawDayCard(g, card, C, scale = 1) {
   card.shapes.forEach(s => {
     g.globalAlpha = s.o === undefined ? 1 : s.o;
     g.fillStyle = s.fill;
-    if (s.t === 'text') {
+    if (s.t === 'image') {
+      if (brand) g.drawImage(brand[s.src], s.x, s.y, s.w, s.h);
+      else if (s.alt) { g.fillStyle = C.accent; g.textAlign = 'start'; g.font = `800 30px ${C.font}`; g.fillText(s.alt, 54, 84); }
+    } else if (s.t === 'text') {
       g.font = fontOf(C, s);
       try { g.letterSpacing = `${s.sp}px`; } catch (e) { /* vieux navigateur : sans espacement */ }
       g.textAlign = s.a === 'middle' ? 'center' : s.a;

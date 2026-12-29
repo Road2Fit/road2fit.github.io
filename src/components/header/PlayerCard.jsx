@@ -6,6 +6,7 @@ import { readColors } from '../DayCard';
 import { getTodayISODate } from '../../lib/dates';
 import { CARD_HELP, cardScores } from '../../lib/playerCard';
 import { drawPlayerCard, CARD_H, CARD_W } from '../../lib/playerCardDraw';
+import { useBrand } from '../../lib/brand';
 import { shareImage } from '../../lib/shareImage';
 
 const K = 2; // 1 280 px de large : net une fois envoyé
@@ -32,6 +33,7 @@ export function PlayerCard({ gameState, levelInfo, name, onClose, onPose }) {
   const image = useRef(null);
   const [help, setHelp] = useState(false);
   const [msg, setMsg] = useState('');
+  const brand = useBrand();
   const data = useMemo(() => ({ level: levelInfo.level, rank: levelInfo.rank.title, name, scores: cardScores(gameState, getTodayISODate()) }), [gameState, levelInfo, name]);
 
   useEffect(() => {
@@ -40,7 +42,7 @@ export function PlayerCard({ gameState, levelInfo, name, onClose, onPose }) {
     const paint = async body => {
       const g = canvas.current && canvas.current.getContext && canvas.current.getContext('2d');
       if (!g || !on) return;
-      drawPlayerCard(g, data, readColors(), body, K);
+      drawPlayerCard(g, data, readColors(), body, K, brand);
       if (body) canvas.current.toBlob(b => { if (on) image.current = b; }, 'image/png'); // prête d'avance : le menu de partage s'ouvre tout de suite
     };
     const look = () => (hidden.current ? hidden.current.querySelector('svg') : null);
@@ -55,7 +57,7 @@ export function PlayerCard({ gameState, levelInfo, name, onClose, onPose }) {
       if (hidden.current) obs.observe(hidden.current, { childList: true, subtree: true });
     });
     return () => { on = false; if (obs) obs.disconnect(); };
-  }, [data, posture]);
+  }, [data, posture, brand]);
 
   const share = async () => {
     setMsg('');

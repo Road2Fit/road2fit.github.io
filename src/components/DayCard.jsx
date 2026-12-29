@@ -4,6 +4,7 @@ import { Art } from './Art';
 import { BACK, FRONT } from './coach/MuscleBodyMap';
 import { CARD_W, dayCardData, drawDayCard, fontOf, layoutDayCard } from '../lib/dayCard';
 import { formatDayFr } from '../lib/dates';
+import { BRAND, useBrand } from '../lib/brand';
 import { shareImage } from '../lib/shareImage';
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
@@ -42,16 +43,17 @@ const Shape = ({ s, C }) => {
     const display = s.d && C.display;
     return <text x={s.x} y={s.y} fill={s.fill} textAnchor={s.a} fontSize={s.size} fontWeight={display ? 400 : s.w} letterSpacing={s.sp || undefined} style={{ fontFamily: display ? `${C.display}, ${C.font}` : C.font }}>{s.s}</text>;
   }
+  if (s.t === 'image') return <image href={BRAND[s.src]} x={s.x} y={s.y} width={s.w} height={s.h} />;
   if (s.t === 'ellipse') return <ellipse cx={s.x} cy={s.y} rx={s.rx} ry={s.ry} fill={s.fill} fillOpacity={s.o} />;
   if (s.t === 'path') return <path d={s.d} transform={`translate(${s.x} ${s.y}) scale(${s.k})`} fill={s.fill} />;
   return <rect x={s.x} y={s.y} width={s.w} height={s.h} rx={s.r} fill={s.fill} fillOpacity={s.o} />;
 };
 
-const makeImage = (card, C) => new Promise((ok, ko) => {
+const makeImage = (card, C, brand) => new Promise((ok, ko) => {
   const k = 1.4; // 1400 px de large : net même agrandi
   const c = document.createElement('canvas');
   c.width = Math.round(card.W * k); c.height = Math.round(card.H * k);
-  drawDayCard(c.getContext('2d'), card, C, k);
+  drawDayCard(c.getContext('2d'), card, C, k, brand);
   c.toBlob(b => (b ? ok(b) : ko(new Error('image vide'))), 'image/png');
 });
 
@@ -63,6 +65,7 @@ export function DayCard({ day, fill = false, actions = null }) {
   const ratio = fill ? screen : day.items.length > 9 ? 1.95 : 1.6; // ordinateur : plus haute quand il y a beaucoup d'exercices
   const [fontsReady, setFontsReady] = useState(false);
   const [msg, setMsg] = useState('');
+  const brand = useBrand();
 
   useEffect(() => {
     if (!fill || !box.current) return undefined;
@@ -88,14 +91,14 @@ export function DayCard({ day, fill = false, actions = null }) {
   useEffect(() => {
     let on = true;
     image.current = null;
-    const t = setTimeout(() => { makeImage(card, C).then(b => { if (on) image.current = b; }, () => {}); }, 250);
+    const t = setTimeout(() => { makeImage(card, C, brand).then(b => { if (on) image.current = b; }, () => {}); }, 250);
     return () => { on = false; clearTimeout(t); };
-  }, [card, C]);
+  }, [card, C, brand]);
 
   const share = async () => {
     setMsg('');
     try {
-      const blob = image.current || await makeImage(card, C);
+      const blob = image.current || await makeImage(card, C, brand);
       setMsg(await shareImage(blob, `road2fit-${day.date}.png`));
     } catch (e) { setMsg('Image impossible à créer : fais une capture d’écran.'); }
   };

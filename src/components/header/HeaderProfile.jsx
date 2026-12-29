@@ -13,11 +13,12 @@ import { PlayerCard } from './PlayerCard';
 import { ProfileHero } from './ProfileHero';
 import { coinsLeft } from '../../anim/shop';
 import { NEUTRAL, pick } from '../../edition';
+import { BRAND } from '../../lib/brand';
 
 const chip = 'px-2.5 py-1 rounded-full text-xs font-bold border flex items-center gap-1';
 
 // Logo du nom (R2F en néon, « 2G ») : l'image comprend le halo, d'où les marges négatives.
-const NameLogo = () => <img src="./neutral/logo-2g.png" alt="Road2Fit" width="480" height="230" draggable="false" data-testid="app-title" className="shrink-0 h-10 sm:h-14 w-auto max-w-none -my-2 -mx-1.5" />;
+const NameLogo = () => <img src={BRAND.name} alt="Road2Fit" width="480" height="230" draggable="false" data-testid="app-title" className="shrink-0 h-10 sm:h-14 w-auto max-w-none -my-2 -mx-1.5" />;
 
 // Icône de la personne entourée d'une jauge (la progression vers le niveau suivant, sans chiffres).
 function AvatarRing({ gameState, hero, pct, size = 52, locked = false }) {
