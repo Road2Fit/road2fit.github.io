@@ -1,3 +1,4 @@
+import { allNames } from '../data/shortNames';
 import { useMemo, useState } from 'react';
 import { EXERCISE_CATALOG } from '../data/catalog';
 import { getTodayISODate } from '../lib/dates';
@@ -77,7 +78,7 @@ export function OnboardingModal({ sync, setGameState, onDone, triggerToast }) {
   const found = useMemo(() => {
     const q = stripAccents(search.trim().toLowerCase());
     if (q.length < 2) return [];
-    return EXERCISE_CATALOG.filter(c => c.type === 'strength' && doable(c, { place: a.place, equipment: a.equipment }) && !STARTER_EXERCISES.includes(c.id) && stripAccents(c.name.toLowerCase()).includes(q)).slice(0, 6);
+    return EXERCISE_CATALOG.filter(c => c.type === 'strength' && doable(c, { place: a.place, equipment: a.equipment }) && !STARTER_EXERCISES.includes(c.id) && stripAccents(allNames(c).toLowerCase()).includes(q)).slice(0, 6);
   }, [search, a.place, a.equipment]);
   const base = (a.level === 'beginner' ? starterIds(a.place, a.equipment) : STARTER_EXERCISES).filter(id => doable(byId(id), { place: a.place, equipment: a.equipment }));
   const listed = [...base, ...Object.keys(a.exercises).filter(id => !base.includes(id))].map(byId).filter(Boolean);

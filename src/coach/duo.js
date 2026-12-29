@@ -5,7 +5,7 @@
 //  2. L'invité, s'il accepte, calcule le plan commun (mergeDuoPlan) avec SES données, qui ne quittent pas son téléphone.
 //  3. Chaque appli construit la séance de ce jour (duoSession) : charges tirées de son propre historique.
 // SQL : docs/supabase-seance-a-deux.sql.
-import { manualOnly } from '../data/moveLibrary';
+import { liveId, manualOnly } from '../data/moveLibrary';
 import { EXERCISE_CATALOG } from '../data/catalog';
 import { arenaOf, arenaTier, pushPullSide } from '../data/muscles';
 import { COACH_ARENAS, COACH_TYPES, coachIsCompound, coachKind, coachRound, coachStep, getCoachSettings } from './settings';
@@ -45,7 +45,7 @@ export function cleanDuoPlan(plan) {
   const ex = [];
   for (const x of plan.ex) {
     if (!x || typeof x !== 'object' || ex.length >= MAX_EX) continue;
-    const c = catOf(x.c);
+    const c = catOf(liveId(x.c)); // plan envoyé par une version plus ancienne : doublon retiré → exercice gardé
     if (!c || !fits(c) || seen.has(c.id)) continue;
     seen.add(c.id);
     ex.push({ c: c.id, sets: clamp(x.sets, 1, 6, 3), reps: clamp(x.reps, 1, 30, 8), rest: clamp(x.rest, 30, 600, 120) });

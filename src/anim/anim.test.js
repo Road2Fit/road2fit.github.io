@@ -57,7 +57,7 @@ describe('animations des exercices', () => {
     for (const s of ALL_SCENES) {
       for (const a of s.alts) {
         n++;
-        if (!a.scene.view && s.scene.view === 'front') { for (let i = 0; i <= 20; i++) for (const q of ['elbow', 'wrist', 'knee', 'ankle']) expect(solvePose(poseAt(a.scene.keys, i / 20))[q].every(Number.isFinite), s.id + ' ' + a.key).toBe(true); continue; } // vue principale de face : le profil est la 2e vue (4.77)
+        if (!a.scene.view && s.scene.view) { for (let i = 0; i <= 20; i++) for (const q of ['elbow', 'wrist', 'knee', 'ankle']) expect(solvePose(poseAt(a.scene.keys, i / 20))[q].every(Number.isFinite), s.id + ' ' + a.key).toBe(true); continue; } // vue principale de face : le profil est la 2e vue (4.77)
         expect(['front', 'top'], s.id + ' ' + a.key).toContain(a.scene.view);
         for (let i = 0; i <= 20; i++) {
           const f = a.scene.view === 'top' ? { ...solveTop(poseAt(a.scene.keys, i / 20)), headC: solveTop(poseAt(a.scene.keys, i / 20)).head } : solveFront(poseAt(a.scene.keys, i / 20));
@@ -94,7 +94,7 @@ describe('conseils écrits', () => {
     const { animationIdFor } = await import('./resolve');
     expect(animationIdFor({ name: 'Développé Couché Barre' })).toBe('bench_press');
     expect(animationIdFor({ name: 'Squat gobelet' })).toBe('fp_goblet');
-    expect(animationIdFor({ name: 'Tractions lestées' })).toBe('x_pullup_weighted'); // 4.69 : le dessin avec le disque
+    expect(animationIdFor({ name: 'Tractions lestées' })).toBe('pullups'); // 4.78 : doublon retiré
     expect(animationIdFor({ name: 'Planche' })).toBe('fp_plank');
     expect(animationIdFor({ name: 'Danse du robot' })).toBeNull();
     expect(animationIdFor({ catalogId: 'fp_rdl', name: 'autre' })).toBe('fp_rdl');

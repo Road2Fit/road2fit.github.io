@@ -26,8 +26,8 @@ describe('catalogue d’exercices', () => {
 
 describe('haltérophilie, HYROX et calisthénie (05/11/2026)', () => {
   it('les exercices se trouvent par leur nom français ou anglais', async () => {
-    const { EXERCISE_CATALOG, normSearch } = await import('./catalog');
-    const find = q => EXERCISE_CATALOG.filter(c => normSearch(c.name).includes(normSearch(q))).map(c => c.id);
+    const { EXERCISE_CATALOG, normSearch } = await import('./catalog'); const { allNames } = await import('./shortNames');
+    const find = q => EXERCISE_CATALOG.filter(c => normSearch(allNames(c)).includes(normSearch(q))).map(c => c.id);
     expect(find('épaulé jeté').concat(find('epaule-jete'))).toContain('wl_clean_jerk');
     expect(find('clean & jerk')).toContain('wl_clean_jerk');
     expect(find('arraché')).toContain('wl_snatch');

@@ -152,7 +152,6 @@ export const CORE = {
   x_dip_leg_raise_db: S(dipLegs(), 'En appui sur les barres parallèles, un haltère entre les pieds, jambes tendues.'),
   x_hanging_knee_raise: S(hangingRaise({ mode: 'knees' }), 'Suspendu à la barre, genoux pliés : plus facile que les jambes tendues.'),
   x_hand_plank: S(still(side([0, 1].map(d => plank([70, 190], [shoulderXFor([70, 190], 143 + d), 143 + d], { hand: [shoulderXFor([70, 190], 143) + 1, 196], handBend: 1 })), { hands: 'flat' })), 'Bras tendus, mains sous les épaules.'),
-  x_rkc_plank: S(plankHold({}), 'Coudes un peu plus en avant et rapprochés ; serre les fessiers, les cuisses et les poings aussi fort que possible. 10 à 20 secondes suffisent.'),
   x_side_plank_db: S(dbSide(), 'Un haltère tenu bras tendu vers le plafond.'),
   x_trx_plank: S(highPlank(), 'Pieds dans les sangles, bras tendus.'),
   x_trx_side_plank: S(trxSide(), 'Pieds dans les sangles, en appui sur un avant-bras.'),

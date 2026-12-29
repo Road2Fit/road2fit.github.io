@@ -93,7 +93,7 @@ function unify(a, b) {
   return [A, B];
 }
 
-const NUM_KEYS = ['torso', 'neck', 'toe', 'toeBend', 'farToeBend', 'handBend', 'footBend', 'lift', 'c', 'hipY', 'flex', 'bend', 'twist', 'elbowDy', 'elbowLat', 'round', 'look', 'farToe', 'armFlat', 'barX', 'barY', 'foreK', 'lean', 'tilt'];
+const NUM_KEYS = ['torso', 'neck', 'toe', 'toeBend', 'farToeBend', 'handBend', 'footBend', 'lift', 'c', 'hipY', 'flex', 'bend', 'twist', 'elbowDy', 'elbowLat', 'round', 'look', 'farToe', 'armFlat', 'barX', 'barY', 'foreK', 'lean', 'tilt', 'turn'];
 const lerp = (a, b, t) => a + (b - a) * t;
 const lerpPt = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
 
@@ -109,7 +109,7 @@ export function lerpPose(a0, b0, t) {
   if (raw) out.raw = true;
   for (const k of NUM_KEYS) {
     if (a[k] !== undefined || b[k] !== undefined) {
-      const zero = ['neck', 'toe', 'bend', 'lift', 'twist', 'flex', 'round', 'look', 'farToe', 'toeBend', 'farToeBend', 'armFlat', 'barX', 'barY', 'lean', 'tilt'].includes(k); // absent de la pose = 0 (sinon un buste penché ne se redresserait jamais)
+      const zero = ['neck', 'toe', 'bend', 'lift', 'twist', 'flex', 'round', 'look', 'farToe', 'toeBend', 'farToeBend', 'armFlat', 'barX', 'barY', 'lean', 'tilt', 'turn'].includes(k); // absent de la pose = 0 (sinon un buste penché ne se redresserait jamais)
       const va = a[k] === undefined ? (zero ? 0 : b[k]) : a[k];
       const vb = b[k] === undefined ? (zero ? 0 : va) : b[k];
       out[k] = lerp(va, vb, t);
@@ -241,7 +241,7 @@ export function solveFront(p) {
       const kn = own.knee ? own.knee : [c + side * (p.knee[0] - c), p.knee[1]];
       l = { mid: kn, end: own.foot || p.foot ? foot : [kn[0], kn[1] + SEG.shin] }; // sans pied donné : tibia vertical
     }
-    out[side === 1 ? 'R' : 'L'] = { shoulder, elbow: a.mid, wrist: a.end, hip, knee: l.mid, ankle: l.end };
+    out[side === 1 ? 'R' : 'L'] = { shoulder, elbow: a.mid, wrist: a.end, hip, knee: l.mid, ankle: l.end, turn: p.turn || 0 };
   }
   return out;
 }

@@ -1,9 +1,11 @@
 import { STORAGE_KEY } from '../config';
 import { INITIAL_STATE } from './initialState';
 import { fixRepSchemes } from '../coach/repScheme';
+import { followRenames } from './retired';
 
 /** Complète une sauvegarde (locale, sauvegarde en ligne, fichier importé…) avec les valeurs par défaut des nouveaux champs. */
 export function normalizeState(parsed) {
+  try { parsed = followRenames(parsed); } catch (e) { /* 4.78 : noms courts et doublons ; données abîmées : gardées telles quelles */ }
   return {
     ...INITIAL_STATE,
     ...parsed,

@@ -1,5 +1,6 @@
 import { ACTIVITIES, LEGACY_GROUP } from './activities';
 import { MOVE_LIBRARY } from './moveLibrary';
+import { shorten } from './shortNames';
 // ==========================================
 // BIBLIOTHÈQUE COMPLÈTE D'EXERCICES (AVEC ABDOMINAUX & COURSE)
 // ==========================================
@@ -254,7 +255,7 @@ export const EXERCISE_CATALOG = [
   })),
   ...NEW_CARDIO,
   ...MOVE_LIBRARY, // bibliothèque de mouvements (4.69) : toujours après les classiques (`lib: true`)
-].filter((c, i, arr) => i < BASE_EXERCISE_CATALOG.length || !__existingNames.has(normSearch(c.name)));
+].filter((c, i, arr) => i < BASE_EXERCISE_CATALOG.length || !__existingNames.has(normSearch(c.name))).map(shorten); // noms courts (4.78), nom complet dans `aka`
 
 // Marques d'équipementiers par type de machine (sert à la recherche : « technogym », « hammer », « matrix »…).
 // Source : sites des fabricants et des enseignes (Basic-Fit : Matrix + Technogym ; Fitness Park : Technogym, Hammer Strength, Gym80 ;

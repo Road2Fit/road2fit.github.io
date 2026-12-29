@@ -13,6 +13,7 @@ import { cleanAndJerk, farmersCarry, frontLever, handstand, jerk, lSit, muscleUp
 import { handle } from './kit';
 import { LIBRARY } from './lib';
 import { walkLunge } from './lib/legs';
+import { FACES, FACE_FIRST } from './lib/faces';
 const E = [];
 const add = (id, name, scene) => { if (scene.supine) scene.keys.forEach(k => { k.mir = true; }); E.push({ id, name, scene, alts: [] }); }; // mir : pieds en miroir (footAngle)
 const alt = (ids, key, label, scene) => { for (const id of [].concat(ids)) { const e = E.find(x => x.id === id); if (!e) throw new Error('alt : ' + id); e.alts.push({ key, label, scene: elbowsFromSide(e.scene, scene) }); } };
@@ -285,4 +286,17 @@ for (const [id, m] of Object.entries(LIBRARY)) {
   add(id, id, m.scene);
   E[E.length - 1].note = m.note || null;
   if (m.alts) m.alts.forEach(a => alt(id, a.key, a.label, a.scene));
+}
+
+// ---- vue principale (4.78, règle de Gabin : « toujours vérifier si la vue de côté est la plus adaptée ») ----
+// Un geste qui s'ouvre sur le côté, croise ou tourne se lit de face, de dos ou de dessus : cette vue passe en premier, le profil en second.
+for (const id of FACE_FIRST) {
+  const e = E.find(x => x.id === id); const a = e.alts.shift();
+  e.alts.unshift({ key: 'side', label: 'Vue de côté', scene: e.scene });
+  e.scene = { ...a.scene, label: a.label };
+}
+for (const [id, { label, scene }] of Object.entries(FACES)) {
+  const e = E.find(x => x.id === id);
+  e.alts.unshift({ key: 'side', label: 'Vue de côté', scene: e.scene });
+  e.scene = { ...scene, label };
 }

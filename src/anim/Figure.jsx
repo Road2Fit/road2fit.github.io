@@ -185,6 +185,8 @@ function frontHtml({ scene, pose, traces, muscles, ghost, L, effort, br }) {
   if (!ghost) s += (scene.equip || []).filter(e => !e.front).map(fixed).join('');
   // lean (4.69) : buste incliné sur le côté, autour du bassin (flexion latérale, windmill) ; les jambes ne bougent pas
   const lean = pose.lean || 0; const g0 = lean ? `<g transform="rotate(${rNum(lean)} ${rNum(f.c)} ${rNum(f.hy)})">` : ''; const g1 = lean ? '</g>' : '';
+  // rear (4.78) : à quatre pattes, vu de derrière : les jambes et le bassin sont les plus proches de nous, puis le dos, la tête et les bras
+  if (scene.rear) return s + traces.map(traceSvg).join('') + d.arms + d.hands + d.head + d.body + d.legs;
   s += (lean || scene.leans ? '' : traces.map(traceSvg).join('')) + (ghost ? '' : aura(L, [f.c + f.shift, (f.sy + f.hy) / 2], 68)) + (barBehind ? g0 + barS + g1 : '') + d.legs + g0;
   s += others.filter(e => e.under && isBehind(e)).map(e => each(e, follow)).join(''); // under : câble ou élastique accroché derrière la personne
   if (back) s += d.head + d.body; else s += d.body + d.head;

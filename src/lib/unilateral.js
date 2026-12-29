@@ -2,6 +2,8 @@
 // qui se font main droite puis main gauche, le suivi de séance doit gérer ça ») : exercices faits UN CÔTÉ APRÈS L'AUTRE.
 //  - q.unilateral : choix de la personne (true / false) pour CET exercice ; absent = d'après le catalogue ou le nom ;
 //  - répétitions notées PAR CÔTÉ ; une série = côté gauche puis côté droit, sans repos entre les deux.
+import { fullName } from '../data/shortNames';
+import { liveId } from '../data/moveLibrary';
 import { EXERCISE_CATALOG } from '../data/catalog';
 import { arenaOf, isLegArena } from '../data/muscles';
 
@@ -31,7 +33,7 @@ export const UNI_CAPABLE = new Set([
 ]);
 // exercice perso (hors catalogue) : d'après le nom
 const UNI_CAPABLE_NAME = /halt[èe]re|dumbbell|kettlebell|poulie|cable|iso.?lat|unilat|une main|un bras|une jambe|single|concentr|bulgare|pistol|archer|leg (ext|curl)|mollet|fente|step.?up|kickback|lat[ée]ral|rotation|b[ûu]cheron|woodchop|pallof/i;
-const catalogOf = q => (q && q.catalogId ? EXERCISE_CATALOG.find(x => x.id === q.catalogId) : null);
+const catalogOf = q => (q && q.catalogId ? EXERCISE_CATALOG.find(x => x.id === liveId(q.catalogId)) : null);
 
 /** L'exercice PEUT-il se faire un côté puis l'autre ? (option proposée seulement dans ce cas) */
 export function canUnilateral(q) {
@@ -47,9 +49,9 @@ export function isUnilateral(q) {
   if (!canUnilateral(q)) return false; // 4.60.6 : jamais sur un exercice qui ne s'y prête pas (même réglé avant)
   if (q.unilateral === true || q.unilateral === false) return q.unilateral;
   if (q.uni === true || q.uni === false) return q.uni; // exercice d'une séance (computeExerciseTarget)
-  const c = q.catalogId ? EXERCISE_CATALOG.find(x => x.id === q.catalogId) : null;
+  const c = catalogOf(q);
   if (c && c.unilateral) return true;
-  return UNI_NAME.test(String(q.name || ''));
+  return UNI_NAME.test(fullName(q.name));
 }
 
 /** Mot pour le côté : « jambe » pour les jambes, « côté » pour un gainage, sinon « main ». */
@@ -142,7 +144,7 @@ export function withZones(state, questId, zones) {
   };
 }
 // côtés d'une planche = du gainage latéral : mêmes muscles que cet exercice du catalogue
-export const SIDE_PLANK = { catalogId: 'fp_side_plank', name: 'Gainage Latéral (en secondes)', category: 'Abdominaux', type: 'strength', unit: 'reps', timed: true };
+export const SIDE_PLANK = { catalogId: 'fp_side_plank', name: 'Gainage Latéral', category: 'Abdominaux', type: 'strength', unit: 'reps', timed: true };
 /** Séries d'une séance par muscles travaillés : [{ quest, n }]. Une série par côté = UNE série de gainage latéral. */
 export function zoneParts(quest, entry) {
   const n = Array.isArray(entry.setDetails) ? entry.setDetails.length : Number(entry.sets) || 0;

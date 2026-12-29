@@ -2,6 +2,18 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.78',
+    date: '2026-12-29',
+    title: 'Animations plus claires, noms plus courts, moins de doublons',
+    items: [
+      'Slam au médecine-ball : le ballon est vraiment lancé au sol, puis ramassé. Rotations bras levé : coude plié à 90° dès le départ.',
+      'Rotation de l’avant-bras avec haltère : nouvelle vue de face, on voit l’haltère tourner.',
+      'Écartés, sangles, rotations du buste, oiseau… : plus de 25 exercices s’ouvrent maintenant sur la vue la plus parlante (face, dos ou dessus), la vue de côté reste en second.',
+      'Noms raccourcis : plus de parenthèses. La recherche et la dictée comprennent toujours les anciens noms.',
+      '12 exercices en double retirés (curl poignets descente lente, tractions lestées…). Si tu en suivais un, tes séances sont gardées.',
+    ],
+  },
+  {
     version: '4.77',
     date: '2026-12-29',
     title: 'Animations corrigées',

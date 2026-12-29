@@ -9,6 +9,8 @@
 //   options : u = un côté puis l'autre ; <n>s = nombre de séries (3 par défaut)
 export const LIBRARY_CREDIT = { text: 'Inventaire des mouvements : MoveKit (movekit.com), licence CC BY 4.0', en: 'Exercise data by MoveKit, licensed under CC BY 4.0', url: 'https://movekit.com', license: 'https://creativecommons.org/licenses/by/4.0/' };
 
+import { allNames, shorten } from './shortNames';
+
 const CATS = { D: 'Dos', P: 'Pectoraux', J: 'Jambes', E: 'Épaules & Bras', A: 'Abdominaux' };
 const ICONS = { D: '🦍', P: '🛡️', J: '🦵', E: '💪', A: '🍫' };
 const EQUIPS = {
@@ -37,11 +39,9 @@ x_hack_squat_barbell|Hack Squat à la Barre|J|BB|deadlift|k30-80x8
 x_reverse_lunge_barbell|Fentes Arrière Barre|J|BB|lunge|k20-60x8|u
 x_walking_lunge_barbell|Fentes Marchées Barre|J|BB|lunge|k20-60x10
 x_zercher_squat|Squat Zercher|J|BB|squatFront|k20-70x8
-x_pause_squat|Squat Barre avec Pause en Bas|J|BB|squat|k30-90x5
 x_cossack|Squat Cosaque (Cossack Squat)|J|BW|cossack|r6-12x10
 x_cossack_db|Squat Cosaque avec Haltère|J|DB|cossack|k6-16x8
 x_db_front_squat|Front Squat Haltères|J|DB|squatFront|k8-22x10
-x_db_front_squat_heels|Front Squat Haltères Talons Surélevés|J|DB|squatFront|k8-22x10
 x_db_squat|Squat Haltères (bras le long du corps)|J|DB|squatBody|k10-28x10
 x_db_overhead_squat|Squat Haltères Bras Tendus au-dessus de la Tête|J|DB|olyOverheadSquat|k4-12x8
 x_db_lateral_lunge|Fentes Latérales Haltères|J|DB|lateralLunge|k6-18x10|u
@@ -117,7 +117,6 @@ x_band_pull_through|Pull-Through à l’Élastique|J|EL|hipPull|r10-20x15
 x_cable_pull_through|Pull-Through Poulie|J|PO|hipPull|k14-45x12
 x_band_rdl|Soulevé de Terre Roumain à l’Élastique|J|EL|rdl|r10-20x15
 x_kb_rdl|Soulevé de Terre Roumain Kettlebell|J|KB|rdl|k12-28x10
-x_speed_rdl|Soulevé de Terre Roumain Rapide|J|BB|rdl|k20-60x6
 x_deficit_rdl|Soulevé de Terre Roumain Surélevé Barre|J|BB|rdl|k30-90x8
 x_deficit_rdl_db|Soulevé de Terre Roumain Surélevé Haltères|J|DB|rdl|k10-28x10
 x_kickstand_rdl|Soulevé de Terre Roumain Appui Décalé|J|DB|rdl|k8-26x10|u
@@ -153,7 +152,6 @@ x_band_leg_curl|Leg Curl Allongé à l’Élastique|J|EL|legCurlFloor|r10-20x15
 x_db_leg_curl_bench|Leg Curl Haltère sur Banc|J|DB|legCurlFloor|k4-14x12
 x_db_leg_curl_floor|Leg Curl Haltère au Sol|J|DB|legCurlFloor|k3-10x12
 x_slider_leg_curl|Leg Curl Disques Glissants|J|GL|bridgeCurl|r5-12x10
-x_towel_leg_curl|Leg Curl avec Serviette au Sol|J|SV|bridgeCurl|r5-12x10
 x_swiss_leg_curl|Leg Curl sur Gros Ballon|J|GB|bridgeCurl|r6-15x12
 x_trx_leg_curl|Leg Curl aux Sangles|J|SG|bridgeCurl|r6-15x12
 x_clean_press_barbell|Épaulé et Développé Barre (Clean & Press)|E|BB|cleanPress|k20-50x5
@@ -179,7 +177,6 @@ x_bench_kb_incline|Développé Incliné Kettlebells|P|KB|benchIncline|k8-20x10
 x_bench_db_decline|Développé Décliné Haltères|P|DB|benchDecline|k10-30x10
 x_bench_smith_decline|Développé Décliné Smith Machine|P|SM|benchDecline|k30-90x8
 x_fly_db_decline|Écartés Haltères Décliné|P|DB|fly|k5-16x12
-x_fly_incline_twist|Écartés Incliné Haltères avec Rotation|P|DB|fly|k5-14x12
 x_push_deficit|Pompes Surélevées (mains sur poignées)|P|BW|pushUp|r5-15x12
 x_push_knee|Pompes sur les Genoux|P|BW|pushUp|r6-20x15
 x_push_wide|Pompes Mains Larges|P|BW|pushUp|r6-20x15
@@ -315,7 +312,6 @@ x_row_kb_bench|Rowing Un Bras Kettlebell sur Banc|D|KB|dbRow|k8-32x10|u
 x_row_gorilla|Rowing Gorille Kettlebells|D|KB|gorillaRow|k12-32x12
 x_row_renegade|Rowing Renégat Haltères|D|DB|renegadeRow|k6-20x10
 x_row_cable_stand|Rowing Debout Poulie|D|PO|seatedRow|k20-60x12
-x_row_cable_supinate|Rowing Debout Poulie avec Rotation|D|PO|seatedRow|k15-50x12
 x_row_cable_single|Rowing Debout Un Bras Poulie|D|PO|seatedRow|k10-35x12|u
 x_row_cable_seated_single|Rowing Assis Un Bras Poulie|D|PO|seatedRow|k12-40x10|u
 x_row_cable_high_single|Rowing Un Bras Poulie Haute, Poitrine en Appui|D|PO|highRow|k10-35x12|u
@@ -327,14 +323,11 @@ x_pulldown_wide|Tirage Vertical Prise Large|D|PO|pulldown|k30-75x10
 x_pulldown_neutral|Tirage Vertical Prise Neutre|D|PO|pulldown|k30-75x10
 x_pulldown_single|Tirage Vertical Un Bras|D|PO|pulldown|k12-35x10|u
 x_band_pulldown_kneel|Tirage Vertical à l’Élastique à Genoux|D|EL|pulldown|r10-20x15
-x_band_pulldown_seated|Tirage Vertical à l’Élastique Assis|D|EL|pulldown|r10-20x15
 x_band_straight_arm|Pulldown Bras Tendus à l’Élastique|D|EL|pulloverCable|r10-20x15
 x_band_pullover|Pull-over Debout à l’Élastique|D|EL|pulloverCable|r10-20x15
 x_pullover_barbell|Pull-over Barre|D|BB|pullover|k10-30x12
-x_pullup_band|Tractions avec Élastique|D|BT|pullUp|r4-10x8
 x_pullup_wide|Tractions Prise Large|D|BT|pullUp|r3-10x8
 x_pullup_neutral|Tractions Prise Neutre|D|BT|pullUp|r3-10x8
-x_pullup_weighted|Tractions Lestées|D|BT|pullUp|r3-8x6
 x_pullup_lsit|Tractions en L-Sit|D|BT|pullUp|r2-8x5
 x_pullup_scap|Tractions Scapulaires (épaules seulement)|D|BT|scapPull|r5-12x10
 x_pullup_foot|Tractions Pieds au Sol|D|BT|pullUp|r6-15x10
@@ -385,8 +378,6 @@ x_curl_reverse_barbell|Curl Inversé Barre|E|BB|reverseCurl|k10-30x12
 x_curl_reverse_cable|Curl Inversé Poulie|E|PO|reverseCurl|k8-25x12
 x_wrist_curl_cable|Curl Poignets Poulie|E|PO|wristCurl|k8-25x15
 x_wrist_ext_db|Extension des Poignets Haltère|E|DB|wristExt|k2-8x15|u
-x_wrist_ext_ecc|Extension des Poignets, Descente Lente|E|DB|wristExt|k2-8x12|u
-x_wrist_flex_ecc|Curl Poignets, Descente Lente|E|DB|wristCurl|k4-12x12|u
 x_pronation|Rotation de l’Avant-Bras Haltère|E|DB|pronation|k1-6x12|u
 x_carry_kb|Marche du Fermier Kettlebells (par 40 m)|E|KB|carry|w12-32
 x_carry_trapbar|Marche du Fermier Trap Bar (par 40 m)|E|TB|carry|w40-120
@@ -421,7 +412,6 @@ x_dip_knee_raise|Relevé de Genoux aux Barres Parallèles|A|BD|captain|r6-15x12
 x_dip_leg_raise_db|Relevé de Jambes Lesté aux Barres Parallèles|A|BD|captain|r4-12x8
 x_hanging_knee_raise|Relevé de Genoux Suspendu|A|BT|hangingLegRaise|r5-15x12
 x_hand_plank|Planche Bras Tendus (en secondes)|A|BW|plank|t20-60
-x_rkc_plank|Planche RKC, Contraction Maximale (en secondes)|A|BW|plank|t8-25
 x_side_plank_db|Gainage Latéral avec Haltère (en secondes)|A|DB|sidePlank|t15-45|u
 x_trx_plank|Planche aux Sangles (en secondes)|A|SG|plank|t15-60
 x_trx_side_plank|Gainage Latéral aux Sangles (en secondes)|A|SG|sidePlank|t10-40|u
@@ -439,7 +429,7 @@ x_band_pallof|Pallof Press à l’Élastique|A|EL|pallof|r8-15x12|u
 x_calf_soleus|Mollets Genoux Fléchis (soléaire)|J|BW|calfSeated|r12-25x20
 x_calf_donkey|Mollets Buste Penché (Donkey Calf)|J|BW|calfStanding|r12-25x20
 x_calf_single_db|Mollets Une Jambe Haltère|J|DB|calfStanding|k6-22x12|u
-x_calf_eccentric|Mollets Descente Lente Une Jambe|J|ST|calfStanding|r6-15x12|u
+x_calf_eccentric|Mollets Une Jambe au Poids du Corps|J|ST|calfStanding|r6-15x12|u
 x_calf_kb|Mollets Debout Kettlebells|J|KB|calfStanding|k8-28x15
 x_calf_seated_db|Mollets Assis Haltères|J|DB|calfSeated|k8-26x15
 x_calf_smith|Mollets Debout Smith Machine|J|SM|calfStanding|k30-100x15
@@ -503,13 +493,25 @@ export const MOVE_LIBRARY = TEXT.trim().split('\n').map(line => {
   const [, kind, a, b, , r] = /^([krtw])(\d+)-(\d+)(x(\d+))?$/.exec(dose);
   const start = Number(a), goal = Number(b);
   const sets = Number((/(\d)s/.exec(opt) || [])[1]) || (kind === 'w' ? 4 : 3);
-  return {
+  return shorten({
     id, name, category: CATS[cat], equip: EQUIPS[eq], type: 'strength', unit: kind === 'k' || kind === 'w' ? 'kg' : 'reps',
     defaultGoalMode: kind === 'w' ? 'weight_only' : 'sets_reps', defaultStart: start, defaultGoal: goal, defaultGoalSets: sets,
     defaultGoalReps: kind === 't' ? Math.round((start + goal) / 2) : kind === 'w' ? 1 : Number(r), defaultStartAssistance: 0, defaultGoalAssistance: 0,
     icon: mob ? '🧘' : ICONS[cat], lib: true, ...(mob ? { mob: true } : {}), ...(/u/.test(opt) ? { unilateral: true } : {}),
-  };
+  });
 });
+
+/**
+ * Doublons retirés en 4.78 (demande de Gabin) : même geste et même matériel qu'un autre exercice, avec seulement un tempo, une aide, un lest
+ * ou un détail de position en plus (l'appli règle déjà ça : façon de travailler, lest, aide). Ancien identifiant → exercice gardé.
+ */
+export const RETIRED = {
+  x_wrist_flex_ecc: 'fp_wrist_curl_db', x_wrist_ext_ecc: 'x_wrist_ext_db', x_pause_squat: 'squat', x_rkc_plank: 'fp_plank', x_speed_rdl: 'fp_rdl',
+  x_pullup_weighted: 'pullups', x_pullup_band: 'pullups', x_db_front_squat_heels: 'x_db_front_squat', x_band_pulldown_seated: 'x_band_pulldown_kneel',
+  x_towel_leg_curl: 'x_slider_leg_curl', x_fly_incline_twist: 'fp_incline_fly', x_row_cable_supinate: 'x_row_cable_stand',
+};
+
+export const liveId = id => RETIRED[id] || id;
 
 /** Étirements et mobilité : jamais dans une séance automatique. */
 export const isMobility = id => /^x_mob_/.test(String(id || ''));
@@ -522,12 +524,10 @@ export const manualOnly = id => /^ply_/.test(String(id || '')) || noVolume(id);
 const plain = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ');
 const STOP = new Set('avec pour dans sans les des une mon mes ton tes son ses sur sous par plus moins faire fait fais veux peux peut exercice exercices seance seances semaine jour jours aujourd hui demain serie series rep reps kilo kilos coach muscle muscles ajoute ajouter mets mettre remplace retire change propose donne quel quels quelle quelles est que qui quoi comment bien bonjour merci stp svp deux trois bras jambe jambes haut bas leger lourd corps poids barre haltere halteres machine poulie banc debout assis'.split(' '));
 const stem = w => w.replace(/(es|s|x)$/, '');
-// variantes lestées ou aidées d'un exercice classique : l'appli gère déjà le lest et l'aide sur les tractions
-const COVERED = new Set(['x_pullup_weighted', 'x_pullup_band']);
 let index = null;
 /** Mouvements de la bibliothèque dont le nom ou le matériel reprend les mots de la personne (les plus proches d'abord). */
 export function searchLibrary(text, max = 40) {
-  index = index || MOVE_LIBRARY.filter(m => !COVERED.has(m.id)).map(m => ({ m, words: new Set(plain(`${m.name} ${m.equip} ${m.mob ? 'mobilite etirement etirer souplesse stretching echauffement' : ''}`).split(' ').map(stem)) }));
+  index = index || MOVE_LIBRARY.map(m => ({ m, words: new Set(plain(`${allNames(m)} ${m.equip} ${m.mob ? 'mobilite etirement etirer souplesse stretching echauffement' : ''}`).split(' ').map(stem)) }));
   const words = [...new Set(plain(text).split(' ').filter(w => w.length >= 3))];
   const strong = words.filter(w => !STOP.has(w)).map(stem);
   const weak = words.filter(w => STOP.has(w)).map(stem);

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CardioInputToggles } from '../components/CardioInputToggles';
 import { ACTIVITY_GROUPS } from '../data/activities';
 import { EXERCISE_CATALOG, normSearch } from '../data/catalog';
+import { allNames } from '../data/shortNames';
 import { Footprints, X } from '../icons';
 import { cardioHasElevation, formatPaceAndSpeed } from '../lib/calories';
 
@@ -22,7 +23,7 @@ export function QuickCardioModal({
   const speedMode = hasDistance && quickCardioInput.inputMode === 'speed';
   const percentMode = hasElevation && quickCardioInput.slopeMode === 'percent';
   const tokens = normSearch(search).split(/\s+/).filter(Boolean);
-  const visible = CARDIO.filter(c => c.id === quickCardioCatalogId || tokens.every(t => normSearch(`${c.name} ${c.group || ''} ${c.brands || ''}`).includes(t)));
+  const visible = CARDIO.filter(c => c.id === quickCardioCatalogId || tokens.every(t => normSearch(`${allNames(c)} ${c.group || ''} ${c.brands || ''}`).includes(t)));
   const groups = [...ACTIVITY_GROUPS, ...new Set(visible.map(c => c.group).filter(g => !ACTIVITY_GROUPS.includes(g)))];
   const field = 'w-full bg-slate-950 border border-slate-700 rounded-xl py-2 text-center font-black text-white text-sm';
   const cols = (hasDistance && !speedMode ? 1 : 0) + 1 + (hasElevation && !percentMode ? 1 : 0);

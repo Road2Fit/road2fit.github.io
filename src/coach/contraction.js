@@ -6,6 +6,7 @@
 //  - Pliométrique (étirement rapide puis contraction explosive : sauts, rebonds, lancers) : exercices dédiés (catalogue
 //    `ply_*`), qui améliorent la détente (Markovic 2007 ; volleyeurs : Ramirez-Campillo 2020).
 // Le coach ne les impose pas : il les propose quand la personne le demande (séance du jour, exercice, préparation d'un sport).
+import { fullName } from '../data/shortNames';
 import { EXERCISE_CATALOG } from '../data/catalog';
 import { SPORT_PERF, sportPerf } from '../data/sportPerf';
 
@@ -43,13 +44,13 @@ const HOLD_POINTS = [
 
 /** Position à tenir pour la version isométrique d'un exercice (texte affiché). */
 export function holdPoint(e) {
-  const n = norm(`${(e && e.name) || ''} ${(e && e.catalogId) || ''}`);
+  const n = norm(`${fullName(e && e.name)} ${(e && e.catalogId) || ''}`);
   const hit = HOLD_POINTS.find(([re]) => re.test(n));
   return hit ? hit[1] : 'au point le plus difficile du mouvement';
 }
 
 /** Mouvement où la version excentrique se fait en « négatives » (monter avec un appui, descendre seul, lentement). */
-export const negativesFit = e => /traction|pull.?up|chin|dips|muscle.?up/.test(norm(`${(e && e.name) || ''} ${(e && e.catalogId) || ''}`));
+export const negativesFit = e => /traction|pull.?up|chin|dips|muscle.?up/.test(norm(`${fullName(e && e.name)} ${(e && e.catalogId) || ''}`));
 
 // ---------- Pliométrie ----------
 export const isPlyo = q => !!q && /^ply_/.test(String(q.catalogId || ''));

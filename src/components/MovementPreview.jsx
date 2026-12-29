@@ -88,9 +88,10 @@ export function MovementPreview({ initial = null }) {
   const close = () => setTarget(null);
   // Toutes les vues de l'exercice sont affichées côte à côte
   const scene = mv && mv.scene;
-  const views = mv ? [{ key: 'side', label: viewLabel(mv.scene), scene: mv.scene }, ...mv.alts] : [];
+  const views = mv ? [{ key: 'main', label: viewLabel(mv.scene), scene: mv.scene }, ...mv.alts] : [];
   const info = mv && mv.info;
-  const MISTAKES = scene && info ? mistakesFor(scene, info, id) : [];
+  const profile = views.map(v => v.scene).find(sc => !sc.view); // les erreurs se montrent de profil, même quand ce n'est plus la 1re vue (4.78)
+  const MISTAKES = profile && info ? mistakesFor(profile, info, id) : [];
   const canMistake = MISTAKES.length > 0;
   const err = canMistake ? mistake : null;
   const loop = scene ? scene.loop : 'pingpong';

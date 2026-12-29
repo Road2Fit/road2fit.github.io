@@ -7,7 +7,7 @@ const open = [];
 afterEach(() => { while (open.length) open.pop().close(); });
 const byTest = (h, id) => h.doc.querySelector(`[data-testid="${id}"]`);
 const saved = h => JSON.parse(h.w.localStorage.getItem('rondoudou_save_v1'));
-const BOX = { id: 'q_box', catalogId: 'ply_box_jump', name: 'Box Jump (Saut sur Caisse)', icon: '🚀', type: 'strength', unit: 'reps', category: 'Jambes', goalMode: 'sets_reps', goalSets: 4, goalReps: 4, goalValue: 4, startValue: 3, currentValue: 4, level: 1, history: [] };
+const BOX = { id: 'q_box', catalogId: 'ply_box_jump', name: 'Box Jump', icon: '🚀', type: 'strength', unit: 'reps', category: 'Jambes', goalMode: 'sets_reps', goalSets: 4, goalReps: 4, goalValue: 4, startValue: 3, currentValue: 4, level: 1, history: [] };
 
 describe('box jump en hauteur', () => {
   it('« Noter la séance » demande la hauteur de la caisse, pas l’aide ; la fiche montre la prochaine hauteur', async () => {

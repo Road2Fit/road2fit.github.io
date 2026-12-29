@@ -9,7 +9,7 @@ import { recordSpokenSession } from './voiceRecord';
 
 const W = 82.5;
 const say = (t, quests = []) => parseSpokenWorkout(t, quests, W);
-const NAMES = { 'Pompes Classiques': 'pompes', 'Tractions Pronation': 'tractions', 'Dips sur Barres Parallèles': 'dips', 'Relevé de Jambes Suspendu': 'jambes', 'Gainage Planche (en secondes)': 'gainage', 'Suspension à la Barre / Dead Hang (en secondes)': 'suspension', 'Squat au Poids du Corps': 'squat pdc', 'Squat Barre': 'squat', 'Course à pied (Endurance)': 'course', 'Développé Couché Barre': 'dc' };
+const NAMES = { 'Pompes Classiques': 'pompes', 'Tractions Pronation': 'tractions', 'Dips sur Barres Parallèles': 'dips', 'Relevé de Jambes Suspendu': 'jambes', 'Gainage Planche': 'gainage', 'Suspension à la Barre / Dead Hang': 'suspension', 'Squat au Poids du Corps': 'squat pdc', 'Squat Barre': 'squat', 'Course à pied': 'course', 'Développé Couché Barre': 'dc' };
 // « pompes 5x10 c5 » = 5 séries de 10, circuit de 5 tours
 const short = items => items.map(i => `${NAMES[i.name] || i.name} ${i.type === 'cardio' ? `${i.distanceKm}km/${i.durationMin}min` : new Set(i.setDetails).size === 1 ? `${i.setDetails.length}x${i.setDetails[0]}` : i.setDetails.join('-')}${i.circuit ? ` c${i.circuit.rounds}` : ''}`).join(', ');
 

@@ -32,12 +32,12 @@ describe('changer d’exercice depuis Ajuster', () => {
     expect(boutons.some(t => t.includes('Course à pied'))).toBe(false);
     expect(boutons.some(t => t.includes('personnalisé'))).toBe(false);
     await clickEl(h, [...fenetre.querySelectorAll('button')].find(b => b.textContent.includes('Presse à Cuisses 45°')));
-    expect(pageText(h)).toContain('Exercice remplacé par « Presse à Cuisses 45° (Plaques) »');
+    expect(pageText(h)).toContain('Exercice remplacé par « Presse à Cuisses 45° »');
     await clickText(h, 'Enregistrer l’objectif');
     const q = saved(h).quests[0];
     expect(q.id).toBe('q_presse');
     expect(q.catalogId).toBe('fp_leg_press_45');
-    expect(q.name).toBe('Presse à Cuisses 45° (Plaques)');
+    expect(q.name).toBe('Presse à Cuisses 45°');
     expect(q.history).toHaveLength(2);
     expect(q.history.map(e => e.value)).toEqual([130, 140]);
     expect(q.currentValue).toBe(140);

@@ -45,6 +45,7 @@ const EN = {
 
 const CATALOG = new Map(EXERCISE_CATALOG.map(c => [c.id, c]));
 const BY_NAME = new Map(EXERCISE_CATALOG.map(c => [norm(c.name), c.id]));
+EXERCISE_CATALOG.forEach(c => { if (c.aka && !BY_NAME.has(norm(c.aka))) BY_NAME.set(norm(c.aka), c.id); }); // nom complet d'avant 4.78
 const ALIASES = [];
 VOICE_DICTIONARY.forEach(d => (d.aliases || []).forEach(a => { const n = norm(a); if (n.length >= 4 && CATALOG.has(d.id)) ALIASES.push([n, d.id]); }));
 ALIASES.sort((a, b) => b[0].length - a[0].length);

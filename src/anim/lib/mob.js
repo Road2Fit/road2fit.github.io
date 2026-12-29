@@ -113,7 +113,7 @@ export const CALVES = {
   x_calf_soleus: S(soleus(), 'Genoux pliés du début à la fin : c’est le muscle profond du mollet (soléaire) qui travaille.'),
   x_calf_donkey: S(donkey(), 'Buste penché, mains sur un banc, jambes presque tendues.'),
   x_calf_single_db: S(onEdge({ single: true, follow: [db('wrist', 8)] }), 'Un pied au bord d’une marche, un haltère du même côté ; l’autre main peut se tenir.'),
-  x_calf_eccentric: S(onEdge({ o: { arm: undefined, hand: [179, 68] }, equip: [line([183, 46], [183, G], 4)] }), 'Monte sur les deux pieds, descends LENTEMENT sur un seul (3 à 5 secondes).'),
+  x_calf_eccentric: S(onEdge({ o: { arm: undefined, hand: [179, 68] }, equip: [line([183, 46], [183, G], 4)] }), 'Avant du pied sur une marche, une main posée pour l’équilibre. Trop facile : descends en 3 à 5 secondes.'),
   x_calf_kb: S(calf([kb()]), 'Une kettlebell dans chaque main.'),
   x_calf_seated_db: S(seatedCalf(), 'Assis, un haltère posé sur chaque cuisse, juste derrière le genou.'),
   x_calf_smith: S(plus(gear(calfRaise({}), [{ k: 'plate', at: 'shoulder', r: 12, dx: -3, dy: -4 }]), [line([150, -20], [150, G], 3)]), 'Barre guidée posée sur les trapèzes.'),

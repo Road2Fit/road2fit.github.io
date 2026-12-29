@@ -12,7 +12,7 @@ export const SPORT_PERF = {
     // Ordre = priorité. Le choix précis vient de l'analyse du geste (Reeser 2010) et de la pratique : aucune étude ne compare ces exercices.
     arm: {
       label: 'geste d’attaque', what: 'armer le bras, frapper vite, freiner le bras, tronc et poignet',
-      ids: ['ply_x_ball_overhead', 'ply_x_spike_throw', 'x_band_ext_rotation_90', 'x_cable_ext_rotation_90', 'fp_straight_arm_pd', 'fp_woodchop', 'fp_face_pull', 'ply_mb_slam', 'x_band_int_rotation_90', 'ply_x_reverse_throw', 'x_prone_yt', 'x_wrist_flex_ecc', 'x_pronation'],
+      ids: ['ply_x_ball_overhead', 'ply_x_spike_throw', 'x_band_ext_rotation_90', 'x_cable_ext_rotation_90', 'fp_straight_arm_pd', 'fp_woodchop', 'fp_face_pull', 'ply_mb_slam', 'x_band_int_rotation_90', 'ply_x_reverse_throw', 'x_prone_yt', 'fp_wrist_curl_db', 'x_pronation'],
     },
     sources: [
       { mark: '✔', ref: 'Valadés et al. 2018, J Sports Med Phys Fitness (volleyeuses professionnelles)', finding: '8 semaines d’exercices explosifs du haut du corps propres à l’attaque, en pleine saison : vitesse d’attaque +3,8 %, rien dans le groupe témoin.', url: 'https://pubmed.ncbi.nlm.nih.gov/28745472/' },

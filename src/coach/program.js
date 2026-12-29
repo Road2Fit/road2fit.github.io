@@ -6,6 +6,7 @@
 //   exercises: [{ questId, sets, reps: [..] (une valeur par série ; secondes si chronométré), load (kg ou null), assist (kg ou null), rest (s ou null) }] }] }],
 //   log: { 'w0:s1': '2026-11-03' } (séances faites ou passées), skipped: { clé: true }, paused }
 import { EXERCISE_CATALOG, normSearch } from '../data/catalog';
+import { allNames } from '../data/shortNames';
 import { normalizeSlang } from '../data/slang';
 import { arenaOf } from '../data/muscles';
 import { addDaysISO, getWeekStart } from '../lib/dates';
@@ -70,7 +71,7 @@ export function parseProgramLine(line, quests = [], opts = {}) {
   };
   const pool = [
     ...quests.filter(q => q.type === 'strength').map(q => ({ name: q.name, quest: q, unit: q.unit })),
-    ...EXERCISE_CATALOG.filter(c => c.type === 'strength' && !/^x_pullup_(weighted|band)$/.test(c.id)).map(c => ({ name: c.name, catalog: c, unit: c.unit })),
+    ...EXERCISE_CATALOG.filter(c => c.type === 'strength').map(c => ({ name: allNames(c), catalog: c, unit: c.unit })),
   ];
   const forced = opts.pick ? pool.find(x => (x.quest && x.quest.catalogId === opts.pick) || (x.catalog && x.catalog.id === opts.pick)) : null;
   const named = forced ? { ...forced, sc: [99, 0, 99] } : lineW.size === 0 ? null : pool

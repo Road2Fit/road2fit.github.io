@@ -5,6 +5,7 @@
 // `parent` = muscle du mode avancé (FINE_GROUPS de muscles.js).
 import { PRO_BY_CATALOG_ID } from './proMuscles.generated';
 import { EXERCISE_CATALOG, normSearch } from './catalog';
+import { liveId } from './moveLibrary';
 import { fineGroupOf } from './muscles';
 
 export const PRO_MUSCLES = [
@@ -43,7 +44,7 @@ export const proOfParent = parent => PRO_MUSCLES.filter(m => m.parent === parent
 // ---- Portions d'un exercice ----
 
 const byName = {};
-EXERCISE_CATALOG.forEach(c => { byName[normSearch(c.name)] = c.id; });
+EXERCISE_CATALOG.forEach(c => { byName[normSearch(c.name)] = c.id; if (c.aka) byName[normSearch(c.aka)] = c.id; });
 
 /**
  * Portions travaillées par un exercice { catalogId, name, category, type, muscle } :
@@ -52,7 +53,8 @@ EXERCISE_CATALOG.forEach(c => { byName[normSearch(c.name)] = c.id; });
  */
 export function proMusclesOf(item) {
   if (!item || (item.type && item.type !== 'strength')) return [];
-  const id = (item.catalogId && PRO_BY_CATALOG_ID[item.catalogId] && item.catalogId) || byName[normSearch(item.name || '')];
+  const known = liveId(item.catalogId);
+  const id = (known && PRO_BY_CATALOG_ID[known] && known) || byName[normSearch(item.name || '')];
   const table = id && PRO_BY_CATALOG_ID[id];
   // un muscle choisi à la main (exercice perso) l'emporte sur la table
   const own = item.muscle && !item.catalogId;

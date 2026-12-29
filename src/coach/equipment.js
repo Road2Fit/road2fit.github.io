@@ -5,6 +5,7 @@
 // demandent la salle ('gym').
 import { manualOnly } from '../data/moveLibrary';
 import { EXERCISE_CATALOG } from '../data/catalog';
+import { allNames } from '../data/shortNames';
 import { stripAccents } from '../lib/text';
 
 export const PLACES = [
@@ -46,7 +47,7 @@ export function needsOf(item) {
   if (!item) return [];
   const c = item.equip !== undefined || !item.catalogId ? item : EXERCISE_CATALOG.find(x => x.id === item.catalogId) || item;
   const equip = c.equip || '';
-  const n = norm(c.name || item.name);
+  const n = norm(allNames(c) || item.name);
   if (GYM_EQUIP.has(equip)) return ['gym'];
   if (c.lib) return libNeeds(c, n);
   if (/poulie|presse|machine|anneaux|chaise romaine|banc 45|trap bar|t-bar|pupitre|hyrox|roue abdominale|ab wheel|smith|hack|pec deck|leg (curl|extension)/.test(n)) return ['gym'];

@@ -76,7 +76,6 @@ export const CHEST = {
   x_bench_db_decline: S(benchPress({ tool: 'db', ang: -15 }), 'Banc décliné, pieds bien calés ; fais-toi passer les haltères.'),
   x_bench_smith_decline: S(benchPress({ tool: 'smith', ang: -15 }), 'Banc décliné sous la barre guidée, pieds bien calés.'),
   x_fly_db_decline: S({ ...fly({}), ...declineOf(fly({})) }, 'Banc décliné, pieds bien calés.'),
-  x_fly_incline_twist: S(fly({ ang: 30 }), 'Dossier à 30° : en remontant, tourne les poignets pour finir petits doigts rapprochés.'),
   x_push_deficit: S(deficit(), 'Mains sur deux poignées ou deux gros haltères : la poitrine descend plus bas que les mains.'),
   x_push_knee: S(kneePush(), 'Genoux au sol, corps aligné des genoux à la tête : la bonne étape avant les pompes classiques.'),
   x_push_wide: S(pushF(46), 'Mains nettement plus larges que les épaules.'),

@@ -9,6 +9,7 @@
 // les écarts nets, et chaque retour reste formulé comme un conseil.
 import { LIB_PATTERNS } from '../anim/info-lib';
 import { INFO_FAMILY, NAME_RULES } from '../anim/info';
+import { liveId } from '../data/moveLibrary';
 import { EXERCISE_CATALOG, normSearch } from '../data/catalog';
 
 const UP = ['montée', 'descente'];
@@ -168,13 +169,14 @@ const FAMILY_TWEAKS = {
 const CAT = Object.fromEntries(EXERCISE_CATALOG.map(c => [c.id, c]));
 
 /** Famille d'animation d'un exercice (catalogue, catalogue commun via `like`, ou reconnaissance du nom). */
-export function familyFor({ catalogId, name } = {}) {
+export function familyFor({ catalogId: asked, name } = {}) {
+  const catalogId = liveId(asked);
   if (catalogId && INFO_FAMILY[catalogId]) return INFO_FAMILY[catalogId];
-  const like = catalogId && CAT[catalogId] && CAT[catalogId].like;
+  const like = catalogId && CAT[catalogId] && liveId(CAT[catalogId].like);
   if (like && INFO_FAMILY[like]) return INFO_FAMILY[like];
   const n = normSearch(name || '');
   if (!n) return null;
-  const exact = EXERCISE_CATALOG.find(c => normSearch(c.name) === n && INFO_FAMILY[c.id]);
+  const exact = EXERCISE_CATALOG.find(c => (normSearch(c.name) === n || (c.aka && normSearch(c.aka) === n)) && INFO_FAMILY[c.id]);
   if (exact) return INFO_FAMILY[exact.id];
   for (const [re, id] of NAME_RULES) if (re.test(n) && INFO_FAMILY[id]) return INFO_FAMILY[id];
   return null;

@@ -3,6 +3,7 @@ import { Art } from './Art';
 import { openMovement } from '../lib/movement';
 import { normalizeSlang } from '../data/slang';
 import { EXERCISE_CATALOG, normSearch } from '../data/catalog';
+import { allNames } from '../data/shortNames';
 import { FINE_GROUPS, fineGroupOf, isOptimized, secondGroupOf } from '../data/muscles';
 import { isTimedCatalog } from '../lib/quests';
 import { DEFAULT_SPORT, sportInfo } from '../data/sports';
@@ -49,7 +50,7 @@ export function ExercisePicker({ value, onSelect, accept, allowCustom = true, co
       if (accept && !accept(c)) return false;
       const inFilter = filter === 'all' || (filter === 'sport' ? !!mySport && mySport.ids.includes(c.id) : filter === 'cardio' ? c.type === 'cardio' : filter === 'mob' ? !!c.mob : !c.mob && (groupOf(c) === filter || (optimized && secondGroupOf({ ...c, catalogId: c.id }) === filter)) && c.type !== 'cardio');
       if (!inFilter) return false;
-      const hay = normSearch(`${c.name} ${c.category} ${c.equip || ''} ${c.brands || ''} ${c.mob ? 'mobilité étirement souplesse' : ''}`);
+      const hay = normSearch(`${allNames(c)} ${c.category} ${c.equip || ''} ${c.brands || ''} ${c.mob ? 'mobilité étirement souplesse' : ''}`);
       return tokens.every(t => hay.includes(t)) || (slangTokens.join(' ') !== tokens.join(' ') && slangTokens.every(t => hay.includes(t)));
     })
     // sans recherche, la bibliothèque (4.69) passe après les classiques

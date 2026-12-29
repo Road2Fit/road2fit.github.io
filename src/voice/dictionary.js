@@ -244,7 +244,7 @@ export const VOICE_DICTIONARY = [
   },
   {
     id: 'ab_wheel',
-    name: 'Roue Abdominale (Ab Wheel)',
+    name: 'Roue Abdominale',
     category: 'Abdominaux',
     type: 'strength',
     unit: 'reps',
@@ -268,7 +268,7 @@ export const VOICE_DICTIONARY = [
   },
   {
     id: 'running_endurance',
-    name: 'Course à pied (Endurance)',
+    name: 'Course à pied',
     category: 'Course & Cardio',
     type: 'cardio',
     unit: 'km',
@@ -304,7 +304,7 @@ export const VOICE_DICTIONARY = [
   },
   {
     id: 'incline_walk',
-    name: 'Marche Inclinée (Tapis)',
+    name: 'Marche Inclinée',
     category: 'Course & Cardio',
     type: 'cardio',
     unit: 'min',
@@ -475,6 +475,7 @@ const VOICE_ALIASES_EXTRA = {
     VOICE_DICTIONARY.push({
       id: c.id,
       name: c.name,
+      ...(c.timed ? { timed: true } : {}),
       category: c.category,
       type: c.type,
       unit: c.unit,

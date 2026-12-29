@@ -1,4 +1,4 @@
-import { manualOnly } from '../data/moveLibrary';
+import { liveId, manualOnly } from '../data/moveLibrary';
 import { isTimedCatalog } from '../lib/quests';
 import { coachSessionRecap } from '../coach/advice';
 import { coachKind, coachRealEntries } from '../coach/settings';
@@ -269,8 +269,15 @@ export function useGuidedSession({
       return { it, dd, setDetails, isKg, doneLoads, doneAssists, exerciseRpe, sideReps, calories };
     };
     const order = guidedOrder(g);
+    // 4.78 : exercice retiré de la liste pendant la séance (doublon, autre appareil) → ses séries vont à l'exercice gardé
+    const owner = x => {
+      const id = x.baseId || x.questId;
+      if (gameState.quests.some(q => q.id === id)) return id;
+      const kept = x.catalogId && gameState.quests.find(q => q.catalogId === liveId(x.catalogId));
+      return kept ? kept.id : id;
+    };
     const updatedQuests = gameState.quests.map(q => {
-      const blocks = g.items.filter(x => (x.baseId || x.questId) === q.id).map(x => blockOf(q, x)).filter(Boolean);
+      const blocks = g.items.filter(x => owner(x) === q.id).map(x => blockOf(q, x)).filter(Boolean);
       if (!blocks.length) return q;
       doneEx++;
       // le premier passage fait est l'entrée de l'exercice (progression, max) ; les autres s'y ajoutent (extraBlocks)
@@ -307,7 +314,7 @@ export function useGuidedSession({
         sides: sideReps,
         zones: Array.isArray(it.zones) ? dd.reps.map((_, i) => it.zones[i] || null).filter((_, i) => dd.done[i]) : null,
         extra,
-        at: order[q.id],
+        at: order[q.id] || order[it.baseId || it.questId],
       });
       xpEarned += r.xp;
       r.unlocked.forEach(u => newUnlocked.add(u));
@@ -316,6 +323,10 @@ export function useGuidedSession({
       const uniSet = blocks.find(b => b.dd.uni !== undefined && !b.it.baseId);
       return uniSet ? { ...r.quest, unilateral: !!uniSet.dd.uni } : r.quest;
     });
+    if (doneEx === 0 && Object.values(g.data || {}).some(d => d && Array.isArray(d.done) && d.done.some(Boolean))) {
+      triggerToast('Séance pas encore enregistrée', 'Ses exercices ne sont plus dans ta liste : elle est gardée ici, rien n’est effacé.', 0, '⚠️');
+      return;
+    }
     if (doneEx === 0) {
       setGuided(null); setGuidedOpen(false);
       triggerToast('Séance vide', 'Aucune série validée : rien n’a été enregistré.', 0, 'ℹ️');

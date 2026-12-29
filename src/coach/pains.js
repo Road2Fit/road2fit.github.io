@@ -6,6 +6,7 @@
 // L'appli repère les exercices qui font travailler cette articulation ou ce muscle, les signale et propose d'en changer.
 // Le côté sert à l'affichage et au coach IA : un exercice à deux bras / deux jambes charge les deux côtés.
 // Ce n'est PAS un avis médical : aucune rééducation n'est proposée ; douleur vive ou qui dure = arrêter et consulter.
+import { fullName } from '../data/shortNames';
 import { fineGroupOf, secondGroupOf } from '../data/muscles';
 import { stripAccents } from '../lib/text';
 
@@ -78,7 +79,7 @@ const BY_NAME = [
 /** Zones sollicitées par un exercice : articulations + muscles travaillés ('m:Triceps'…). */
 export function zonesOf(item) {
   if (!item) return [];
-  const n = stripAccents(String(item.name || '').toLowerCase());
+  const n = stripAccents(fullName(item.name).toLowerCase());
   const it = { ...item, type: 'strength' };
   const first = fineGroupOf(it);
   const out = new Set(BY_MUSCLE[first] || []);

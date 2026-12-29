@@ -136,7 +136,6 @@ export const HIPS = {
   x_cable_pull_through: S(pullThrough([cable([44, 182], 'wrist'), handle('wrist')], lowPulley(44)), 'Dos à la poulie basse, corde entre les jambes, un ou deux pas vers l’avant pour tendre le câble.'),
   x_band_rdl: S(rdl([footBand()]), 'Élastique sous les pieds, une extrémité dans chaque main : plus tu montes, plus ça tire.'),
   x_kb_rdl: S(rdl([kb()]), 'Une kettlebell dans chaque main (ou une seule à deux mains), devant les cuisses.'),
-  x_speed_rdl: S({ ...RDL, keys: chain([[RDL.keys[0], 0], [RDL.keys[0], 0.3], [RDL.keys[1], 0.8], [RDL.keys[2], 0.8], [RDL.keys[1], 0.2], [RDL.keys[0], 0.35]]), loop: 'cycle', follow: [db('wrist', 8)] }, 'Charge légère (40 à 60 % de d’habitude) : descends en contrôle, remonte le plus vite possible.'),
   x_deficit_rdl: S(onStep(gear(RDL, [plate('wrist', 14)]), 16), 'Debout sur une marche ou un disque de 5 à 10 cm : la barre descend plus bas, seulement si le dos reste plat.'),
   x_deficit_rdl_db: S(onStep(rdl([db('wrist', 8)]), 16), 'Debout sur une marche, un haltère dans chaque main : l’étirement est plus grand.'),
   x_kickstand_rdl: S(kickstand([db('wrist', 8)]), 'Un pied à plat, l’autre reculé sur la pointe, juste pour l’équilibre.'),
@@ -174,8 +173,7 @@ export const HIPS = {
   x_band_leg_curl: S({ ...proneCurl([band([282, 184], { at: 'ankle' })], [mat(56, 200), ...post(282, 160)], true) }, 'À plat ventre, élastique accroché derrière toi en bas, passé autour des chevilles.'),
   x_db_leg_curl_bench: S(proneCurl([db('ankle', 9)], [pad([98, 148], [214, 148], 9), line([112, 153], [112, G], 3), line([200, 153], [200, G], 3)]), 'À plat ventre sur un banc, haltère serré entre les pieds. Fais-toi aider pour le placer.'),
   x_db_leg_curl_floor: S(proneCurl([db('ankle', 8)], [mat(56, 200)], true), 'À plat ventre au sol, un haltère léger serré entre les pieds.'),
-  x_slider_leg_curl: S(bridgeS([bridge(20, [224, 192], { toe: -80 }), bridge(43, [172, 192], { toe: -30 })], [{ k: 'slider', at: 'ankle' }], [], { trace: 'ankle' }), 'Talons sur deux disques glissants (ou chaussettes sur sol lisse), bassin levé tout le long.'),
-  x_towel_leg_curl: S(bridgeS([bridge(20, [224, 192], { toe: -80 }), bridge(43, [172, 192], { toe: -30 })], [{ k: 'slider', at: 'ankle' }], [], { trace: 'ankle' }), 'Talons sur une serviette, sur un sol lisse : tire les talons vers toi, bassin levé.'),
+  x_slider_leg_curl: S(bridgeS([bridge(20, [224, 192], { toe: -80 }), bridge(43, [172, 192], { toe: -30 })], [{ k: 'slider', at: 'ankle' }], [], { trace: 'ankle' }), 'Talons sur deux disques glissants (ou une serviette sur sol lisse), bassin levé tout le long.'),
   x_swiss_leg_curl: S(bridgeS([bridge(29, [222, 150], { toe: -80 }), bridge(50, [172, 150], { toe: -20 })], [{ k: 'swissF', at: 'ankle', r: 22, dx: 0, dy: 28 }], [], { trace: 'ankle' }), 'Talons sur un gros ballon, bassin levé : fais rouler le ballon vers toi.'),
   x_trx_leg_curl: S(bridgeS([bridge(27, [222, 154], { toe: -80 }), bridge(47, [172, 156], { toe: -30 })], TR(200).follow, [], { trace: 'ankle' }), 'Talons dans les sangles, bassin levé tout le long.'),
   // complets

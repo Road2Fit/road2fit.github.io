@@ -1,3 +1,4 @@
+import { fullName } from './shortNames';
 // 4.67 (Gabin : « compter les séances de sport dans l'équilibre des muscles, au prorata de ce que ça utilise, pour tous les
 // sports et le cardio ») : muscles sollicités par chaque activité cardio / sport du catalogue.
 // Poids par muscle précis (les 14 du mode avancé) : 1 = très sollicité, 0,5 = sollicité, 0,25 = un peu.
@@ -110,7 +111,7 @@ export const SPORT_PROFILE_OF_ID = BY_ID;
 /** Muscles sollicités par une activité { catalogId, cardioMode, name } : { muscle : poids } ({} si inconnue). */
 export function sportMusclesOf(q) {
   if (!q) return {};
-  const key = BY_ID[q.catalogId] || BY_ID[q.cardioMode] || BY_MODE[q.cardioMode] || (BY_NAME.find(([re]) => re.test(q.name || '')) || [])[1];
+  const key = BY_ID[q.catalogId] || BY_ID[q.cardioMode] || BY_MODE[q.cardioMode] || (BY_NAME.find(([re]) => re.test(fullName(q.name))) || [])[1];
   return key ? P[key] : {};
 }
 

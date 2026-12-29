@@ -13,6 +13,7 @@
 // mobilise de muscles (squat, soulevé de terre, tractions, développés…), plus le repos est long ; les exercices d'isolation
 // légers et les petits muscles récupèrent plus vite. Jamais moins de 60 s pour une série de travail.
 
+import { fullName } from '../data/shortNames';
 import { stripAccents } from '../lib/text';
 import { repSchemeOf } from './repScheme';
 
@@ -29,7 +30,7 @@ const r1oly = reps => (Number(reps) <= 3 ? 180 : 150);
  * @returns {{ sec: number, why: string }}
  */
 export function restFor({ name = '', reps = 10, timed = false, compound, arena = '', id = '' } = {}) {
-  const n = stripAccents(String(name).toLowerCase());
+  const n = stripAccents(fullName(name).toLowerCase());
   if (timed) return { sec: 60, why: 'exercice tenu : 1 min suffit pour refaire une tenue de même durée' };
   // 4.48.5 (audit des durées demandé par Gabin) : exercices à forme propre (repScheme.js). Avant, ils passaient par la
   // règle des charges lourdes (peu de reps = 3 à 4 min) : 4 sauts de box jump suivis de 3 min de repos.

@@ -1,3 +1,4 @@
+import { fullName } from '../data/shortNames';
 import { pick } from '../edition';
 import { COACH_ARENAS, typeArenas } from '../data/muscles';
 import { EXERCISE_CATALOG } from '../data/catalog';
@@ -74,7 +75,7 @@ export const coachDaysBetween = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z
 export const coachRound = (x, step) => Math.round(Math.round(x / step) * step * 100) / 100;
 
 export const coachIsCompound = name =>
-  /squat|presse|souleve|terre|developpe|rowing|tirage|traction|dips|fente|hip thrust|pompes|good morning|hack/i.test(stripAccents(name || ''));
+  /squat|presse|souleve|terre|developpe|rowing|tirage|traction|dips|fente|hip thrust|pompes|good morning|hack/i.test(stripAccents(fullName(name)));
 
 export function coachRealEntries(q) {
   return (q.history || []).filter(h => !isStartEntry(h) && h.date).sort((a, b) => String(a.date).localeCompare(String(b.date)));

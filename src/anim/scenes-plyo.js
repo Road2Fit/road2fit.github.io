@@ -113,14 +113,23 @@ export function clapPushUp() {
   return { keys: flow([[0, up], [0.4, up], [1.1, at(172, [handX, 196])], [1.2, at(172, [handX, 196])], [1.5, at(143, [handX, 195])], [1.75, at(126, [handX - 4, 166])], [2, at(143, [handX, 195])], [2.35, at(156, [handX, 196])], [2.9, up], [3.4, up]]), trace: 'shoulder', loop: 'cycle', equip: [], follow: [] };
 }
 
-/** Lancer de médecine-ball au sol (slam) : ballon au-dessus de la tête, sur la pointe des pieds, jeté fort au sol, ramassé. */
+/**
+ * Lancer de médecine-ball au sol (4.78, signalé par Gabin : le ballon ne quittait jamais les mains) : ballon au-dessus de la tête, sur la pointe
+ * des pieds, jeté fort devant les pieds ; il s'écrase au sol, puis on s'accroupit dos plat pour le ramasser. `b` = centre du ballon.
+ */
 export function ballSlam() {
-  const o = { footBend: -1, handBend: 1 };
-  const hold = P([150, 111], -90, { ...o, foot: FOOT, hand: [178, 78] });
-  const up = P([157, 104], -94, { ...o, foot: [160, 185.8], toe: 52, hand: pt(shoulderOf([157, 104], -94), 0, -52) });
-  const mid = P([146, 122], -58, { ...o, foot: FOOT, hand: pt(shoulderOf([146, 122], -58), 50, -8) });
-  const down = P([126, 146], -22, { ...o, foot: FOOT, hand: [183, 180] });
-  return { keys: flow([[0, hold], [0.7, up], [0.85, up], [1.08, mid], [1.32, down], [1.7, down], [2.6, hold], [2.9, hold]]), trace: 'wrist', loop: 'cycle', equip: [], follow: [ball('wrist', 9)] };
+  const at = (hip, t, hand, b = hand, o = {}) => P(hip, t, { footBend: -1, handBend: 1, foot: FOOT, hand, barX: b[0] - hand[0], barY: b[1] - hand[1], ...o });
+  const floor = [205, 190];
+  const hold = at([150, 111], -90, [178, 78]);
+  const up = at([157, 104], -94, pt(shoulderOf([157, 104], -94), 0, -52), undefined, { foot: [160, 185.8], toe: 52 });
+  const drive = at([147, 119], -64, pt(shoulderOf([147, 119], -64), 50, -10));
+  const release = at([137, 134], -40, [205, 138]);
+  const after = at([131, 142], -30, [194, 164], floor);
+  const grab = at([138, 158], -28, [204, 183], floor);
+  return {
+    keys: flow([[0, hold], [0.7, up], [0.88, up], [1.12, drive], [1.26, release], [1.36, after], [1.7, after], [2.3, grab], [2.5, grab], [3.3, hold], [3.7, hold]], 120),
+    trace: 'bar', loop: 'cycle', hands: 'open', equip: [], follow: [ball('bar', 9)],
+  };
 }
 
 /** Passe poitrine au médecine-ball contre un mur : ballon contre la poitrine, poussée explosive bras tendus. */

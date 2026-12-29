@@ -1,4 +1,5 @@
 import { INITIAL_STATE } from '../data/initialState';
+import { normalizeState } from '../data/state';
 import { readSafetyCopy, saveSafetyCopy } from '../lib/safetyCopy';
 import { getTodayISODate } from '../lib/dates';
 import { useRef, useState } from 'react';
@@ -36,11 +37,7 @@ export function useDataTransfer({ gameState, paidAchievementsRef, setGameState, 
         saveSafetyCopy(gameState, 'avant un import');
         paidAchievementsRef.current = new Set(parsed.unlockedAchievements || []);
         skipPRRef.current = true;
-        setGameState({
-          ...INITIAL_STATE,
-          ...parsed,
-          weightHistory: Array.isArray(parsed.weightHistory) ? parsed.weightHistory : INITIAL_STATE.weightHistory
-        });
+        setGameState(normalizeState(parsed));
         triggerToast('Sauvegarde restaurée', 'Votre progression a été rechargée.', 0, '📥');
       } catch (err) {
         triggerToast('Import impossible', 'Ce fichier n’est pas une sauvegarde valide de l’appli.', 0, '⚠️');
@@ -57,7 +54,7 @@ export function useDataTransfer({ gameState, paidAchievementsRef, setGameState, 
     saveSafetyCopy(gameState, 'avant la restauration');
     paidAchievementsRef.current = new Set(c.state.unlockedAchievements || []);
     skipPRRef.current = true;
-    setGameState({ ...INITIAL_STATE, ...c.state });
+    setGameState(normalizeState(c.state));
     triggerToast('Copie de sécurité restaurée', 'Tes données d’avant sont revenues.', 0, '↩️');
   };
 

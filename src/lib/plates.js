@@ -1,5 +1,6 @@
 // Calculateur de disques : quels disques mettre de chaque côté d'une barre olympique pour une charge donnée.
 // Disques courants en salle (kg). Barre droite olympique : 20 kg (barre EZ, Smith, machines : pas de calcul, leur poids varie).
+import { fullName } from '../data/shortNames';
 import { stripAccents } from './text';
 
 export const PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
@@ -7,7 +8,7 @@ export const BAR_KG = 20;
 
 /** Exercice fait avec une barre droite olympique ? (d'après le nom) */
 export function isBarbell(name) {
-  const n = stripAccents(String(name || '').toLowerCase());
+  const n = stripAccents(fullName(name).toLowerCase());
   if (/\bez\b|smith|guide|machine|poulie|traction|parallele|landmine|trap bar|hexagonale|haltere|kettlebell/.test(n)) return false;
   return /barre|souleve de terre|deadlift|hip thrust|militaire|epaule[- ]jete|epaule en force|arrache|clean|snatch|jerk|\bjete\b|push press|overhead squat|squat bras tendus|developpe couche prise serree|bench press|back squat|front squat|good morning|rowing pendlay|barbell/.test(n);
 }

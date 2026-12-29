@@ -1,3 +1,5 @@
+import { fullName } from './shortNames';
+import { liveId } from './moveLibrary';
 import { ARENA_GROUPS, ARENA_GROUPS_COARSE, normalizeArenaGroup } from './arenas';
 import { fineFromText, plain } from './fineRules';
 import { FINE_BY_CATALOG_ID, FINE_SECOND_BY_CATALOG_ID } from './fineGroups.generated';
@@ -45,7 +47,7 @@ export function fineGroupOf(item) {
   const coarse = normalizeArenaGroup((item && item.category) || '', (item && item.type) || 'strength');
   if (coarse === 'Course & Cardio' || coarse === 'Volley-ball') return coarse;
   if (item && FINE_IDS.has(item.muscle)) return item.muscle;
-  if (item && item.catalogId && FINE_BY_CATALOG_ID[item.catalogId]) return FINE_BY_CATALOG_ID[item.catalogId];
+  if (item && item.catalogId && FINE_BY_CATALOG_ID[liveId(item.catalogId)]) return FINE_BY_CATALOG_ID[liveId(item.catalogId)];
   return fineFromText(item && item.name) || COARSE_DEFAULT[coarse] || 'Pectoraux';
 }
 
@@ -54,7 +56,7 @@ export function secondGroupOf(item) {
   if (!item) return '';
   if (item.muscle2 === 'none') return ''; // l'utilisateur a retiré le 2e muscle
   const first = fineGroupOf(item);
-  const m2 = FINE_IDS.has(item.muscle2) ? item.muscle2 : (!item.muscle2 && item.catalogId && FINE_SECOND_BY_CATALOG_ID[item.catalogId]) || '';
+  const m2 = FINE_IDS.has(item.muscle2) ? item.muscle2 : (!item.muscle2 && item.catalogId && FINE_SECOND_BY_CATALOG_ID[liveId(item.catalogId)]) || '';
   return m2 && m2 !== first && FINE_IDS.has(m2) ? m2 : '';
 }
 
@@ -130,7 +132,7 @@ export function pushPullSide(arena, name) {
   if (arena === 'Pectoraux' || arena === 'Triceps') return 'push';
   if (arena === 'Dos' || arena === 'Biceps') return 'pull';
   if (arena === 'Épaules' || arena === 'Épaules & Bras') {
-    const n = plain(name);
+    const n = plain(fullName(name));
     if (/traction|tirage|rowing|row|pull|oiseau|curl|shrug|face|rotation externe|arriere/.test(n) && !/developpe|pompes|dips|pec|ecarte|chest|push|militaire|elevation/.test(n)) return 'pull';
     return 'push';
   }

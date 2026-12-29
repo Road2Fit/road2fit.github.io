@@ -71,7 +71,7 @@ export async function syncOnce(cfg, ports) {
       ports.setSynced({ sha: remote.sha, base: remoteState });
       return { action: 'pulled', ts: remoteTs };
     } else {
-      next = mergeStates(synced ? synced.base : null, local, remoteState, { preferLocal: ports.getLocalTs() >= remoteTs });
+      next = mergeStates(synced && synced.base ? ports.normalize(synced.base) : null, local, remoteState, { preferLocal: ports.getLocalTs() >= remoteTs });
       action = 'merged';
     }
 

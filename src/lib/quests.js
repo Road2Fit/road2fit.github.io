@@ -1,5 +1,7 @@
 // Aides sur les exercices et leurs séances : exercices chronométrés, entrées d'historique, séries validées.
 // Exercices chronométrés (gainage, planche, chaise murale…) : les « répétitions » sont des secondes
+import { fullName } from '../data/shortNames';
+
 const TIMED_IDS = new Set(['fp_plank', 'fp_side_plank', 'fp_wall_sit', 'fp_dead_hang', 'fp_hollow_hold', 'fp_superman_hold']);
 
 const TIMED_NAME_RE = /\(en secondes\)|gainage|planche|plank|chaise murale|wall sit|dead hang|suspension [aà] la barre|hollow|superman|isometri/i;
@@ -7,7 +9,7 @@ const TIMED_NAME_RE = /\(en secondes\)|gainage|planche|plank|chaise murale|wall 
 const NOT_TIMED_RE = /pompes|push.?up/i;
 const timedName = name => { const n = timedNameOf(name); return /\(en secondes\)/i.test(n) || (TIMED_NAME_RE.test(n) && !NOT_TIMED_RE.test(n)); };
 
-const timedNameOf = name => String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const timedNameOf = name => fullName(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 export const isTimedCatalog = c => !!c && c.type !== 'cardio' && (c.timed === true || TIMED_IDS.has(c.id) || timedName(c.name));
 

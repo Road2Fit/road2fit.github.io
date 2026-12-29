@@ -62,8 +62,6 @@ export const FOREARMS = {
   x_curl_reverse_cable: S(curl({ tool: 'cable' }), 'Barre droite à la poulie basse, paumes vers le bas.'),
   x_wrist_curl_cable: S(wrist([cable([262, 190], 'fist'), { k: 'plate', at: 'fist', r: 4 }], { equip: [...wristCurl({}).equip, ...col(262, 190)] }), 'Assis, avant-bras posés sur les cuisses, barre à la poulie basse, paumes vers le haut.'),
   x_wrist_ext_db: S(wrist([db('fist', 7)]), 'Avant-bras posé sur la cuisse, paume vers le bas, haltère léger.'),
-  x_wrist_ext_ecc: S(help(wrist([db('fist', 7)])), 'Paume vers le bas : l’autre main aide à monter, puis tu descends seul en 3 à 5 secondes.'),
-  x_wrist_flex_ecc: S(help(wrist([db('fist', 7)])), 'Paume vers le haut : l’autre main aide à monter, puis tu descends seul en 3 à 5 secondes.'),
   x_pronation: S(each(wrist([{ k: 'dbTurn', at: 'fist' }], { trace: false }), (p, i) => ({ ...p, flex: i ? 13 : -13 })), null),
   x_carry_kb: S(carry([kb()]), 'Une kettlebell lourde dans chaque main.'),
   x_carry_trapbar: S(carry([plate('wrist', 14)]), 'Au milieu de la barre hexagonale : on peut porter plus lourd.'),
