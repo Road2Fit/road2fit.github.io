@@ -127,7 +127,15 @@ svg circle[stroke-dasharray] { transition: stroke-dashoffset 0.6s cubic-bezier(0
 /* questions « à répondre une fois » : une seule à la fois (la page Séance doit tenir dans l'écran sans défiler) */
 .one-question > * + * { display: none; }
 .one-question:empty { display: none; }
-.seance-page > .hero-zone { flex: 1 1 0; min-height: 240px; container-type: size; }
+.seance-page > .hero-zone { flex: 1 1 0; min-height: 160px; padding: 0.4rem 0; container-type: size; }
+/* écran court (barre d'adresse du navigateur, message en haut) : le rond rapetisse sans le schéma, la page ne défile pas */
+@container (max-height: 245px) {
+  .seance-page .hero-round > .w-36, .seance-page .hero-round > .hero-body { display: none; }
+  .seance-page .hero-round { padding: 0.3rem; gap: 0.2rem; }
+  .seance-page .hero-round > p:first-child { font-size: clamp(0.6rem, 5cqh, 0.75rem); letter-spacing: 0; line-height: 1.2; white-space: nowrap; }
+  .seance-page .hero-round h2 { font-size: calc(var(--hero-d) * 0.13); }
+  .seance-page .hero-round .hero-cta { font-size: clamp(1rem, 9cqh, 1.2rem); padding: 0.3rem 1.1rem; margin-top: 0; }
+}
 .seance-page .hero-round { --hero-d: min(calc(100vw - 3.5rem), 400px, calc(100cqh - 0.4rem)); }
 /* petit rond (écran court) : schéma et titre suivent la taille du rond */
 .hero-round .w-36 { width: min(9rem, calc(var(--hero-d) * 0.4)); }

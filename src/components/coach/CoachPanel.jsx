@@ -1,3 +1,4 @@
+import { smallScreenHeight } from '../../lib/smallScreen';
 import { pressHero } from '../../lib/heroPress';
 import { hasSides } from '../../lib/unilateral';
 import { Art } from '../Art';
@@ -84,7 +85,7 @@ export function CoachPanel({
   const [showSources, setShowSources] = useState(false);
   // grand rond : toucher le bouton noir fait réagir tout le rond, puis la séance s'ouvre (le temps de voir l'animation)
   // le grand rond occupe le haut de l'écran : sa zone grandit jusqu'à ce que seul le titre « Prochaine séance » dépasse en bas
-  // ⚠️ Hauteur d'écran FIGÉE (mémorisée par largeur) : sur téléphone la barre d'adresse se cache au premier défilement,
+  // ⚠️ Hauteur d'écran FIGÉE au doigt (`svh` = barre d'adresse affichée, lib/smallScreen.js) : sur téléphone la barre d'adresse se cache au premier défilement,
   // la hauteur change et la zone se recalculait → les menus s'écartaient du rond avant que la page défile.
   // ⚠️ Position du titre mesurée par rapport au HAUT DU CORPS de la page, pas avec window.scrollY : quand une fenêtre est
   // ouverte, lib/scrollLock.js fige le corps (position fixe, décalé vers le haut) et scrollY vaut 0 → l'ancienne mesure
@@ -99,8 +100,7 @@ export function CoachPanel({
     // donc rien ne bouge après coup.
     const fit = () => {
       const page = document.querySelector('.seance-page');
-      if (!touch || window.__r2fVhW !== window.innerWidth) { window.__r2fVhW = window.innerWidth; window.__r2fVh = window.innerHeight; }
-      const vh = window.__r2fVh;
+      const vh = touch ? smallScreenHeight() : window.innerHeight;
       const nav = document.querySelector('nav[aria-label="Navigation"]');
       const navH0 = nav && getComputedStyle(nav).position === 'fixed' ? nav.offsetHeight : 0;
       document.documentElement.style.setProperty('--bnav-h', `${Math.round(navH0)}px`);
@@ -122,7 +122,8 @@ export function CoachPanel({
       }
       // la page descend jusqu'aux barres fixes du bas (« Parle à ton coach » collé à la barre des onglets du Coach) ;
       // la marge basse prévue en dessous (plus grande que les barres) est compensée par une marge négative : pas de défilement
-      let reserve = fixedH ? fixedH + 4 : Math.max(below, 8);
+      // grand écran : le micro et le « + » sont à côté de la page, pas dessous → le rond profite aussi de la marge du bas
+      let reserve = fixedH ? fixedH + 4 : window.innerWidth >= 1240 ? 24 : Math.max(below, 8);
       // téléphone (4.14.3, demande de Gabin) : « Parle à ton coach » centré entre le micro et le « + », et le même écart
       // au-dessus du premier encadré (sous l'en-tête) que sous « Parle à ton coach » (au-dessus des onglets) : symétrique
       // autour du grand rond. Le micro et le « + » sont fixes : leurs positions à l'écran servent de repère.
@@ -134,7 +135,7 @@ export function CoachPanel({
       if (fixedH && chat && plus && mic) {
         const mid = (mic.getBoundingClientRect().bottom + plus.getBoundingClientRect().top) / 2;
         const chatBottom = mid + chat.offsetHeight / 2;
-        const gap = Math.max(4, Math.round(vh - fixedH - chatBottom)); // écart sous « Parle à ton coach »
+        const gap = Math.max(4, Math.round(window.innerHeight - fixedH - chatBottom)); // écart sous « Parle à ton coach »
         reserve = fixedH + gap;
         if (header) {
           let hb = header.offsetHeight;
@@ -149,8 +150,9 @@ export function CoachPanel({
       page.style.marginBottom = h > 0 && extra > 0 ? `-${extra}px` : '';
     };
     fit();
-    let w = window.innerWidth, h = window.innerHeight;
-    const onResize = () => { if (window.innerWidth !== w || (!touch && window.innerHeight !== h)) { w = window.innerWidth; h = window.innerHeight; fit(); } };
+    const height = () => (touch ? smallScreenHeight() : window.innerHeight);
+    let w = window.innerWidth, h = height();
+    const onResize = () => { if (window.innerWidth !== w || height() !== h) { w = window.innerWidth; h = height(); fit(); } };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   });
@@ -479,6 +481,11 @@ export function CoachPanel({
       {isPhone && typeof document !== 'undefined' ? createPortal(coachTabs, document.body) : coachTabs}
       {page === 'seance' && (
       <div className="seance-page page-fade" key="seance">
+      {/* QUESTIONS À RÉPONDRE UNE FOIS : petites notifications en haut ; une fois répondues, elles disparaissent
+          (on retrouve le réglage dans la page Réglages). 4.47 (retour de Gabin : la page redevenait défilante) : UNE seule
+          question à la fois (classe one-question : seul le premier enfant présent s'affiche), la suivante vient après. */}
+      {/* 4.91.2 : invitations et séance ratée dans la même file, donc UN seul message à la fois (la page dépassait de l'écran) */}
+      <div className="one-question" data-testid="coach-questions">
       {/* séance à deux (4.51) : invitations reçues à accepter ou refuser */}
       <DuoCards duo={duo} compact />
       {/* séance prévue ces derniers jours et pas faite : une ligne, la faire maintenant en un geste */}
@@ -490,10 +497,6 @@ export function CoachPanel({
           <button type="button" onClick={() => updateCoach({ missedDismissed: [...(coach.missedDismissed || []), missedSession.iso].slice(-10) })} aria-label="Ignorer" className="shrink-0 w-8 h-8 rounded-xl bg-slate-800 text-slate-300 text-sm font-black">✕</button>
         </section>
       )}
-      {/* QUESTIONS À RÉPONDRE UNE FOIS : petites notifications en haut ; une fois répondues, elles disparaissent
-          (on retrouve le réglage dans la page Réglages). 4.47 (retour de Gabin : la page redevenait défilante) : UNE seule
-          question à la fois (classe one-question : seul le premier enfant présent s'affiche), la suivante vient après. */}
-      <div className="one-question" data-testid="coach-questions">
       <EquipNotice gameState={gameState} setGameState={setGameState} />
       <CardioInvite gameState={gameState} setGameState={setGameState} />
       {!hasGoal && (

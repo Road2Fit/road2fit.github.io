@@ -2,6 +2,16 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.91.2',
+    date: '2026-12-29',
+    title: 'L’accueil ne défile plus',
+    items: [
+      'Dans Chrome, la page Séance tient de nouveau dans l’écran, même avec la barre d’adresse.',
+      'Un seul message à la fois au-dessus du grand rond : le suivant arrive quand tu as répondu.',
+      'Sur un petit écran, le grand rond rapetisse au lieu de faire défiler la page.',
+    ],
+  },
+  {
     version: '4.91.1',
     date: '2026-12-29',
     title: 'Images partagées plus légères',

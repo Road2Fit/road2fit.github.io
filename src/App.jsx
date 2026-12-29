@@ -296,7 +296,7 @@ export function App() {
   }, [dailyJournalList, selectedJournalDay]);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans selection:bg-pink-500 selection:text-white pb-24 md:pb-16">
+    <div className="min-h-[100svh] bg-slate-950 text-slate-100 font-sans selection:bg-pink-500 selection:text-white pb-24 md:pb-16">
       {/* TOAST NOTIFICATION POKÉMON RONDOUDOU */}
       {toast && (
         <ToastBanner dismissToast={dismissToast} toast={toast} waiting={toastsWaiting} />
