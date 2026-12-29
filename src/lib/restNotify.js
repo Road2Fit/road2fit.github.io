@@ -16,7 +16,7 @@ export function notifyRestEnd(next) {
     if (typeof document === 'undefined' || document.visibilityState !== 'hidden') return false; // à l'écran : le son et la vibration suffisent
     if (!('Notification' in window) || Notification.permission !== 'granted') return false;
     const title = 'Repos terminé';
-    const opts = { body: next || 'À toi pour la série suivante', tag: 'rondoufit-rest', renotify: true, vibrate: [200, 100, 200], icon: './neutral/icon-192.png', badge: './neutral/favicon-48.png' };
+    const opts = { body: next || 'À toi pour la série suivante', tag: 'rondoufit-rest', renotify: true, vibrate: [200, 100, 200], icon: './neutral/icon-192-r.png', badge: './neutral/favicon-48-r.png' };
     if (navigator.serviceWorker && navigator.serviceWorker.ready) {
       navigator.serviceWorker.ready.then(r => r.showNotification(title, opts)).catch(() => { try { new Notification(title, opts); } catch (e) { /* rien */ } });
     } else new Notification(title, opts);
