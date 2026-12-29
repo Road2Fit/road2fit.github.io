@@ -32,7 +32,7 @@ export function FeelBattery({ onChoose }) {
           <p className="mt-2 text-base font-bold text-slate-300">{note}</p>
         </div>
       </div>
-      <button type="button" onClick={() => onChoose(id)} data-hero data-key data-testid={`feel-${id}`} className="w-full py-4 rounded-2xl bg-pink-600 text-white text-xl font-black">C’est parti</button>
+      <button type="button" onClick={() => onChoose(id)} data-hero data-key="go" data-testid={`feel-${id}`} className="w-full py-4 rounded-2xl bg-pink-600 text-white text-xl font-black">C’est parti</button>
     </div>
   );
 }

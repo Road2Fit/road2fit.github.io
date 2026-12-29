@@ -126,7 +126,7 @@ export function HeaderProfile({
               ))}
             </div>
 
-            <button type="button" onClick={() => setCard(true)} data-testid="profile-card" data-hero className="w-full py-3 rounded-2xl bg-pink-600 text-white font-black"><Art name="friends" size={18} />Ma carte</button>
+            <button type="button" onClick={() => setCard(true)} data-testid="profile-card" data-hero data-key className="w-full py-3 rounded-2xl bg-pink-600 text-white font-black"><Art name="friends" size={18} />Ma carte</button>
 
             <div className="flex flex-wrap gap-1.5">
               {currentStreak > 1 && <span className={`${chip} bg-amber-500/15 text-amber-300 border-amber-500/30`}><Art name="flame" size={15} bare /> {currentStreak} jours de suite</span>}

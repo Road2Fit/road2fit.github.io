@@ -2,7 +2,8 @@
 // Mode optimisé : une couleur par muscle ; mode simplifié : chaque zone prend la couleur de son grand groupe
 // (bras et épaules = « Épaules & Bras », obliques = abdominaux, lombaires = dos, tout le bas du corps = jambes).
 import { coarseOf } from '../../data/muscles';
-const COLORS = { none: '#334155', low: '#f43f5e', mid: '#fbbf24', good: '#10b981', high: '#a78bfa' };
+import { stateColor } from './MuscleBars';
+const COLORS = { none: '#334155', low: 'var(--key, #f43f5e)', mid: '#d9dde0', good: 'var(--neon, #10b981)', high: '#a78bfa' };
 // le cœur, entraîné comme un muscle (coach/cardio.js) : dessiné sur la poitrine, côté gauche de la personne
 const HEART_D = 'M12 20.8S3.2 15.6 3.2 9.2c0-2.8 2.1-4.9 4.7-4.9 1.8 0 3.2 1 4.1 2.4.9-1.4 2.3-2.4 4.1-2.4 2.6 0 4.7 2.1 4.7 4.9 0 6.4-8.8 11.6-8.8 11.6Z';
 const Heart = props => <path d={HEART_D} transform="translate(56.5 40) scale(0.55)" {...props} />;
@@ -65,15 +66,13 @@ const PRO_BACK = {
 };
 const LAG = '#fb923c';
 
-// `worked` (liste de muscles) : mode « séance » du grand rond — muscles travaillés pleins, les autres pâles, en couleur du texte (currentColor)
-export function MuscleBodyMap({ rows = [], mini = false, worked = null, heart = null, pro = null }) {
-  if (worked) return <WorkedMap worked={new Set(worked)} pro={!!pro} />;
+export function MuscleBodyMap({ rows = [], mini = false, heart = null, pro = null }) {
   const byArena = {};
   rows.forEach(r => { byArena[r.arena] = r; });
   const rowOf = a => byArena[a] || byArena[coarseOf(a)];
   const colorOf = a => {
     const r = rowOf(a);
-    return !r || r.avg === 0 ? COLORS.none : COLORS[r.status] || COLORS.none;
+    return !r ? COLORS.none : r.status === 'high' ? COLORS.high : stateColor(r); // mêmes couleurs que les barres
   };
   const draw = shapes => Object.entries(shapes).flatMap(([a, list]) =>
     list.map(([cx, cy, rx, ry], i) => (
@@ -111,36 +110,13 @@ export function MuscleBodyMap({ rows = [], mini = false, worked = null, heart = 
         {!mini && <text x="165" y="188" textAnchor="middle" fontSize="9" fill="#94a3b8">Dos</text>}
       </svg>
       {!mini && <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs text-slate-400">
-        <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: COLORS.good }} />dans la cible</span>
-        <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: COLORS.mid }} />un peu juste</span>
-        <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: COLORS.low }} />insuffisant</span>
+        <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: COLORS.good }} />bonne dose</span>
+        <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: COLORS.mid }} />en cours</span>
+        <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: COLORS.low }} />oublié</span>
         <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: COLORS.high }} />au-delà</span>
         {pro && <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: LAG }} />portion en retard</span>}
-        <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: COLORS.none }} />pas travaillé</span>
       </div>}
     </div>
-  );
-}
-
-function WorkedMap({ worked, pro = false }) {
-  const on = a => worked.has(a) || worked.has(coarseOf(a));
-  const FRONT_ = pro ? PRO_FRONT : FRONT;
-  const BACK_ = pro ? PRO_BACK : BACK;
-  const draw = shapes => Object.entries(shapes).flatMap(([a, list]) =>
-    list.map(([cx, cy, rx, ry], i) => (
-      <ellipse key={a + i} cx={cx} cy={cy} rx={rx} ry={ry} fill="currentColor" fillOpacity={on(a) ? 0.95 : 0.16} data-on={on(a) ? '1' : undefined} />
-    ))
-  );
-  return (
-    <svg viewBox="0 0 220 180" className="w-full h-auto" role="img" aria-label="Muscles travaillés pendant la séance, vue de face et de dos" data-testid="session-muscles">
-      <circle cx="55" cy="16" r="11" fill="currentColor" fillOpacity="0.3" />
-      <circle cx="165" cy="16" r="11" fill="currentColor" fillOpacity="0.3" />
-      <rect x="46" y="28" width="18" height="8" rx="3" fill="currentColor" fillOpacity="0.3" />
-      <rect x="156" y="28" width="18" height="8" rx="3" fill="currentColor" fillOpacity="0.3" />
-      {draw(FRONT_)}
-      {draw(BACK_)}
-      {worked.has('Cœur') && <Heart fill="currentColor" fillOpacity="0.95" data-on="1" data-testid="session-heart" />}
-    </svg>
   );
 }
 

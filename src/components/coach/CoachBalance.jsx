@@ -10,10 +10,8 @@ import { sportLoad } from '../../coach/sportLoad';
 import { SETS_PER_HOUR, SPORT_MUSCLE_SOURCES } from '../../data/sportMuscles';
 import { getTodayISODate } from '../../lib/dates';
 import { EVIDENCE_LABEL, VOLUME_SOURCES } from '../../data/volumeSources';
-import { MuscleBars } from './MuscleBars';
+import { MuscleBars, stateColor } from './MuscleBars';
 import { MuscleBodyMap } from './MuscleBodyMap';
-
-const COLOR = { good: 'bg-emerald-500', mid: 'bg-amber-400', low: 'bg-rose-500', high: 'bg-violet-400' };
 
 export function CoachBalance({ balance, heart = null, gameState, lowRows, onAddExercise }) {
   const [showSources, setShowSources] = useState(false);
@@ -29,7 +27,7 @@ export function CoachBalance({ balance, heart = null, gameState, lowRows, onAddE
   return (
     <section className={card}>
       <h3 className="font-black text-white"><Art name="scale" />Équilibre des {pick('arènes', 'groupes musculaires')} <span className="text-xs text-slate-400 font-semibold">(moyenne sur 4 semaines)</span></h3>
-      <MuscleBars rows={balance.rows} optimized={optimized} />
+      <MuscleBars rows={balance.rows} />
       {sport.list.length > 0 && (
         <div className="text-xs text-slate-300 bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-1" data-testid="balance-sport">
           <p>
@@ -59,7 +57,6 @@ export function CoachBalance({ balance, heart = null, gameState, lowRows, onAddE
       <MuscleBodyMap rows={balance.rows} heart={heart} pro={pro} />
       <div className="space-y-2">
         {balance.rows.map(r => {
-          const color = COLOR[r.status] || COLOR.low;
           const scale = optimized ? r.band.max : r.band.good;
           return (
             <div key={r.arena}>
@@ -70,7 +67,7 @@ export function CoachBalance({ balance, heart = null, gameState, lowRows, onAddE
                 </span>
               </div>
               <div className="relative h-2 bg-slate-800 rounded-full overflow-hidden mt-1">
-                <div className={`h-full ${color}`} style={{ width: `${Math.min(100, (r.avg / scale) * 100)}%` }} />
+                <div className="h-full" style={{ background: stateColor(r), width: `${Math.min(100, (r.avg / scale) * 100)}%` }} />
                 {optimized && <div className="absolute top-0 h-full w-px bg-white/50" style={{ left: `${Math.min(100, (r.band.good / scale) * 100)}%` }} title="Cible" />}
               </div>
               {optimized && (r.missing > 0 || r.status === 'high') && (

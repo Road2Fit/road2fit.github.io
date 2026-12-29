@@ -745,7 +745,7 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
               )}
             </div>
             <div className="space-y-2">
-              <button type="button" onClick={doneWarm} data-hero className={big.replace('bg-pink-600 active:bg-pink-500', 'bg-amber-600 active:bg-amber-500')} data-testid="warm-done">Échauffement fait</button>
+              <button type="button" onClick={doneWarm} data-hero data-key="warm" className={big.replace('bg-pink-600 active:bg-pink-500', 'bg-amber-600 active:bg-amber-500')} data-testid="warm-done">Échauffement fait</button>
               <button type="button" onClick={() => patch(it.questId, { wskip: true })} className="w-full py-2 text-sm font-bold text-slate-400">Passer l’échauffement</button>
             </div>
           </div>
@@ -836,11 +836,11 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
             )}
             {it.timed ? (
               sw ? (
-                <button type="button" onClick={() => doneSet(Math.max(1, Math.round((Date.now() - sw.start) / 1000)))} data-hero className={big.replace('bg-pink-600 active:bg-pink-500', 'bg-rose-600')} data-testid="set-done">■ Stop</button>
+                <button type="button" onClick={() => doneSet(Math.max(1, Math.round((Date.now() - sw.start) / 1000)))} data-hero data-key="go" className={big.replace('bg-pink-600 active:bg-pink-500', 'bg-rose-600')} data-testid="set-done">■ Stop</button>
               ) : (
                 <div className="flex gap-2">
                   <button type="button" onClick={() => doneSet()} className="px-5 py-4 rounded-2xl bg-slate-800 text-slate-100 font-black" data-testid="set-done">Fait</button>
-                  <button type="button" onClick={() => setSw({ start: Date.now() })} className={`${big} flex-1`}>▶ Chrono</button>
+                  <button type="button" onClick={() => setSw({ start: Date.now() })} data-key="go" className={`${big} flex-1`}>▶ Chrono</button>
                 </div>
               )
             ) : (

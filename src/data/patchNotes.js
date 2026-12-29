@@ -2,6 +2,16 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.93',
+    date: '2026-12-29',
+    title: 'Tes muscles du jour s’allument',
+    items: [
+      'Le grand rond montre le corps de face et de dos avec les muscles du jour allumés en néon, et leurs noms juste en dessous.',
+      'Les boutons importants ressemblent à une enseigne au néon : framboise pour lancer, couleur du néon pour valider.',
+      'Équilibre des muscles : couleur du néon = bonne dose, blanc = en cours (avec les séries qui restent), framboise = oublié.',
+    ],
+  },
+  {
     version: '4.92',
     date: '2026-12-29',
     title: 'Un look plus soigné',
