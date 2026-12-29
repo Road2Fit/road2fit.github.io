@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
+import { Art } from './Art';
+import { poseScene } from '../anim/cardPoses';
 import { Figure } from '../anim/Figure';
 import { movementFor } from '../anim/resolve';
 import { breathAt, poseAt, tempoU } from '../anim/skeleton';
@@ -41,7 +43,7 @@ function Preview({ avatar }) {
 }
 
 const Swatches = ({ k, list, value, set }) => (
-  <div className="flex flex-wrap gap-2">
+  <div className="flex flex-wrap gap-1.5">
     {list.map(o => (
       <button key={o.id} type="button" onClick={() => set(k, o.id)} aria-label={o.label || o.id} aria-pressed={value === o.id} data-testid={`avatar-${k}-${o.id}`}
         className={`tap-free w-9 h-9 rounded-full border-2 ${value === o.id ? 'border-white ring-2 ring-pink-400' : 'border-slate-700'}`} style={{ background: o.c }} />
@@ -136,38 +138,73 @@ export function AvatarLookRows({ a, set }) {
 }
 export { Preview as AvatarPreview };
 
-export function AvatarEditor({ avatar, onChange, onClose, level = 1, owned = [], onBuy = null }) {
+// 4.87 « La cabine » (choix de Gabin) : le personnage reste visible en grand, les choix sont en bas, près du pouce.
+const BASE = poseScene('base');
+const crop = box => ({ ...BASE, box });
+const FULL = BASE;
+const HEAD = crop([134, 13, 52, 42]);
+const TOP = crop([116, 44, 88, 72]);
+const BOTTOM = crop([116, 100, 88, 108]);
+/** Choix en images : chaque option dessinée sur mon personnage (sans chapeau ni objet qui la cacherait). */
+const Thumbs = memo(function Thumbs({ k, list, a, set, scene, big = false }) {
+  return (
+    <div className="grid grid-cols-4 gap-2">
+      {list.map(o => (
+        <button key={o.id} type="button" onClick={() => set(k, o.id)} aria-label={o.label} aria-pressed={a[k] === o.id} data-testid={`avatar-${k}-${o.id}`} className="cab-thumb" data-big={big || undefined}>
+          <span aria-hidden="true"><Figure scene={scene} pose={scene.pose} bare fit="xMidYMid meet" showMuscles={false} avatar={{ ...changeLook(a, k, o.id), items: {} }} /></span>
+          <b>{o.label}</b>
+        </button>
+      ))}
+    </div>
+  );
+});
+const Row = ({ title, children }) => <div className="space-y-2"><p className="text-sm font-black text-slate-300">{title}</p>{children}</div>;
+const TABS = [['body', 'Corps', 'lifter'], ['head', 'Tête', 'crown'], ['wear', 'Tenue', 'shirt'], ['shop', 'Boutique', 'gift']];
+const VIEWS = [['de face', s => s], ['de dos', s => ({ ...s, back: true })]];
+
+export function AvatarEditor({ avatar, pose = 'base', onChange, onClose, level = 1, owned = [], onBuy = null }) {
   const a = cleanAvatar(avatar);
-  const [tab, setTab] = useState('look');
+  const [tab, setTab] = useState('head');
+  const [view, setView] = useState(0);
   const [tryOn, setTryOn] = useState({});
   const set = (k, v) => onChange(changeLook(a, k, v));
   const wear = (slot, id) => { const items = { ...(a.items || {}) }; if (id) items[slot] = id; else delete items[slot]; onChange({ ...a, items }); };
   const buy = it => { if (!onBuy || !canBuy(it, level, owned)) return; onBuy(it); setTryOn(t => ({ ...t, [it.slot]: undefined })); };
   const shown = { ...a, items: { ...(a.items || {}), ...Object.fromEntries(Object.entries(tryOn).filter(([, v]) => v)) } };
-  const tabBtn = (id, label) => (
-    <button type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} data-testid={`avatar-tab-${id}`}
-      className={`flex-1 py-2 rounded-lg text-sm font-black ${tab === id ? 'bg-slate-700 text-white' : 'text-slate-400'}`}>{label}</button>
-  );
+  const scene = VIEWS[view][1](poseScene(pose === 'run' ? 'base' : pose));
+  const panel = (id, children) => <div className={tab === id ? 'space-y-4' : 'hidden'} role="tabpanel">{children}</div>;
   return (
-    <div className="fixed inset-0 z-[80] bg-black/70 overflow-y-auto" onClick={onClose} style={{ margin: 0 }}>
-      <div className="min-h-full flex items-end sm:items-center justify-center p-3">
-        <div className="w-full max-w-md bg-slate-900 border border-slate-700 rounded-3xl p-4 space-y-4" onClick={e => e.stopPropagation()} role="dialog" aria-label="Mon avatar" data-testid="avatar-editor">
-          <div className="flex items-center gap-2">
-            <h2 className="flex-1 text-lg font-black text-white">Mon avatar</h2>
-            <button type="button" onClick={onClose} aria-label="Fermer" data-testid="avatar-close" className="nav-btn">
-              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" /></svg>
-            </button>
-          </div>
-          <p className="text-xs text-slate-400">C’est le personnage des animations d’exercices.</p>
-          <div className="sticky top-0 z-10 bg-slate-900 -mx-1 px-1 pb-1"><Preview avatar={shown} /></div>
-          {onBuy && <div className="flex gap-1 bg-slate-950 rounded-xl p-1" role="tablist">{tabBtn('look', 'Apparence')}{tabBtn('shop', 'Boutique')}</div>}
-          {tab === 'shop' && onBuy ? (
-            <Shop a={a} level={level} owned={owned} tryOn={tryOn} setTryOn={setTryOn} onBuy={buy} onWear={wear} onNumber={v => onChange({ ...a, number: v })} />
-          ) : <AvatarLookRows a={a} set={set} />}
-          <div className="flex gap-2 pt-1">
-            <button type="button" onClick={() => onChange(null)} className="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-100 text-sm font-bold" data-testid="avatar-reset">Personnage par défaut</button>
-            <button type="button" onClick={onClose} className="flex-1 py-2.5 rounded-xl bg-pink-600 text-white text-sm font-black">Terminé</button>
-          </div>
+    <div className="fixed inset-0 z-[80] cabin" style={{ margin: 0 }} role="dialog" aria-label="Mon personnage" data-testid="avatar-editor">
+      <div className="cabin-in">
+        <div className="flex items-center gap-2 px-4 pt-3">
+          <h2 className="flex-1 text-2xl font-black text-white">Mon personnage</h2>
+          <button type="button" onClick={onClose} aria-label="Fermer" data-testid="avatar-close" className="nav-btn">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" /></svg>
+          </button>
+        </div>
+        <button type="button" className="tap-free cabin-stage" onClick={() => setView(v => (v + 1) % VIEWS.length)} aria-label={`Tourner mon personnage (vu ${VIEWS[view][0]})`} data-testid="avatar-preview">
+          <span className="cabin-ring" aria-hidden="true" />
+          <span className="cabin-fig"><Figure scene={scene} pose={scene.pose} bare fit="xMidYMax meet" showMuscles={false} avatar={shown} /></span>
+          <span className="cabin-turn" aria-hidden="true"><Art name="repeat" size={20} bare />Tourner</span>
+        </button>
+        <div className="cabin-drawer">
+          {panel('body', <>
+            <Row title="Personnage"><Thumbs k="body" list={BODIES} a={a} set={set} scene={FULL} big /></Row>
+            <Row title="Peau"><Swatches k="skin" list={SKINS} value={a.skin} set={set} /></Row>
+            <button type="button" onClick={() => onChange(null)} className="w-full py-3 rounded-xl bg-slate-800 text-slate-100 text-sm font-bold" data-testid="avatar-reset">Personnage par défaut</button>
+          </>)}
+          {panel('head', <Row title="Cheveux"><Swatches k="hairColor" list={HAIR_COLORS} value={a.hairColor} set={set} /><Thumbs k="hair" list={HAIRS} a={a} set={set} scene={HEAD} /></Row>)}
+          {panel('wear', <>
+            <Row title="Haut"><Swatches k="topColor" list={CLOTH_COLORS} value={a.topColor} set={set} /><Thumbs k="top" list={TOPS} a={a} set={set} scene={TOP} /></Row>
+            <Row title="Bas"><Swatches k="bottomColor" list={CLOTH_COLORS} value={a.bottomColor} set={set} /><Thumbs k="bottom" list={BOTTOMS} a={a} set={set} scene={BOTTOM} /></Row>
+            <Row title="Chaussures"><Swatches k="shoeColor" list={CLOTH_COLORS} value={a.shoeColor} set={set} /></Row>
+          </>)}
+          {tab === 'shop' && onBuy && <Shop a={a} level={level} owned={owned} tryOn={tryOn} setTryOn={setTryOn} onBuy={buy} onWear={wear} onNumber={v => onChange({ ...a, number: v })} />}
+        </div>
+        <div className="cabin-tabs" role="tablist">
+          {TABS.filter(t => t[0] !== 'shop' || onBuy).map(([id, label, art]) => (
+            <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} data-testid={`avatar-tab-${id}`}><Art name={art} size={24} bare />{label}</button>
+          ))}
         </div>
       </div>
     </div>

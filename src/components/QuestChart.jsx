@@ -46,7 +46,7 @@ export function QuestChart({ quest }) {
                     y1={goalY}
                     x2={width - padX}
                     y2={goalY}
-                    stroke="#f59e0b"
+                    stroke="var(--key, #f59e0b)"
                     strokeDasharray="6 4"
                     strokeWidth="1.5"
                   />
@@ -62,7 +62,7 @@ export function QuestChart({ quest }) {
                   {history.length > 1 && (
                     <polyline
                       fill="none"
-                      stroke="#ec4899"
+                      stroke="var(--neon, #ec4899)"
                       strokeWidth="3"
                       points={points}
                     />
@@ -89,9 +89,9 @@ export function QuestChart({ quest }) {
                           className="fill-pink-500 stroke-slate-950 stroke-2"
                         />
                         {showLabel && <text
-                          x={cx}
+                          x={narrow && history.length > 1 ? (idx === 0 ? 4 : idx === history.length - 1 ? width - 4 : cx) : cx}
                           y={cy - 12}
-                          textAnchor="middle"
+                          textAnchor={narrow && history.length > 1 ? (idx === 0 ? 'start' : idx === history.length - 1 ? 'end' : 'middle') : 'middle'}
                           className="fill-white text-[13px] font-bold"
                         >
                           {quest.type === 'strength'

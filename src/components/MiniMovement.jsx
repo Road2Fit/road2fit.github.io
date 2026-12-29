@@ -9,7 +9,7 @@ const reducedMotion = () => typeof window.matchMedia === 'function' && window.ma
 
 // Petite animation en boucle (séance guidée) ; un toucher ouvre la fenêtre complète. Chargé à la demande (React.lazy).
 // `fill` (4.80) : le geste remplit son cadre (écran de la série) ; `fallback` : exercice sans animation.
-export default function MiniMovement({ catalogId, name, fill = false, fallback = null }) {
+export default function MiniMovement({ catalogId, name, fill = false, fallback = null, label = 'Agrandir l’animation du mouvement' }) {
   const id = animationIdFor({ catalogId, name });
   const mv = id ? movementFor(id) : null;
   const [phase, setPhase] = useState(0);
@@ -36,7 +36,7 @@ export default function MiniMovement({ catalogId, name, fill = false, fallback =
   const scene = mv.scene;
   const muscleText = mv.info ? mv.info.m : '';
   return (
-    <button type="button" onClick={() => openMovement({ catalogId, name })} aria-label="Agrandir l’animation du mouvement" data-testid="mini-movement" className={fill ? 'tap-free block w-full h-full overflow-hidden' : 'block w-full text-left rounded-lg overflow-hidden border border-slate-700'}>
+    <button type="button" onClick={() => openMovement({ catalogId, name })} aria-label={label} data-testid="mini-movement" className={fill ? 'tap-free block w-full h-full overflow-hidden' : 'block w-full text-left rounded-lg overflow-hidden border border-slate-700'}>
       {still ? (
         <div className={`grid grid-cols-3 gap-px bg-slate-800 ${fill ? 'h-full' : ''}`}>
           {[0, 0.5, 1].map(u => <Figure key={u} scene={scene} pose={poseAt(scene.keys, u)} muscleText={muscleText} fit={fit} />)}

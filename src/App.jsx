@@ -459,7 +459,7 @@ setGameState={setGameState}
 
       {/* MODALE 7 : RÉCOMPENSES DE NIVEAU */}
       {avatarOpen && (
-        <AvatarEditor avatar={gameState.avatar} onChange={a => setGameState(prev => ({ ...prev, avatar: a }))} onClose={closeAvatar}
+        <AvatarEditor avatar={gameState.avatar} pose={gameState.cardPose || 'base'} onChange={a => setGameState(prev => ({ ...prev, avatar: a }))} onClose={closeAvatar}
           level={levelInfo.level} owned={gameState.avatarOwned || []}
           onBuy={it => setGameState(prev => {
             const own = prev.avatarOwned || [];

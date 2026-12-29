@@ -1,3 +1,4 @@
+import { FeelBattery } from './FeelBattery';
 import { Art } from './Art';
 import { LiveCoach } from './LiveCoach';
 import { assistText } from '../lib/assist';
@@ -631,19 +632,7 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
       <StepDone flash={flash} onEnd={() => setFlash(null)} />
       <div key={screenKey} className={`screen-in flex-1 min-h-0 flex flex-col px-4 pt-3 pb-4 max-w-md w-full mx-auto${peekOn ? ' hidden' : ''}`}>
         {/* COMMENT TE SENS-TU ? (1re page) */}
-        {screen === 'feel' && (
-          <div className="flex-1 flex flex-col justify-center gap-4" data-testid="guided-feel">
-            <h2 className="text-2xl font-black text-white text-center">Comment te sens-tu aujourd’hui ?</h2>
-            {[['low', 'Cuit', 'tired', 'Séance allégée'], ['ok', 'Normal', 'smile', ''], ['high', 'En forme', 'muscle', '']].map(([lv, lab, art, sub]) => (
-              <button key={lv} type="button" onClick={() => chooseFeel(lv)} data-testid={`feel-${lv}`}
-                className={`w-full py-5 rounded-2xl border-2 flex items-center justify-center gap-3 text-xl font-black bg-slate-900 border-slate-700 text-slate-100`}>
-                <Art name={art} size={30} bare />
-                <span>{lab}</span>
-                {sub && <span className="text-xs font-bold text-slate-400">{sub}</span>}
-              </button>
-            ))}
-          </div>
-        )}
+        {screen === 'feel' && <FeelBattery onChoose={chooseFeel} />}
 
         {/* RESSENTI de l'exercice qui vient de se terminer : écran à lui, demandé une seule fois */}
         {screen === 'rpe' && askQ && (

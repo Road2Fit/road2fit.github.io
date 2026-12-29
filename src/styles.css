@@ -414,3 +414,65 @@ input[type="checkbox"]:checked {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.2 8.6l3.1 3.1 6.5-7' fill='none' stroke='%230d0d0d' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 input[type="checkbox"]:disabled { opacity: 0.45; }
+
+/* 4.87 : fiche d'exercice en affiche */
+.quest-poster { overflow: hidden; border-radius: 1.4rem; background: #141414; border: 1px solid #2f2f2f; }
+.quest-poster.is-done { border-color: #fbbf24; }
+.qp-fig { height: min(15.5rem, 34dvh); background: #1c2027; overflow: hidden; }
+.qp-icon { display: grid; place-items: center; height: 100%; font-size: 6rem; line-height: 1; }
+.qp-track { height: 9px; }
+.qp-set { flex: 1 1 3rem; min-width: 3rem; height: 2.5rem; display: grid; place-items: center; font-size: 1.5rem; line-height: 1; border-radius: 0.7rem; color: #a3a3a3; background: #1d1d1d; border: 2px solid #3a3a3a; }
+.qp-set[data-on] { color: var(--neon, #fff); background: rgb(var(--neon-rgb, 244 114 182) / 0.13); border-color: var(--neon, rgb(var(--pink-500))); }
+.qp-act { min-height: 3.6rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.2rem; border-radius: 0.9rem; background: #1d1d1d; border: 1px solid #333; color: #e5e5e5; font-size: 0.75rem; font-weight: 800; }
+.qp-act[aria-pressed="true"] { border: 2px solid var(--neon, rgb(var(--pink-500))); color: var(--neon, #fff); }
+
+/* mon plan : la grande affiche */
+.plan-poster { overflow: hidden; border-radius: 1.2rem; background: #141414; border: 1px solid #2f2f2f; }
+.plan-top { position: relative; height: 13.5rem; overflow: hidden; background: linear-gradient(rgb(var(--neon-rgb, 244 114 182) / 0.16), #1c2027 78%); }
+.plan-num { position: absolute; left: 1rem; top: 1rem; }
+.plan-pic { position: absolute; right: 0; bottom: 0; top: 1.5rem; width: 66%; display: flex; justify-content: flex-end; }
+.plan-steps { display: flex; gap: 0.5rem; }
+.plan-steps > span { flex: 1; min-width: 0; padding: 0.5rem 0.3rem; border-radius: 0.8rem; background: #1d1d1d; border: 1px solid #333; text-align: center; }
+.plan-steps b { display: block; font-size: 1.25rem; line-height: 1.1; color: #fff; }
+.plan-steps small { display: block; font-size: 0.72rem; font-weight: 700; color: #a3a3a3; }
+.plan-mini { width: 100%; min-height: 4.6rem; display: flex; align-items: center; gap: 0.75rem; padding-right: 0.9rem; overflow: hidden; text-align: left; border-radius: 1rem; background: #141414; border: 1px solid #2f2f2f; }
+.plan-mini-pic { flex: none; width: 5rem; height: 4.6rem; display: flex; justify-content: center; overflow: hidden; background: #22262e; }
+
+/* réglages en tuiles */
+.set-tile { position: relative; height: 6.4rem; padding: 0.7rem 0.8rem; overflow: hidden; text-align: left; border-radius: 1rem; background: #141414; border: 1px solid #333; display: flex; flex-direction: column; align-items: flex-start; }
+.set-tile-t { font-size: 0.95rem; font-weight: 800; color: #fff; line-height: 1.2; }
+.set-tile-v { font-size: 0.78rem; font-weight: 700; color: var(--neon, rgb(var(--pink-300))); }
+.set-tile-art { position: absolute; right: 0.7rem; bottom: 0.6rem; display: block; }
+.set-tile-art:has(> .block) { bottom: 0; right: 0.4rem; }
+.set-tile[data-off] .set-tile-v { color: #a3a3a3; }
+.set-tile[data-off] .set-tile-art { opacity: 0.4; }
+.set-tile[data-hot] { border-color: var(--key, #fb7185); }
+.set-tile[data-hot] .set-tile-v { color: var(--key, #fb7185); }
+
+/* mon personnage : la cabine */
+.cabin { background: radial-gradient(circle at 50% 30%, rgb(var(--neon-rgb, 244 114 182) / 0.18), #0d0d0d 62%) #0d0d0d; }
+.cabin-in { height: 100%; max-width: 30rem; margin: 0 auto; display: flex; flex-direction: column; }
+.cabin-stage { position: relative; flex: 1 1 0; min-height: 9rem; display: grid; place-items: center; container-type: size; }
+.cabin-ring { position: absolute; width: min(74cqw, 84cqh); aspect-ratio: 1; border-radius: 50%; border: 4px solid var(--neon, rgb(var(--pink-500))); box-shadow: 0 0 18px rgb(var(--neon-rgb, 244 114 182) / 0.6), inset 0 0 18px rgb(var(--neon-rgb, 244 114 182) / 0.25); }
+.cabin-fig { position: absolute; inset: 2% 0 3%; }
+.cabin-turn { position: absolute; right: 1rem; bottom: 0.7rem; display: flex; align-items: center; gap: 0.3rem; font-size: 0.75rem; font-weight: 800; color: #cfcfcf; }
+.cabin-drawer { height: 42%; overflow-y: auto; overscroll-behavior: contain; padding: 1rem 1rem 1.2rem; background: #171717; border: 1px solid #333; border-bottom: 0; border-radius: 1.4rem 1.4rem 0 0; }
+.cabin-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: #171717; border-top: 1px solid #333; padding-bottom: env(safe-area-inset-bottom); }
+.cabin-tabs button { min-height: 3.7rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem; font-size: 0.75rem; font-weight: 800; color: #a3a3a3; }
+.cabin-tabs button:not([aria-selected="true"]) svg.art { opacity: 0.45; }
+.cabin-tabs button[aria-selected="true"] { color: var(--neon, #fff); }
+.cab-thumb { min-width: 0; padding: 0.35rem 0.2rem; border-radius: 0.9rem; background: #0d0d0d; border: 2px solid #333; color: #cfcfcf; }
+.cab-thumb > span { display: block; height: 3.4rem; overflow: hidden; border-radius: 0.6rem; }
+.cab-thumb > span svg, .qp-fig > span svg { display: block; width: 100%; height: 100%; }
+.cab-thumb[data-big] > span { height: 6rem; }
+.cab-thumb > b { display: block; margin-top: 0.2rem; font-size: 0.7rem; line-height: 1.1; }
+.cab-thumb[aria-pressed="true"] { border-color: var(--neon, rgb(var(--pink-500))); color: var(--neon, #fff); }
+
+/* « Comment te sens-tu ? » : la batterie */
+.feel-bat { width: min(100%, 21rem); display: flex; align-items: center; gap: 5px; --c: var(--neon, rgb(var(--pink-500))); }
+.feel-bat[data-level="low"] { --c: var(--key, #fb7185); }
+.feel-cells { flex: 1; height: 9.5rem; padding: 0.7rem; display: flex; gap: 0.6rem; border: 5px solid var(--c); border-radius: 1.6rem; box-shadow: 0 0 22px color-mix(in srgb, var(--c) 45%, transparent); touch-action: none; cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s; }
+.feel-cell { flex: 1; border-radius: 0.8rem; background: #222; transition: background-color 0.2s; }
+.feel-cell[data-on] { background: var(--c); }
+.feel-tip { width: 0.8rem; height: 3.6rem; border-radius: 0 0.6rem 0.6rem 0; background: var(--c); transition: background-color 0.2s; }
+@media (prefers-reduced-motion: reduce) { .feel-cells, .feel-cell, .feel-tip { transition: none; } }

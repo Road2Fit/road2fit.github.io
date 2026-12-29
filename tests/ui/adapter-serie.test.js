@@ -56,6 +56,7 @@ describe('comment te sens-tu ? (1re page de la séance)', () => {
       const [lancer] = [...findByText(h, 'Lancer la séance guidée'), ...findByText(h, 'Lancer cette séance guidée maintenant')];
       await clickText(h, lancer.textContent.trim().slice(0, 30));
       expect(by(h, 'guided-feel')).toBeTruthy();
+      await clickEl(h, by(h, `feel-set-${feel}`));
       await clickEl(h, by(h, `feel-${feel}`));
       while (by(h, 'warm-done')) await guidedStep(h);
       return { load: Number(by(h, 'set-load').textContent.replace(',', '.')), sets: Number(by(h, 'set-label').textContent.match(/\/(\d+)/)[1]) };

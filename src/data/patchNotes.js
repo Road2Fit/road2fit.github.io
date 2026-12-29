@@ -2,6 +2,18 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.87',
+    date: '2026-12-29',
+    title: 'Cinq écrans redessinés',
+    items: [
+      'Fiche d’un exercice : le mouvement en grand, ta charge en gros, tes séries et un seul gros bouton. Le reste est dans « Plus de détails ».',
+      'Mon personnage : il reste affiché en grand pendant que tu le modifies, les choix sont en images près du pouce, et tu peux le tourner.',
+      'Objectifs : ton objectif principal en affiche, avec la date estimée. Touche un autre objectif pour le voir en grand.',
+      'Réglages : tout tient en tuiles, avec leur état visible d’un coup d’œil.',
+      'Début de séance : remplis la batterie du doigt pour dire comment tu te sens.',
+    ],
+  },
+  {
     version: '4.86',
     date: '2026-12-29',
     title: 'Des cases à cocher néon',
