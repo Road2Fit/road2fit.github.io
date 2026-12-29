@@ -18,7 +18,7 @@ npm test         # tests : fusion/synchro (logique) + parcours complets de l'app
 npm run build    # dist/ (c'est ce que GitHub Actions publie)
 npm run icons    # régénère public/icon-*.png depuis assets/icon-source.png
 ```
-Déploiement : push sur `main` → `.github/workflows/deploy.yml` (tests + build + Pages). `vite.config.js` utilise `base: './'`. Application installable et utilisable hors ligne (`public/sw.js`, `public/manifest.webmanifest`).
+Déploiement : push sur `main` → `.github/workflows/deploy.yml` (tous les tests répartis sur 5 machines en parallèle + build ; mise en ligne seulement si TOUT passe, puis Pages). `vite.config.js` utilise `base: './'`. Application installable et utilisable hors ligne (`public/sw.js`, `public/manifest.webmanifest`).
 
 ## Organisation du code (`src/`)
 ```
