@@ -57,12 +57,15 @@ describe('mise en page', () => {
 });
 
 describe('logos', () => {
-  it('l’icône et le logo du nom sont en haut de l’affiche, sans toucher la silhouette', () => {
+  it('le logo du nom seul en haut, l’icône seule en bas', () => {
     [1, 6, 14].forEach(n => {
       const card = layoutDayCard(dayCardData(many(n)), { H: 1700, C, maps: [], measure });
       const logos = card.shapes.filter(s => s.t === 'image');
-      expect(logos.map(s => s.src)).toEqual(['icon', 'name']);
-      logos.forEach(s => { expect(s.y).toBeGreaterThanOrEqual(0); expect(s.x + s.w).toBeLessThan(560); expect(s.y + s.h).toBeLessThan(140); });
+      expect(logos.map(s => s.src)).toEqual(['name', 'icon']);
+      const [name, icon] = logos;
+      expect(name.x + name.w).toBeLessThan(560); expect(name.y + name.h).toBeLessThan(140);
+      expect(icon.y + icon.h).toBeLessThanOrEqual(card.H);
+      card.shapes.filter(s => s.t === 'text').forEach(s => expect(s.y).toBeLessThanOrEqual(icon.y));
     });
   });
 });

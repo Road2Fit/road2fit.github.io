@@ -178,7 +178,7 @@ export function layoutDayCard(data, { H = 1700, C, maps, measure }) {
   const text = (x, y, s, size, o = {}) => out.push({ t: 'text', x, y, s, size, w: o.w || 700, fill: o.fill || C.text, a: o.a || 'start', d: !!o.d, sp: o.sp || 0 });
   const n = data.count;
   const heads = data.blocks.filter(b => b.title).length;
-  const FOOT = 74; const STATS = 158;
+  const FOOT = 112; const STATS = 158;
 
   // Place des lignes : grandes (2 étages), simples (1 étage) ou 2 colonnes
   const HEAD = 56; const GAP = 22;
@@ -194,9 +194,8 @@ export function layoutDayCard(data, { H = 1700, C, maps, measure }) {
   const hero = mode === 'big' && spare > 310;
 
   // En-tête
-  // icône de l'appli et logo du nom (« alt » : écrit à la place si les images manquent)
-  out.push({ t: 'image', src: 'icon', x: P - 4, y: 18, w: 104, h: 104 });
-  out.push({ t: 'image', src: 'name', x: P + 108, y: 10, w: 112 * NAME_RATIO, h: 112, alt: 'ROAD2FIT' });
+  // logo du nom seul en haut (« alt » : écrit à la place si les images manquent) ; l'icône signe le bas
+  out.push({ t: 'image', src: 'name', x: P - 14, y: 10, w: 112 * NAME_RATIO, h: 112, alt: 'ROAD2FIT' });
   const titleMax = hero ? IN : IN - 372 - 26;
   const day = C.display ? data.day.toUpperCase() : data.day;
   text(P, 174, data.weekday.charAt(0).toUpperCase() + data.weekday.slice(1), 40, { w: 600, fill: C.soft });
@@ -268,7 +267,7 @@ export function layoutDayCard(data, { H = 1700, C, maps, measure }) {
     y += rowH * (mode === 'cols' ? Math.ceil(b.rows.length / 2) : b.rows.length);
   });
   const height = Math.round(Math.max(y + FOOT, Math.min(H, 1250)));
-  text(W / 2, height - 28, 'Mon carnet de sport · Road2Fit', 25, { w: 600, a: 'middle', fill: C.soft });
+  out.push({ t: 'image', src: 'icon', x: W / 2 - 48, y: height - 102, w: 96, h: 96 });
   return { W, H: height, mode, hero, shapes: out };
 }
 

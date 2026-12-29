@@ -40,11 +40,11 @@ export function drawPlayerCard(g, data, C, body, k = 1, brand = null) {
     g.textAlign = 'left'; g.fillStyle = '#dddddd'; g.font = `600 28px ${C.font}`; g.fillText(s.label, x, y);
     g.textAlign = 'right'; g.fillStyle = C.accent; g.font = big(50); g.fillText(s.value === null ? '–' : String(s.value), x + 232, y + 4);
   });
-  // bande du bas : icône de l'appli + logo du nom, centrés ensemble
+  // un seul logo par endroit (côte à côte, c'était trop chargé) : l'icône en écusson sous le rang, le nom seul en bas
   g.globalAlpha = 0.35; g.fillStyle = C.accent; g.fillRect(64, 902, CARD_W - 128, 2); g.globalAlpha = 1;
   if (brand) {
-    const s = 90; const h = 96; const w = h * NAME_RATIO; const x = (CARD_W - (s + 8 + w)) / 2;
-    g.drawImage(brand.icon, x, 957 - s / 2, s, s); g.drawImage(brand.name, x + s + 8, 957 - h / 2, w, h);
+    const h = 100; const w = h * NAME_RATIO;
+    g.drawImage(brand.icon, 60, 288, 112, 112); g.drawImage(brand.name, (CARD_W - w) / 2, 957 - h / 2, w, h);
   } else { g.textAlign = 'center'; g.fillStyle = C.accent; g.font = big(50); g.fillText('ROAD2FIT', CARD_W / 2, 974); }
   g.restore();
 }
