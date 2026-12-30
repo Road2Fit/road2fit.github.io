@@ -20,6 +20,7 @@ export function AccountForm({ sync, recovery = null, onDone }) {
   const [password2, setPassword2] = useState('');
   const [invite, setInvite] = useState('');
   const [consent, setConsent] = useState(false);
+  const [age, setAge] = useState(''); // 5.0 : question obligatoire à l'inscription (15 ans, âge du consentement seul en France)
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null); // { ok, text }
   const run = async fn => {
@@ -34,6 +35,7 @@ export function AccountForm({ sync, recovery = null, onDone }) {
       <div className="space-y-3" data-testid="account-connected">
         <p className="text-sm text-slate-300">Connecté : <strong className="text-white" data-testid="account-email">{sync.user.email}</strong></p>
         <p className={`text-sm font-bold ${sync.status === 'synced' ? 'text-emerald-300' : 'text-amber-300'}`} data-testid="account-status">{status}</p>
+        {sync.photosFull && <p className="text-sm font-bold text-amber-300" data-testid="account-photos-full">La place pour tes photos est pleine : les nouvelles restent sur ce téléphone. Supprime d’anciennes photos pour en envoyer.</p>}
         <div className="flex flex-wrap gap-2">
           <button type="button" disabled={busy} onClick={() => run(async () => { await sync.signOut(); setMsg({ ok: true, text: 'Déconnecté. Tes données restent sur ce téléphone.' }); })} className={`${btn} bg-slate-800 border border-slate-600 text-white`} data-testid="account-signout">Me déconnecter</button>
           {onDone && <button type="button" onClick={onDone} className={`${btn} bg-sky-600 text-white`}>OK</button>}
@@ -78,7 +80,7 @@ export function AccountForm({ sync, recovery = null, onDone }) {
     e.preventDefault();
     run(async () => {
       if (signup) {
-        const agreed = { version: PRIVACY_VERSION, at: new Date().toISOString() };
+        const agreed = { version: PRIVACY_VERSION, at: new Date().toISOString(), age15: true };
         const r = await sync.signUp(email, password, invite, agreed);
         window.dispatchEvent(new CustomEvent('rondoufit-consent', { detail: agreed }));
         if (r.needsConfirmation) setMsg({ ok: true, text: 'Compte créé. Ouvre l’e-mail de confirmation reçu, puis reviens te connecter ici.' }), setMode('signin');
@@ -97,12 +99,23 @@ export function AccountForm({ sync, recovery = null, onDone }) {
       <div><label className={label} htmlFor="acc-pw">Mot de passe {signup && <span className="font-normal text-slate-500">(8 caractères minimum, mieux : une phrase)</span>}</label><input id="acc-pw" type="password" autoComplete={signup ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} className={field} data-testid="acc-password" /></div>
       {signup && <div><label className={label} htmlFor="acc-invite">Code d’invitation (donné par Gabin)</label><input id="acc-invite" value={invite} onChange={e => setInvite(e.target.value)} autoCapitalize="none" autoCorrect="off" className={field} data-testid="acc-invite" /></div>}
       {signup && (
+        <div data-testid="acc-age">
+          <p className={label}>Quel âge as-tu ?</p>
+          <div className="flex gap-2">
+            {[['yes', '15 ans ou plus'], ['no', 'Moins de 15 ans']].map(([k, t]) => (
+              <button key={k} type="button" onClick={() => setAge(k)} aria-pressed={age === k} data-testid={`acc-age-${k}`} className={`flex-1 px-3 py-2 rounded-xl border text-sm font-bold ${age === k ? 'bg-sky-600 border-sky-400 text-white' : 'bg-slate-950 border-slate-700 text-slate-300'}`}>{t}</button>
+            ))}
+          </div>
+          {age === 'no' && <p className="mt-1.5 text-sm font-bold text-amber-300" data-testid="acc-age-msg">Les comptes en ligne sont réservés aux 15 ans et plus.</p>}
+        </div>
+      )}
+      {signup && (
         <label className="flex items-start gap-2 text-xs text-slate-300" data-testid="acc-consent-row">
           <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} className="mt-0.5 w-4 h-4 shrink-0" data-testid="acc-consent" />
           <span>J’ai lu la <button type="button" onClick={openPrivacy} className="underline font-bold text-sky-300" data-testid="acc-privacy-link">politique de confidentialité</button> et j’accepte que mes données, y compris de santé (poids, douleurs, photos), soient enregistrées pour faire fonctionner l’appli. Je sais que ce n’est pas un avis médical.</span>
         </label>
       )}
-      <button type="submit" disabled={busy || !validEmail || (signup ? tooShortNew : tooShort) || (signup && (!invite.trim() || !consent))} data-testid="acc-submit" className={`${btn} bg-sky-600 text-white w-full`}>{busy ? '…' : signup ? 'Créer mon compte' : 'Me connecter'}</button>
+      <button type="submit" disabled={busy || !validEmail || (signup ? tooShortNew : tooShort) || (signup && (!invite.trim() || !consent || age !== 'yes'))} data-testid="acc-submit" className={`${btn} bg-sky-600 text-white w-full`}>{busy ? '…' : signup ? 'Créer mon compte' : 'Me connecter'}</button>
       {!signup && <button type="button" onClick={() => { setMode('forgot'); setMsg(null); }} className="text-xs font-bold text-sky-300 underline">Mot de passe oublié ?</button>}
       {msg && <p className={`text-sm font-bold ${msg.ok ? 'text-emerald-300' : 'text-rose-300'}`} data-testid="acc-msg">{msg.text}</p>}
       {sync.needsLogin && <p className="text-sm font-bold text-amber-300">Ta session a expiré : reconnecte-toi.</p>}

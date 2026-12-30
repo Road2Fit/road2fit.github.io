@@ -24,6 +24,7 @@ const MESSAGES = {
   network: 'Pas de connexion internet pour le coach intelligent.',
   not_configured: 'Le coach intelligent n’est pas encore branché (la clé de l’API manque sur le serveur).',
   quota: 'Tu as beaucoup sollicité le coach intelligent aujourd’hui : réessaie demain.',
+  quota_month: 'Tu as utilisé toutes tes demandes du mois au coach intelligent : il revient le 1er du mois. Tout le reste de l’appli fonctionne.',
   exercise_limit: 'Tu as déjà ajouté 10 exercices au catalogue aujourd’hui : réessaie demain.',
   research_timeout: 'La recherche a pris trop de temps : réessaie dans un moment, ou précise le geste.',
   bad_output: 'La réponse du coach était incomplète : rien n’a été changé. Réessaie.',

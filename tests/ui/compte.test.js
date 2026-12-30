@@ -24,6 +24,12 @@ async function signUp(h, email, password, invite) {
   // 4.47 : sans l'accord (politique de confidentialité), le bouton reste grisé
   expect(byTest(h, 'acc-submit').disabled).toBe(true);
   await clickEl(h, byTest(h, 'acc-consent'));
+  // 5.0 : l'âge est demandé ; moins de 15 ans = pas de compte
+  expect(byTest(h, 'acc-submit').disabled).toBe(true);
+  await clickEl(h, byTest(h, 'acc-age-no'));
+  expect(byTest(h, 'acc-age-msg')).toBeTruthy();
+  expect(byTest(h, 'acc-submit').disabled).toBe(true);
+  await clickEl(h, byTest(h, 'acc-age-yes'));
   await clickEl(h, byTest(h, 'acc-submit'));
   await advance(h, 2500);
 }

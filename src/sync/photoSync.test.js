@@ -195,3 +195,31 @@ describe('photos perdues par le navigateur (cas réel du 05/11/2026)', () => {
     expect(tel.deleted.size).toBe(0);
   });
 });
+
+describe('place pleine sur le serveur (5.0)', () => {
+  it('photo refusée gardée ici, un seul essai par passage, les retours continuent, puis tout part quand il y a de la place', async () => {
+    const repo = fakeRepo();
+    const a = device(repo);
+    const b = device(repo);
+    b.add('venue-de-b');
+    await b.sync();
+    const put = repo.api.putFile;
+    let tries = 0;
+    repo.api.putFile = async () => { tries++; throw Object.assign(new Error('Limite de photos atteinte'), { raw: 'LIMIT_PHOTOS' }); };
+    a.add('une');
+    a.add('deux');
+    expect((await a.sync()).full).toBe(true);
+    expect(tries).toBe(1);
+    expect([...a.photos.keys()].sort()).toEqual(['deux', 'une', 'venue-de-b']);
+    repo.api.putFile = put;
+    expect((await a.sync()).full).toBeFalsy();
+    expect(repo.files.has('photos/une.json') && repo.files.has('photos/deux.json')).toBe(true);
+  });
+  it('une autre erreur reste une erreur', async () => {
+    const repo = fakeRepo();
+    const a = device(repo);
+    a.add('x');
+    repo.api.putFile = async () => { throw new Error('panne'); };
+    await expect(a.sync()).rejects.toThrow('panne');
+  });
+});

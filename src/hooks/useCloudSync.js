@@ -25,6 +25,8 @@ export function useCloudSync({ stateRef, version, applyRemote }) {
   const [status, setStatus] = useState(configured ? 'loading' : 'off');
   const [error, setError] = useState(null);
   const [lastSync, setLastSync] = useState(null);
+  const [photosFull, setPhotosFull] = useState(false); // place des photos pleine (la sauvegarde, elle, marche)
+  const pauseUntil = useRef(0); // place pleine : on ne réessaie d'envoyer que 15 min après, ou après une suppression
 
   const cfgRef = useRef(engineCfg);
   cfgRef.current = engineCfg;
@@ -70,6 +72,7 @@ export function useCloudSync({ stateRef, version, applyRemote }) {
         deleted: () => PhotoDB.deleted(),
         forgetDeleted: id => PhotoDB.forgetDeleted(id),
       },
+      uploadsPaused: () => Date.now() < pauseUntil.current,
       getMeta: store.readPhotoMetaAccount,
       setMeta: store.writePhotoMetaAccount,
     }),
@@ -86,7 +89,10 @@ export function useCloudSync({ stateRef, version, applyRemote }) {
     const p = (async () => {
       try {
         await syncOnce(cfg, ports);
-        await syncPhotos(cfg, photoPorts);
+        const ph = await syncPhotos(cfg, photoPorts);
+        if (!ph.full || ph.removedRemote) pauseUntil.current = 0;
+        else if (Date.now() >= pauseUntil.current) pauseUntil.current = Date.now() + 15 * 60000;
+        setPhotosFull(!!ph.full);
         lastSyncRef.current = Date.now();
         setLastSync(lastSyncRef.current);
         setError(null);
@@ -120,6 +126,8 @@ export function useCloudSync({ stateRef, version, applyRemote }) {
   // ---- Compte de l'application ----
   const adoptSession = useCallback(session => {
     const uid = session.user.id;
+    pauseUntil.current = 0;
+    setPhotosFull(false);
     const last = store.readLastUser();
     if (last && last !== uid) {
       // Cet appareil contenait les données d'une AUTRE personne : jamais envoyées vers ce compte. Copie de sécurité, puis départ à neuf.
@@ -224,5 +232,5 @@ export function useCloudSync({ stateRef, version, applyRemote }) {
 
   const user = accountOn ? account.session.user : null;
   const needsLogin = !!(account && account.expired && !accountOn);
-  return { configured, status, error, lastSync, syncNow, scheduleSync, isLoaded, accountEnabled: supabaseReady(SUPABASE), user, needsLogin, signUp, signIn, signOut, deleteAccount, listVersions, restoreVersion };
+  return { configured, status, error, lastSync, photosFull, syncNow, scheduleSync, isLoaded, accountEnabled: supabaseReady(SUPABASE), user, needsLogin, signUp, signIn, signOut, deleteAccount, listVersions, restoreVersion };
 }

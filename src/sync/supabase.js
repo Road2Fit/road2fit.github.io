@@ -38,6 +38,7 @@ function friendly(status, body) {
   if (/email not confirmed/.test(raw)) return 'Adresse e-mail pas encore confirmée : ouvre le message reçu.';
   if (/rate limit|too many|over_email_send_rate_limit|429/.test(raw) || status === 429) return 'Trop de tentatives, réessaie dans quelques minutes.';
   if (/limit_flags/.test(raw)) return 'Limite du jour atteinte (40 séries envoyées) : réessaie demain.';
+  if (/limit_space/.test(raw)) return 'Tu as déjà envoyé beaucoup de séries : la place prévue pour tes signalements est pleine.';
   if (/limit_feedback/.test(raw)) return 'Limite du jour atteinte (20 messages) : réessaie demain.';
   if (/limit_photos/.test(raw)) return 'Limite de photos atteinte : supprime d’anciennes photos pour en ajouter.';
   if (/valid email|invalid format|email_address_invalid/.test(raw)) return 'Adresse e-mail invalide.';
@@ -161,7 +162,7 @@ export async function putFile(cfg, content, sha) {
   return String(rows[0].version);
 }
 
-/** Versions précédentes gardées automatiquement par le serveur (une copie au plus toutes les 8 h, les 21 dernières) : [{ id, version, saved_at }]. */
+/** Versions précédentes gardées automatiquement par le serveur (une copie au plus toutes les 8 h, les 30 dernières, 10 Mo au plus) : [{ id, version, saved_at }]. */
 export async function listHistory(cfg) {
   const s = await freshSession(cfg);
   const rows = await call(cfg, 'GET', '/rest/v1/saves_history', { token: s.access_token, query: `?select=id,version,saved_at&user_id=eq.${encodeURIComponent(s.user.id)}&order=saved_at.desc&limit=30` });

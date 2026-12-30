@@ -34,7 +34,7 @@ beforeEach(() => {
   globalThis.fetch = async (url, init = {}) => {
     const u = String(url);
     if (u.includes('/auth/v1/user')) return J({ id: uid });
-    if (u.includes('ai_take_quota3')) { quotaCalls++; return J(quotaCalls > quotaMax ? 'user' : 'ok'); }
+    if (u.includes('ai_take_quota3')) { quotaCalls += JSON.parse(init.body).p_cost; return J(quotaCalls > quotaMax ? 'user' : 'ok'); }
     if (u.includes('/shared_exercises')) {
       if (init.method === 'POST') { rows.push(JSON.parse(init.body)); return new Response('', { status: 201 }); }
       const key = /name_key=eq\.([^&]*)/.exec(u);
@@ -110,6 +110,15 @@ describe('fonction coach-ai : recherche d’un geste', () => {
     globalThis.fetch = async (u, i) => (String(u).includes('created_by=eq') ? new Response('', { status: 500 }) : f(u, i));
     expect((await call({ task: 'save_exercises', drafts: [d] })).status).toBe(503);
     expect(rows).toEqual([]);
+  });
+  it('limite du mois de la personne, compteur en panne : rien de payé, jamais l’ancien compteur (5.0)', async () => {
+    const f = globalThis.fetch; let reply = () => new Response(JSON.stringify('user_month'), { status: 200 }); const urls = [];
+    globalThis.fetch = async (u, i) => { urls.push(String(u)); return String(u).includes('ai_take_quota3') ? reply() : f(u, i); };
+    expect(await call(ASK)).toMatchObject({ status: 429, error: 'quota_month' });
+    reply = () => new Response('', { status: 404 });
+    expect(await call(ASK)).toMatchObject({ status: 500, error: 'quota_unavailable' });
+    expect(searchBodies).toHaveLength(0);
+    expect(urls.some(u => /ai_take_quota2|ai_take_quota$/.test(u))).toBe(false);
   });
   it('limite du jour atteinte : aucune recherche payée', async () => {
     quotaMax = 3;

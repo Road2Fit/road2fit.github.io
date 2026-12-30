@@ -2,6 +2,18 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '5.0',
+    date: '2026-12-30',
+    title: 'L’appli se prépare à accueillir plus de monde',
+    items: [
+      'Créer un compte demande maintenant d’avoir 15 ans ou plus.',
+      'Coach IA : 30 demandes par jour et 300 par mois et par personne, pour qu’il y en ait pour tous. Une recherche d’exercices compte toujours pour 5.',
+      'Chaque compte a une place pour environ 500 photos. Si elle est pleine, tes nouvelles photos restent sur ton téléphone.',
+      'Les rapports d’erreur s’effacent tout seuls au bout de 3 mois, les messages et signalements au bout de 12 mois.',
+      'La page « Confidentialité et mentions légales » est plus précise : hébergeurs et services utilisés.',
+    ],
+  },
+  {
     version: '4.99',
     date: '2026-12-30',
     title: 'Séance à deux : modifie-la et propose-la à ton ami',

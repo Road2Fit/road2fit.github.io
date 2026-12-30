@@ -3,7 +3,7 @@
 // `rondoufit-privacy` (Réglages, création de compte, assistant d'accueil). À faire relire par un juriste avant l'ouverture au public.
 import { LIBRARY_CREDIT } from '../data/moveLibrary';
 
-export const PRIVACY_VERSION = '2026-12-30';
+export const PRIVACY_VERSION = '2026-12-30b';
 
 const S = ({ title, children }) => (
   <section className="space-y-1.5">
@@ -23,22 +23,23 @@ export function PrivacyPolicy({ onClose }) {
               <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" /></svg>
             </button>
           </div>
-          <p className="text-[11px] text-slate-500">Version du {PRIVACY_VERSION.split('-').reverse().join('/')}. Road2Fit est en test : ce texte peut évoluer, tu seras prévenu dans l’appli.</p>
+          <p className="text-[11px] text-slate-500">Version du {PRIVACY_VERSION.slice(0, 10).split('-').reverse().join('/')}. Road2Fit est en test : ce texte peut évoluer, tu seras prévenu dans l’appli.</p>
 
           <S title="Pas un avis médical">
             <p>Road2Fit propose des entraînements et des conseils généraux, appuyés sur des études publiées. Ce n’est <b>pas un avis médical</b> et cela ne remplace pas un médecin ou un kinésithérapeute. En cas de douleur, de maladie, de grossesse ou de reprise après une blessure, demande d’abord l’avis d’un professionnel de santé. Tu restes responsable de ce que tu soulèves et de la façon dont tu t’entraînes.</p>
-            <p>L’appli est réservée aux personnes de 15 ans et plus (moins de 15 ans : avec l’accord d’un parent).</p>
+            <p>L’appli est réservée aux personnes de 15 ans et plus : c’est demandé à la création du compte.</p>
           </S>
 
           <S title="Qui est responsable de tes données">
             <p>Road2Fit est une application créée et éditée par un particulier, à titre non commercial. Pour toute question ou demande : bouton « Signaler un problème / une idée » dans les réglages de l’appli.</p>
-            <p>Hébergement de l’appli : GitHub Pages (GitHub Inc., États-Unis), qui ne reçoit que les visites de la page, pas tes données d’entraînement.</p>
+            <p><b>Hébergeur de l’appli</b> : GitHub, Inc. (GitHub Pages), 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis. Il ne reçoit que les visites de la page, pas tes données d’entraînement.</p>
+            <p><b>Hébergeur des comptes et des données</b> : Supabase Pte. Ltd., 65 Chulia Street #38-02/03, OCBC Centre, Singapour 049513. Les données sont stockées en Irlande.</p>
           </S>
 
           <S title="Ce que l’appli enregistre">
             <p><b>Sur ton téléphone</b> : tout ce que tu saisis (exercices, séances, charges, ressenti, poids, mensurations de profil, douleurs, objectifs, photos, avatar). Sans compte, rien ne quitte ton appareil, sauf ce qui est décrit plus bas pour le coach intelligent.</p>
             <p><b>Avec un compte</b> : ton e-mail et ton mot de passe (chiffré, jamais lisible, même par le créateur), et une copie de tes données pour les retrouver sur un autre appareil. Certaines sont des <b>données de santé</b> (poids, douleurs, photos) : elles servent uniquement à faire fonctionner l’appli pour toi.</p>
-            <p>Ces données sont stockées chez Supabase, dans un centre de données en Europe, protégées pour que chaque compte ne puisse lire que les siennes.</p>
+            <p>Ces données sont stockées chez Supabase, dans un centre de données en Europe, protégées pour que chaque compte ne puisse lire que les siennes. Le créateur de l’appli gère cette base : il peut techniquement y accéder, et ne le fait que pour réparer un problème ou répondre à ta demande.</p>
           </S>
 
           <S title="Ce qui est partagé, et seulement si tu le choisis">
@@ -53,8 +54,13 @@ export function PrivacyPolicy({ onClose }) {
             <p>Aucune publicité, aucune revente de données, aucun traceur publicitaire.</p>
           </S>
 
+          <S title="Autres services contactés par l’appli">
+            <p>Pour afficher ses polices d’écriture, l’appli les télécharge chez Google (Google Fonts). Pour l’analyse vidéo seulement, elle télécharge l’outil d’analyse chez jsDelivr et Google. Comme pour toute visite d’un site, ces services voient ton adresse IP et ton type de navigateur, mais aucune donnée d’entraînement et aucune vidéo.</p>
+          </S>
+
           <S title="Combien de temps">
-            <p>Tes données sont gardées tant que ton compte existe. Les anciennes versions de ta sauvegarde (pour pouvoir revenir en arrière) sont limitées aux 21 dernières.</p>
+            <p>Tes données sont gardées tant que ton compte existe. Les anciennes versions de ta sauvegarde (pour pouvoir revenir en arrière) sont limitées aux 30 dernières.</p>
+            <p>Effacement automatique : les rapports d’erreur au bout de 3 mois au plus, tes messages et signalements au bout de 12 mois. Pour que l’appli fonctionne pour tous, chaque compte a une place limitée (environ 500 photos).</p>
           </S>
 
           <S title="Tes droits">

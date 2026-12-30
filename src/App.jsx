@@ -238,6 +238,7 @@ export function App() {
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [consentLater, setConsentLater] = useState(false);
+  useEffect(() => { if (sync.photosFull) triggerToast('Place pleine pour tes photos : les nouvelles restent sur ce téléphone. Tes séances sont bien sauvegardées.'); }, [sync.photosFull]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const p = () => setPrivacyOpen(true);
     const f = () => setFeedbackOpen(true);

@@ -20,9 +20,10 @@ const idOf = name => (name.endsWith('.json') ? name.slice(0, -5) : null);
  * @param ports {
  *   api:   { listDir(cfg, dir), getFile(cfg), putFile(cfg, content, sha, message), deleteFile(cfg, sha, message) },
  *   local: { index() -> { id: updatedAt }, get(id) -> photo, put(photo), del(id) }   (put/del ne déclenchent pas d'envoi),
+ *   uploadsPaused() -> true : place pleine il y a peu, on ne renvoie rien pour l'instant (facultatif),
  *   getMeta() -> { id: { sha, at } } | null, setMeta(meta),
  * }
- * @returns {Promise<{ up: number, down: number, removedLocal: number, removedRemote: number }>}
+ * @returns {Promise<{ up: number, down: number, removedLocal: number, removedRemote: number, full?: true }>}
  */
 export async function syncPhotos(cfg, ports) {
   const stats = { up: 0, down: 0, removedLocal: 0, removedRemote: 0 };
@@ -66,6 +67,17 @@ export async function syncPhotos(cfg, ports) {
     stats.down++;
   };
 
+  // Place pleine sur le serveur : la photo reste ici, plus aucun envoi dans ce passage (sinon les mêmes photos repartent
+  // chaque minute), mais les retours et les suppressions continuent. Ce n'est pas une panne : `full` le dit à l'appelant.
+  let full = !!(ports.uploadsPaused && ports.uploadsPaused());
+  const tryUpload = async (id, sha) => {
+    if (full) return;
+    try { await upload(id, sha); } catch (e) {
+      if (!/LIMIT_PHOTOS/.test(String((e && e.raw) || ''))) throw e;
+      full = true;
+    }
+  };
+
   const ids = new Set([...Object.keys(localIdx), ...remote.keys()]);
   for (const id of ids) {
     const inLocal = id in localIdx;
@@ -74,15 +86,15 @@ export async function syncPhotos(cfg, ports) {
     if (inLocal && inRemote) {
       const remoteSha = remote.get(id);
       if (m && m.sha === remoteSha && localIdx[id] <= m.at) continue; // rien de neuf
-      if (m && m.sha === remoteSha) { await upload(id, remoteSha); continue; } // modifiée ici seulement
+      if (m && m.sha === remoteSha) { await tryUpload(id, remoteSha); continue; } // modifiée ici seulement
       const got = await download(id);
-      if (!got) { await upload(id, remoteSha); continue; }
+      if (!got) { await tryUpload(id, remoteSha); continue; }
       const remoteAt = got.photo.updatedAt || got.photo.createdAt || 0;
       const localAt = localIdx[id];
       if (m && localAt <= m.at) await adopt(id, got); // modifiée sur le serveur seulement
       else if (remoteAt > localAt) await adopt(id, got); // modifiée des deux côtés (ou historique inconnu) : la plus récente gagne
       else if (!m && remoteAt === localAt) { meta[id] = { sha: got.sha, at: localAt }; save(); } // même photo des deux côtés
-      else await upload(id, remoteSha);
+      else await tryUpload(id, remoteSha);
     } else if (inLocal) {
       if (m) {
         await ports.local.del(id); // supprimée sur le serveur depuis la dernière synchro
@@ -90,7 +102,7 @@ export async function syncPhotos(cfg, ports) {
         save();
         stats.removedLocal++;
       } else {
-        await upload(id, null); // nouvelle photo
+        await tryUpload(id, null); // nouvelle photo
       }
     } else if (inRemote) {
       // absente d'ici : supprimée volontairement (liste des suppressions) → on la supprime du serveur ;
@@ -111,5 +123,5 @@ export async function syncPhotos(cfg, ports) {
   // Mémoire des photos qui n'existent plus nulle part
   for (const id of Object.keys(meta)) if (!ids.has(id)) delete meta[id];
   save();
-  return stats;
+  return full ? { ...stats, full: true } : stats;
 }

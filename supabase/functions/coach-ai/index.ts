@@ -12,7 +12,7 @@ import Anthropic from "npm:@anthropic-ai/sdk";
 // Modèles (choix de Gabin) : Haiku, rapide et peu cher, pour lire la dictée ; Sonnet pour la réflexion du coach et la lecture des programmes.
 const FAST = "claude-haiku-5-5";
 const SMART = "claude-sonnet-5-5";
-const DAILY_LIMIT = 60;
+const DAILY_LIMIT = 30;
 const MAX_BODY = 90_000;
 const ORIGINS = ["https://road2fit.github.io", "http://localhost:5173", "http://localhost:5180"];
 
@@ -523,42 +523,25 @@ Deno.serve(async (req) => {
   try { messages = buildMessages(task, body); } catch { return json(400, { error: "bad_messages" }); }
   const model = isEval && body.evalModel === "fast" ? FAST : isEval && body.evalModel === "smart" ? SMART : conf.model;
 
-  // 3. Limite du jour de la personne + budget du mois de toute l'appli (ai_take_quota2, docs/supabase-phase1.sql).
-  //    Base pas encore à jour (fonction absente) : ancienne limite du jour seule.
+  // 3. Limite du jour et du mois de la personne + budget du mois de toute l'appli (docs/supabase-limites.sql).
   //    4.55 : ai_take_quota3, appelée avec la clé de service pour la personne vérifiée ci-dessus (les comptes ne peuvent
   //    plus appeler le compteur eux-mêmes : ils pouvaient épuiser le budget du mois de tout le monde).
   let uid = "";
   if (!isEval) { try { uid = String((await (who as Response).clone().json()).id || ""); } catch { /* rien */ } }
   if (!isEval && !/^[0-9a-f-]{36}$/.test(uid)) return json(401, { error: "auth" });
-  const quota = (fn: string) => fetch(`${supaUrl}/rest/v1/rpc/${fn}`, {
-    method: "POST",
-    headers: { Authorization: auth, apikey: anon, "Content-Type": "application/json" },
-    body: JSON.stringify({ p_limit: DAILY_LIMIT }),
-  }).catch(() => null);
   // nouvel exercice pour le catalogue commun : 10 par compte et par jour, vérifié AVANT d'appeler Claude (rien de payé pour rien)
   if (!isEval && task === "exercise" && (await sharedCreatedToday(supaUrl, uid)) >= SHARED_PER_DAY) return json(429, { error: "exercise_limit" });
   // une recherche coûte plus cher (plusieurs pages lues) : elle compte pour 5 demandes, aussi dans le budget du mois
-  for (let turn = 0; turn < (task === "research" ? 5 : 1); turn++) {
-  let q: Response | null = null;
   if (!isEval) {
-    q = await serviceFetch(`${supaUrl}/rest/v1/rpc/ai_take_quota3`, { method: "POST", body: JSON.stringify({ p_user: uid, p_limit: DAILY_LIMIT }) });
-    if (q && q.ok) console.log("quota_v3 ok");
-    else {
+    const q = await serviceFetch(`${supaUrl}/rest/v1/rpc/ai_take_quota3`, { method: "POST", body: JSON.stringify({ p_user: uid, p_limit: DAILY_LIMIT, p_cost: task === "research" ? 5 : 1 }) });
+    if (!q || !q.ok) {
       console.warn("quota_v3_indisponible", q ? q.status : "aucune cle");
-      if (q) await q.body?.cancel();
-      q = await quota("ai_take_quota2");
+      return json(500, { error: "quota_unavailable" });
     }
-  }
-  if (isEval) { /* test comparatif : pas de quota */ } else if (q && q.status === 404) {
-    q = await quota("ai_take_quota");
-    if (!q || !q.ok) return json(500, { error: "quota_unavailable" });
-    if ((await q.json()) !== true) return json(429, { error: "quota" });
-  } else {
-    if (!q || !q.ok) return json(500, { error: "quota_unavailable" });
     const r = await q.json();
     if (r === "global") return json(429, { error: "budget" });
+    if (r === "user_month") return json(429, { error: "quota_month" });
     if (r !== "ok") return json(429, { error: "quota" });
-  }
   }
 
   // 4. Appel à Claude (catalogue en bloc mis en cache : identique pour tout le monde)
