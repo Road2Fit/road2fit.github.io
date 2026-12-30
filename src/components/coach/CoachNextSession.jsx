@@ -1,3 +1,4 @@
+import { DuoChange } from '../DuoCards';
 import { Art } from '../Art';
 import { painAdvice, painFor } from '../../coach/pains';
 import { assistText } from '../../lib/assist';
@@ -25,7 +26,7 @@ import { hasArena } from '../../data/muscles';
 import { perfOf } from '../../data/perfMeasure';
 
 export function CoachNextSession({
-  setMethod, setCustom, addSel, adjustTarget, adjustMaxTest = null, pickExStyle = null, availQuests, coach, doSwap, first, gameState, onAddExercise, onGoTab, onOpenLevelUp,
+  duo = null, setMethod, setCustom, addSel, adjustTarget, adjustMaxTest = null, pickExStyle = null, availQuests, coach, doSwap, first, gameState, onAddExercise, onGoTab, onOpenLevelUp,
   onStartGuided, ov, plan, planAdd, planDate, planDayInfo, planMove, planRemove, rating,
   sessionToStart, setAddSel, setShortMode, setSwapFor, shortMode, shownDate, shownSession,
   startCustom, strengthQuests, swapFor, tiredToday, today, todayInfo, updateCoach, preview = false, onTakeOver, setGameState,
@@ -67,6 +68,8 @@ export function CoachNextSession({
           </div>
         )}
       </div>
+
+      {!preview && <DuoChange duo={duo} gameState={gameState} session={shownSession} onReset={() => { updateCoach({ plan: null, planBackup: plan }); setPlanEdit(false); }} />}
 
       {preview && (
         <div className="bg-slate-950 border border-violet-500/50 rounded-xl p-3 space-y-2" data-testid="coach-preview">

@@ -3,6 +3,7 @@
 // vérification qu'une demande au coach IA a vraiment changé ce qu'elle devait changer. Fonctions pures.
 import { coachOverview } from './advice';
 import { coachBuildCustomSession } from './sessions';
+import { planDuo } from './duo';
 import { coachPlanWeek } from './planning';
 import { dayStylesOf, exStylesOf } from './contraction';
 import { planShort } from './methods';
@@ -19,7 +20,7 @@ export function nextSessionOf(state, today) {
     const w = coachPlanWeek(state, getWeekStart(plan.date), today);
     return coachBuildCustomSession(state, plan.questIds, plan.date, {
       dayStyle: dayStylesOf(coach, plan.date), exStyles: exStylesOf(coach, plan.date), deload: w.deload, matchWeek: w.matchInWeek,
-      sets: plan.sets, repeats: plan.repeats, base: plan.base, duo: plan.duo, targets: plan.targets,
+      sets: plan.sets, repeats: plan.repeats, base: plan.base, duo: planDuo(coach, plan), targets: plan.targets,
     });
   }
   const ov = coachOverview(state, today);

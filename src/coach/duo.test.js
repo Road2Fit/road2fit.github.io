@@ -4,7 +4,7 @@ import { EXERCISE_CATALOG } from '../data/catalog';
 import { makeQuestFromCatalog } from '../lib/questFactory';
 import { INITIAL_STATE } from '../data/initialState';
 import { addDaysISO } from '../lib/dates';
-import { buildDuoPart, cleanDuoPlan, duoMinutes, duoMissing, duoRest, duoSession, mergeDuoPlan, syncDuos } from './duo';
+import { buildDuoPart, cleanDuoPlan, duoDiff, duoPainful, duoPlanFrom, planDuo, sameDuo, duoMinutes, duoMissing, duoRest, duoSession, mergeDuoPlan, syncDuos } from './duo';
 import { coachBuildCustomSession, coachBuildPlanned, keepSession } from './sessions';
 import { computeExerciseTarget } from './targets';
 import { profileOpts } from './profiles';
@@ -183,7 +183,7 @@ describe('séance à deux : plan reçu malveillant', () => {
     const p = cleanDuoPlan(bad);
     expect(p.theme).toBe('auto');
     expect(p.ex.length).toBeLessThanOrEqual(30);
-    expect(p.ex[0]).toEqual({ c: 'squat', sets: 6, reps: 1, rest: 600 });
+    expect(p.ex[0]).toEqual({ c: 'squat', sets: 10, reps: 1, rest: 600 });
     expect(new Set(p.ex.map(x => x.c)).size).toBe(p.ex.length);
     expect(cleanDuoPlan({ ex: [null] })).toBeNull();
     expect(cleanDuoPlan({ v: 2, min: { valueOf: 1, toString: 1 }, ex: [{ c: 'squat', sets: { valueOf: 1, toString: 1 } }] })).toMatchObject({ min: 0, ex: [{ sets: 3 }] });
@@ -252,5 +252,59 @@ describe('séance à deux modifiée (4.98.1, Gabin : « j’ai changé un exerci
     const b = view(s); const a = view(out);
     expect(Object.keys(a)).toHaveLength(keep.length);
     for (const id of Object.keys(a)) expect(a[id]).toEqual(b[id]);
+  });
+});
+
+describe('proposer une séance à deux modifiée (4.99)', () => {
+  const plan = { v: 2, theme: 'lower', min: 60, ex: [{ c: 'squat', sets: 3, reps: 8, rest: 210, g: 1 }, { c: 'leg_press', sets: 3, reps: 10, rest: 150 }, { c: 'fp_leg_curl_seat', sets: 3, reps: 10, rest: 90 }] };
+  const plank = { ...makeQuestFromCatalog(byId('fp_plank'), INITIAL_STATE, today).quest, id: 'plk' };
+  const custom = { id: 'perso', name: 'Mon exercice', type: 'strength', unit: 'kg', goalSets: 3, goalReps: 8, currentValue: 10, history: [] };
+  const P0 = person([['squat', 60], ['leg_press', 100], ['fp_leg_curl_seat', 30]]);
+  const ids = P0.quests.map(q => q.id);
+  const mk = p => ({ ...P0, quests: [...P0.quests, plank, custom], coach: { ...P0.coach, duos: { [today]: { id: 'x', with: 'Ami', plan } }, plan: { date: today, sets: {}, base: {}, ...p } } });
+  const build = st => coachBuildCustomSession(st, st.coach.plan.questIds, today, { sets: st.coach.plan.sets, base: st.coach.plan.base, duo: planDuo(st.coach, st.coach.plan) });
+  it('exercice en plus, en moins, séries, ordre : tout part, sans mes charges ni mes répétitions', () => {
+    const st = mk({ questIds: [ids[1], ids[0], 'plk', 'perso'], sets: { [ids[0]]: 4 } });
+    const { plan: out, alone } = duoPlanFrom(st, build(st), plan);
+    expect(out.ex.map(x => [x.c, x.sets])).toEqual([['leg_press', 3], ['squat', 4], ['fp_plank', 3]]);
+    expect(out.ex[1]).toMatchObject({ reps: 8, rest: 210, g: 1 });
+    expect(alone).toEqual(['Mon exercice']);
+    expect(JSON.stringify(out)).not.toMatch(/load|perso|value/);
+    expect(cleanDuoPlan(out)).toEqual(out);
+    expect(duoDiff(plan, out).map(d => d.t)).toEqual(['sets', 'add', 'del', 'order']);
+    // accepté : l'autre a l'exercice en plus, et la même séance
+    const friend = person([['squat', 40]]);
+    const rows = [{ id: 'x', date: today, status: 'accepted', other_name: 'Moi', plan: out }];
+    const f = syncDuos(friend, rows, today, c => makeQuestFromCatalog(c, friend, today).quest);
+    expect(duoSession(f, f.coach.duos[today], today).exercises.map(e => [e.catalogId, e.sets])).toEqual(out.ex.map(x => [x.c, x.sets]));
+    // chez moi : ma version laisse la place à la séance commune ; l'exercice pas partagé reste récupérable
+    const me = syncDuos(st, rows, today, () => null);
+    expect(me.coach.plan).toBeNull();
+    expect(me.coach.planBackup.questIds).toContain('perso');
+  });
+  it('même plan avec les clés dans un autre ordre (sauvegarde en ligne) : ma version modifiée reste', () => {
+    const st = mk({ questIds: [ids[0]], sets: {} });
+    const flip = o => (Array.isArray(o) ? o.map(flip) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).reverse().map(([k, v]) => [k, flip(v)])) : o);
+    const s2 = { ...st, coach: { ...st.coach, duos: flip(st.coach.duos) } };
+    const out = syncDuos(s2, [{ id: 'x', date: today, status: 'accepted', other_name: 'Ami', plan }], today, () => null);
+    expect(out).toBe(s2);
+    const renamed = syncDuos(s2, [{ id: 'x', date: today, status: 'accepted', other_name: 'Amie', plan }], today, () => null);
+    expect(renamed.coach.plan).toEqual(st.coach.plan);
+  });
+  it('sans modification : rien à envoyer', () => {
+    const st = mk({ questIds: ids, sets: {} });
+    expect(sameDuo(duoPlanFrom(st, build(st), plan).plan, plan)).toBe(true);
+    expect(duoDiff(plan, plan)).toEqual([]);
+  });
+  it('séance dictée ou autre jour : pas une séance à deux ; plan reçu trafiqué : pas de plantage', () => {
+    const c = mk({ questIds: ids }).coach;
+    expect(planDuo(c, { ...c.plan, dictated: true })).toBeNull();
+    expect(planDuo(c, { ...c.plan, date: '2026-11-25' })).toBeNull();
+    for (const x of [null, {}, { ex: 'a' }, { ex: [null, { c: '__proto__' }, { c: 'squat', sets: {} }] }]) { duoDiff(plan, x); duoPainful(P0, x); duoPlanFrom(P0, { exercises: [] }, x); }
+  });
+  it('douleur : l’exercice proposé est signalé', () => {
+    const hurt = { ...P0, coach: { ...P0.coach, pains: [{ zone: 'knee' }] } };
+    expect(duoPainful(hurt, plan)).toContain(byId('squat').name);
+    expect(duoPainful(P0, plan)).toEqual([]);
   });
 });

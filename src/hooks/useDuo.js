@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { SUPABASE, supabaseReady } from '../config';
 import { getTodayISODate } from '../lib/dates';
 import { makeQuestFromCatalog } from '../lib/questFactory';
-import { buildDuoPart, mergeDuoPlan, syncDuos } from '../coach/duo';
+import { buildDuoPart, duoPainful, mergeDuoPlan, syncDuos } from '../coach/duo';
 import { duo as api } from '../sync/supabase';
 
 const SLOW_MS = 60000; // invitations relues chaque minute
@@ -90,10 +90,18 @@ export function useDuo({ gameState, setGameState, user, enabled, active = false,
     try { await api.cancel(SUPABASE, row.id); await refresh(); return { ok: true }; } catch (e) { return { ok: false, message: msg(e) }; }
   };
 
+  // modifier la séance acceptée (4.99) : proposer ma version, retirer ma proposition, répondre à celle de l'autre
+  const run = async fn => { try { await fn(); await refresh(); return { ok: true }; } catch (e) { await refresh(); return { ok: false, message: msg(e) }; } };
+  const propose = (row, plan) => run(() => api.propose(SUPABASE, row.id, plan, row.change_rev || 0));
+  const acceptChange = row => run(() => api.answerChange(SUPABASE, row.id, true, row.change_rev));
+  const refuseChange = row => run(() => api.answerChange(SUPABASE, row.id, false, row.change_rev));
+
   const today = getTodayISODate();
   const list = rows || [];
   const incoming = list.filter(r => !r.mine && r.status === 'pending' && r.date >= today);
   const outgoing = list.filter(r => r.mine && r.status === 'pending' && r.date >= today);
   const accepted = list.filter(r => r.status === 'accepted' && r.date >= today);
-  return { available: on, rows: list, incoming, outgoing, accepted, error, refresh, invite, inviteByName, accept, decline, cancel };
+  const changes = accepted.filter(r => r.change_state === 'pending' && !r.change_mine && r.change);
+  const pains = row => duoPainful(stateRef.current, row.change);
+  return { available: on, rows: list, changes, propose, acceptChange, refuseChange, pains, incoming, outgoing, accepted, error, refresh, invite, inviteByName, accept, decline, cancel };
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { DUO_MINUTES, DUO_THEMES, cleanMinutes, duoThemeLabel } from '../coach/duo';
+import { createPortal } from 'react-dom';
+import { DUO_MINUTES, DUO_THEMES, cleanDuoPlan, cleanMinutes, duoDiff, duoPlanFrom, duoThemeLabel, sameDuo } from '../coach/duo';
 import { addDaysISO, formatDayFr, getTodayISODate } from '../lib/dates';
 import { cleanText } from '../edition';
 
@@ -11,8 +12,9 @@ export function DuoCards({ duo, compact = false }) {
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState(null);
   if (!duo || !duo.available) return null;
+  const changes = duo.changes || [];
   const rows = [...duo.incoming, ...(compact ? [] : duo.outgoing), ...(compact ? [] : duo.accepted)];
-  if (!rows.length && !msg) return null;
+  if (!rows.length && !changes.length && !msg) return null;
   const act = async (fn, row, ok) => {
     setBusy(row.id); setMsg(null);
     const r = await fn(row);
@@ -21,6 +23,21 @@ export function DuoCards({ duo, compact = false }) {
   };
   return (
     <div className="space-y-2" data-testid="duo-cards">
+      {changes.map(r => {
+        const pains = duo.pains ? duo.pains(r) : [];
+        const readable = !!cleanDuoPlan(r.change); // exercices trop récents pour cette version de l'appli
+        return (
+          <section key={`c${r.id}`} data-testid="duo-change-in" className="notice notice-col" data-tone="todo">
+            <p className="text-sm font-black text-white leading-tight">{nameOf(r)} propose de modifier votre séance, {formatDayFr(r.date)}</p>
+            {readable ? <DuoDiff from={r.plan} to={r.change} /> : <p className="text-[11px] text-amber-300">Mets l’appli à jour pour voir cette version.</p>}
+            {pains.length > 0 && <p className="text-[11px] text-amber-300" data-testid="duo-change-pain">À ménager pour toi : {pains.join(', ')}.</p>}
+            <div className="flex gap-2">
+              <button type="button" disabled={!!busy || !readable} onClick={() => act(duo.acceptChange, r, 'Accepté : vous avez de nouveau la même séance.')} data-testid="duo-change-yes" className="notice-btn flex-1 disabled:opacity-40">{busy === r.id ? '…' : 'Accepter'}</button>
+              <button type="button" disabled={!!busy} onClick={() => act(duo.refuseChange, r, 'Refusé : la séance commune reste comme avant.')} data-testid="duo-change-no" className="notice-btn notice-no flex-1 disabled:opacity-40">Refuser</button>
+            </div>
+          </section>
+        );
+      })}
       {rows.map(r => {
         const who = nameOf(r);
         const when = formatDayFr(r.date);
@@ -45,6 +62,81 @@ export function DuoCards({ duo, compact = false }) {
       })}
       {msg && <p className={`text-xs font-bold ${msg.ok ? 'text-emerald-300' : 'text-rose-300'}`} data-testid="duo-msg">{msg.text}</p>}
     </div>
+  );
+}
+
+/** Écran Séance : une demande reçue = UNE ligne (la page ne doit pas défiler) ; « Voir » ouvre la demande entière. */
+export function DuoNotice({ duo }) {
+  const [open, setOpen] = useState(false);
+  const change = duo && duo.available && (duo.changes || [])[0];
+  const first = change || (duo && duo.available && duo.incoming[0]);
+  if (!first && !open) return null;
+  return (
+    <>
+      {first && (
+        <section className="notice" data-tone="todo" data-testid="duo-notice">
+          <span className="notice-t">{change ? `${nameOf(first)} veut modifier votre séance à deux` : `${nameOf(first)} t’invite à une séance à deux`}</span>
+          <button type="button" onClick={() => setOpen(true)} data-testid="duo-notice-open" className="notice-btn">Voir</button>
+        </section>
+      )}
+      {open && createPortal(
+        <div className="fixed inset-0 z-50 bg-black/80 overflow-y-auto" onClick={() => setOpen(false)} data-testid="duo-window">
+          <div className="min-h-full flex items-center justify-center p-3">
+            <div className="w-full max-w-md space-y-2" role="dialog" aria-label="Séance à deux" onClick={e => e.stopPropagation()}>
+              <DuoCards duo={duo} compact />
+              <button type="button" onClick={() => setOpen(false)} data-testid="duo-window-close" style={{ background: '#1c1d1e' }} className="tap-free w-full py-3 rounded-xl bg-slate-800 border border-slate-600 text-sm font-bold text-slate-100">Fermer</button>
+            </div>
+          </div>
+        </div>, document.body)}
+    </>
+  );
+}
+
+/** Ce qui change entre deux plans : ajouts, retraits, séries, ordre. */
+function DuoDiff({ from, to }) {
+  const s = n => `${n} série${n > 1 ? 's' : ''}`;
+  return (
+    <ul className="text-xs font-bold space-y-0.5" data-testid="duo-diff">
+      {duoDiff(from, to).map((d, i) => (
+        <li key={i} className={d.t === 'add' ? 'text-emerald-300' : d.t === 'del' ? 'text-rose-300' : 'text-slate-200'}>
+          {d.t === 'add' ? `+ ${d.name}, ${s(d.sets)}` : d.t === 'del' ? `− ${d.name}` : d.t === 'sets' ? `${d.name} : ${d.was} → ${s(d.sets)}` : 'Ordre des exercices changé'}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Dans ma prochaine séance (4.99) : ma version n'est plus celle de l'autre → l'envoyer, attendre sa réponse, ou revenir. */
+export function DuoChange({ duo, gameState, session, onReset }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  if (!duo || !duo.available || !session || !session.duo) return null;
+  const row = duo.accepted.find(r => r.id === session.duo.id);
+  const mine = row && duoPlanFrom(gameState, session, row.plan);
+  if (!mine) return null;
+  const changed = !sameDuo(mine.plan, row.plan);
+  const waiting = row.change_state === 'pending' && row.change_mine;
+  const theirs = row.change_state === 'pending' && !row.change_mine;
+  if (!changed && !waiting && !mine.alone.length) return null;
+  const who = nameOf(row);
+  const sent = waiting && sameDuo(mine.plan, row.change);
+  const refused = row.change_state === 'refused' && row.change_mine;
+  const go = async fn => { setBusy(true); setErr(''); const r = await fn(); setBusy(false); if (!r.ok) setErr(r.message); };
+  return (
+    <section className="notice notice-col" data-tone={sent ? undefined : 'todo'} data-testid="duo-change">
+      <p className="text-sm font-black text-white leading-tight">
+        {sent ? `Envoyé à ${who} : en attente de sa réponse` : refused ? `${who} préfère garder la séance d’avant` : changed ? `Ta séance n’est plus la même que celle de ${who}` : `Séance à deux avec ${who}`}
+      </p>
+      {changed && <DuoDiff from={row.plan} to={mine.plan} />}
+      {mine.alone.length > 0 && <p className="text-[11px] text-slate-300">Seulement pour toi (pas partageable) : {mine.alone.join(', ')}.</p>}
+      {theirs && <p className="text-[11px] text-slate-300">{who} t’a aussi proposé une version : réponds-lui, ou envoie la tienne à la place.</p>}
+      <div className="flex gap-2">
+        {changed && !sent && <button type="button" disabled={busy} onClick={() => go(() => duo.propose(row, mine.plan))} data-testid="duo-change-send" className="notice-btn flex-1 disabled:opacity-40">{busy ? '…' : waiting || refused ? 'Envoyer cette version' : `Envoyer à ${who}`}</button>}
+        {waiting && <button type="button" disabled={busy} onClick={() => go(() => duo.refuseChange(row))} data-testid="duo-change-withdraw" className="notice-btn notice-no disabled:opacity-40">Retirer ma demande</button>}
+        {changed && !waiting && <button type="button" disabled={busy} onClick={onReset} data-testid="duo-change-reset" className="notice-btn notice-no">Séance commune</button>}
+      </div>
+      {err && <p className="text-xs font-bold text-rose-300" data-testid="duo-change-err">{err}</p>}
+    </section>
   );
 }
 

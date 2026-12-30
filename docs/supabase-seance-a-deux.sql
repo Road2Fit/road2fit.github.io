@@ -112,3 +112,77 @@ $$;
 
 revoke all on function public.duo_invite(uuid, date, text, jsonb), public.duo_list(), public.duo_answer(uuid, boolean, jsonb), public.duo_cancel(uuid) from public, anon;
 grant execute on function public.duo_invite(uuid, date, text, jsonb), public.duo_list(), public.duo_answer(uuid, boolean, jsonb), public.duo_cancel(uuid) to authenticated;
+
+-- ---- Modifier une séance à deux acceptée (4.99, 30/12/2026, demande de Gabin) ----
+-- L'un des deux propose une nouvelle liste (`change`) ; le plan en cours ne bouge pas tant que l'AUTRE n'a pas accepté.
+-- `change_rev` augmente à chaque envoi : on n'accepte que la version qu'on a vue. change_state : pending | accepted | refused.
+alter table public.duo_sessions
+  add column if not exists change jsonb check (change is null or octet_length(change::text) <= 4000),
+  add column if not exists change_by uuid references auth.users(id) on delete set null,
+  add column if not exists change_rev integer not null default 0,
+  add column if not exists change_state text check (change_state in ('pending', 'accepted', 'refused'));
+
+drop function if exists public.duo_list();
+create function public.duo_list()
+returns table (id uuid, mine boolean, other uuid, other_name text, date date, theme text, status text, part jsonb, plan jsonb, updated_at timestamptz,
+               change jsonb, change_mine boolean, change_rev integer, change_state text)
+language sql stable security definer set search_path = public as $$
+  select d.id, d.from_user = auth.uid(),
+         case when d.from_user = auth.uid() then d.to_user else d.from_user end,
+         coalesce(p.summary->>'name', ''), d.date, d.theme, d.status,
+         case when d.to_user = auth.uid() then d.part else '{}'::jsonb end, d.plan, d.updated_at,
+         d.change, d.change_by = auth.uid(), d.change_rev, d.change_state
+  from public.duo_sessions d
+  left join public.profiles p on p.user_id = case when d.from_user = auth.uid() then d.to_user else d.from_user end and p.share
+  where (d.from_user = auth.uid() or d.to_user = auth.uid()) and d.date >= current_date - 7
+    and (d.status in ('pending', 'accepted') or d.updated_at > now() - interval '8 days')
+  order by d.date, d.created_at
+  limit 50;
+$$;
+
+-- Proposer une modification (remplace celle en attente). p_rev = version connue. Erreurs : DUO_AUTH, DUO_PLAN, DUO_CHANGED
+create or replace function public.duo_propose(p_id uuid, p_plan jsonb, p_rev integer) returns void
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'DUO_AUTH'; end if;
+  if p_plan is null or jsonb_typeof(p_plan) <> 'object' or octet_length(p_plan::text) > 4000
+     or jsonb_typeof(p_plan->'ex') is distinct from 'array' or jsonb_array_length(p_plan->'ex') not between 1 and 30 then raise exception 'DUO_PLAN'; end if;
+  update public.duo_sessions d
+     set change = p_plan, change_by = me, change_rev = d.change_rev + 1, change_state = 'pending', updated_at = now()
+   where d.id = p_id and me in (d.from_user, d.to_user) and d.status = 'accepted' and d.date >= current_date - 1
+     and d.change_rev = p_rev and d.change_rev < 100
+     and exists (select 1 from public.friendships where owner = me and friend_user = case when d.from_user = me then d.to_user else d.from_user end)
+     and exists (select 1 from public.friendships where friend_user = me and owner = case when d.from_user = me then d.to_user else d.from_user end);
+  if not found then raise exception 'DUO_CHANGED'; end if;
+end;
+$$;
+
+-- Répondre à une modification : accepter = l'autre seulement ; refuser = l'autre, ou retirer la sienne. Erreurs : DUO_AUTH, DUO_CHANGED
+create or replace function public.duo_change_answer(p_id uuid, p_accept boolean, p_rev integer) returns void
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'DUO_AUTH'; end if;
+  if p_accept is null then raise exception 'DUO_CHANGED'; end if;
+  update public.duo_sessions d
+     set plan = case when p_accept then d.change else d.plan end,
+         change = null,
+         change_rev = d.change_rev + 1,
+         change_state = case when p_accept then 'accepted' when d.change_by = me then null else 'refused' end,
+         updated_at = now()
+   where d.id = p_id and me in (d.from_user, d.to_user) and d.status = 'accepted' and d.date >= current_date - 1
+     and d.change is not null and d.change_state = 'pending' and d.change_rev = p_rev
+     and (not p_accept or (d.change_by is not null and d.change_by <> me));
+  if not found then raise exception 'DUO_CHANGED'; end if;
+end;
+$$;
+
+create or replace function public.duo_cancel(p_id uuid) returns void
+language sql security definer set search_path = public as $$
+  update public.duo_sessions set status = 'cancelled', part = '{}'::jsonb, change = null, change_state = null, updated_at = now()
+   where id = p_id and (from_user = auth.uid() or to_user = auth.uid()) and status in ('pending', 'accepted');
+$$;
+
+revoke all on function public.duo_list(), public.duo_propose(uuid, jsonb, integer), public.duo_change_answer(uuid, boolean, integer), public.duo_cancel(uuid) from public, anon;
+grant execute on function public.duo_list(), public.duo_propose(uuid, jsonb, integer), public.duo_change_answer(uuid, boolean, integer), public.duo_cancel(uuid) to authenticated;

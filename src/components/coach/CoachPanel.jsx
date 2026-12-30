@@ -8,6 +8,7 @@ import { coachBalance, coachDayAdvice, coachEta, coachMissed, coachMissedSession
 import { sessionFocus } from '../../coach/focus';
 import { coachDayInfo, coachPlanWeek, coachSlotFor } from '../../coach/planning';
 import { coachRateSession } from '../../coach/rating';
+import { planDuo } from '../../coach/duo';
 import { coachBuildCustomSession, coachBuildPlanned, keepSession } from '../../coach/sessions';
 import { dayStylesOf, exStylesOf, setExStyle } from '../../coach/contraction';
 import { COACH_ARENAS, coachDow, coachRealEntries, coachRound, coachStep, getCoachSettings } from '../../coach/settings';
@@ -21,7 +22,7 @@ import { CoachBalance } from './CoachBalance';
 import { CoachCycle } from './CoachCycle';
 import { CoachProfile } from './CoachProfile';
 import { CoachHeader } from './CoachHeader';
-import { DuoCards } from '../DuoCards';
+import { DuoNotice } from '../DuoCards';
 import { CoachNextSession } from './CoachNextSession';
 import { CoachProgram } from './CoachProgram';
 import { CoachChat } from './CoachChat';
@@ -300,7 +301,7 @@ export function CoachPanel({
   const tiredToday = !!(coach.readiness && coach.readiness.date === today && coach.readiness.level === 'low');
   const planWeek = useMemo(() => (plan ? coachPlanWeek(gameState, getWeekStart(plan.date), today) : null), [gameState.quests, gameState.coach]);
   const customSession = useMemo(
-    () => (plan ? coachBuildCustomSession(gameState, plan.questIds, plan.date, { dayStyle: dayStylesOf(coach, plan.date), exStyles: exStylesOf(coach, plan.date), deload: planWeek.deload, matchWeek: planWeek.matchInWeek, sets: plan.sets, repeats: plan.repeats, base: plan.base, duo: plan.duo, targets: plan.targets, tired: tiredToday && plan.date === today }) : null),
+    () => (plan ? coachBuildCustomSession(gameState, plan.questIds, plan.date, { dayStyle: dayStylesOf(coach, plan.date), exStyles: exStylesOf(coach, plan.date), deload: planWeek.deload, matchWeek: planWeek.matchInWeek, sets: plan.sets, repeats: plan.repeats, base: plan.base, duo: planDuo(coach, plan), targets: plan.targets, tired: tiredToday && plan.date === today }) : null),
     [gameState.quests, gameState.coach]
   );
   const shownSession = plan ? customSession : ov.session;
@@ -314,7 +315,7 @@ export function CoachPanel({
   const sessionToStart = coachOff ? null : (() => {
     if (plan) {
       if (!plan.questIds.length) return null;
-      return coachBuildCustomSession(gameState, plan.questIds, today, { dayStyle: dayStylesOf(coach, plan.date), exStyles: exStylesOf(coach, plan.date), deload: w0.deload, matchWeek: w0.matchInWeek, sets: plan.sets, repeats: plan.repeats, base: plan.base, duo: plan.duo, targets: plan.targets, tired: tiredToday });
+      return coachBuildCustomSession(gameState, plan.questIds, today, { dayStyle: dayStylesOf(coach, plan.date), exStyles: exStylesOf(coach, plan.date), deload: w0.deload, matchWeek: w0.matchInWeek, sets: plan.sets, repeats: plan.repeats, base: plan.base, duo: planDuo(coach, plan), targets: plan.targets, tired: tiredToday });
     }
     if (!first || !ov.hasExercises) return null;
     if (first.iso === today) return ov.session;
@@ -385,9 +386,17 @@ export function CoachPanel({
     return { ...prev, coach: { ...cs, exStyles: setExStyle(cs, shownDate, questId, style, today) } };
   });
   // « Tu décides » : on va à l'encontre du coach pour un exercice (plus lourd / plus léger, moins / plus d'aide, ±1 rép)
+  const duoEdit = (st, id) => {
+    const kept = keepSession(st, shownSession);
+    // l'exercice touché suit le nouveau réglage, même identique à un ancien
+    return { date: shownDate, questIds: shownSession.exercises.map(x => x.questId), ...kept, base: { ...kept.base, [id]: { ...kept.base[id], choice: '' } } };
+  };
   const adjustTarget = (e, action) =>
     setGameState(prev => ({
       ...prev,
+      // séance à deux : changer MES séries en fait ma version, à envoyer à l'autre (4.99 ; avant, le bouton ne faisait rien)
+      ...(!plan && shownSession && shownSession.duo && (action === 'moreSets' || action === 'lessSets')
+        ? { coach: { ...getCoachSettings(prev), plan: duoEdit(prev, e.questId), planBackup: null } } : {}),
       quests: prev.quests.map(q => {
         if (q.id !== e.questId) return q;
         if (action === 'reset') {
@@ -481,7 +490,7 @@ export function CoachPanel({
       {/* 4.91.2 : invitations et séance ratée dans la même file, donc UN seul message à la fois (la page dépassait de l'écran) */}
       <div className="one-question" data-testid="coach-questions">
       {/* séance à deux (4.51) : invitations reçues à accepter ou refuser */}
-      <DuoCards duo={duo} compact />
+      <DuoNotice duo={duo} />
       {/* séance prévue ces derniers jours et pas faite : une ligne, la faire maintenant en un geste */}
       {missedSession && sessionToStart && !guidedActive && (
         <section data-testid="missed-session" className="notice" data-tone="todo">
@@ -617,6 +626,7 @@ export function CoachPanel({
           <div ref={nextBoxRef} className="relative w-full max-w-2xl" onClick={e => e.stopPropagation()} role="dialog" aria-label="Prochaine séance">
             <button type="button" onClick={() => setSheet(null)} aria-label="Fermer" className="absolute -top-11 right-1 w-9 h-9 rounded-lg bg-slate-800 text-slate-300 font-black">✕</button>
       <CoachNextSession
+        duo={duo}
         setGameState={setGameState}
         preview={coachOff}
         onTakeOver={() => updateCoach({ program: { ...coach.program, takeOver: true, askTakeOver: false } })}

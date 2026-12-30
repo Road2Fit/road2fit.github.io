@@ -370,7 +370,7 @@ export function fakeSupabase({ invite = 'MOTSECRET', confirmEmail = false } = {}
         return res(200, srv.duos.filter(d => d.from === uid || d.to === uid).map(d => {
           const other = d.from === uid ? d.to : d.from;
           const p = srv.profiles.get(other);
-          return { id: d.id, mine: d.from === uid, other, other_name: (p && p.share && p.summary && p.summary.name) || '', date: d.date, theme: d.theme, status: d.status, part: d.to === uid ? d.part : {}, plan: d.plan, updated_at: '' };
+          return { id: d.id, mine: d.from === uid, other, other_name: (p && p.share && p.summary && p.summary.name) || '', date: d.date, theme: d.theme, status: d.status, part: d.to === uid ? d.part : {}, plan: d.plan, updated_at: '', change: d.change || null, change_mine: d.change_by === uid, change_rev: d.change_rev || 0, change_state: d.change_state || null };
         }));
       }
       if (fn === 'duo_answer') {
@@ -379,6 +379,21 @@ export function fakeSupabase({ invite = 'MOTSECRET', confirmEmail = false } = {}
         d.status = body.p_accept ? 'accepted' : 'declined';
         d.plan = body.p_accept ? body.p_plan : null;
         d.part = {};
+        return res(204, null);
+      }
+      if (fn === 'duo_propose') {
+        const d = srv.duos.find(x => x.id === body.p_id && (x.from === uid || x.to === uid) && x.status === 'accepted' && (x.change_rev || 0) === body.p_rev);
+        if (!d) return bad('DUO_CHANGED');
+        Object.assign(d, { change: body.p_plan, change_by: uid, change_rev: (d.change_rev || 0) + 1, change_state: 'pending' });
+        return res(204, null);
+      }
+      if (fn === 'duo_change_answer') {
+        const d = srv.duos.find(x => x.id === body.p_id && (x.from === uid || x.to === uid) && x.status === 'accepted' && x.change_state === 'pending' && x.change_rev === body.p_rev);
+        if (!d || (body.p_accept && d.change_by === uid)) return bad('DUO_CHANGED');
+        if (body.p_accept) d.plan = d.change;
+        d.change = null;
+        d.change_rev += 1;
+        d.change_state = body.p_accept ? 'accepted' : d.change_by === uid ? null : 'refused';
         return res(204, null);
       }
       if (fn === 'duo_cancel') {

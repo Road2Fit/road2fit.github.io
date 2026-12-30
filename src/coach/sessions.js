@@ -15,7 +15,7 @@ import { applyMethods } from './methodChoice';
 import { restFor } from './rest';
 import { exerciseMinutes, sessionMinutes, setWorkSec } from './methods';
 import { buildMaxTest, maxTestWarmup, pickMaxLifts } from './maxTest';
-import { duoSession, duoThemeLabel } from './duo';
+import { cleanDuoPlan, duoSession, duoThemeLabel } from './duo';
 import { calculateStrengthCalories } from '../lib/calories';
 import { getAllEntries } from '../lib/quests';
 import { arenaOf, arenaTier, isAbsArena, isLegArena, isOptimized, pushPullSide, typeArenas } from '../data/muscles';
@@ -530,6 +530,7 @@ export function coachBuildCustomSession(state, questIds, dateIso, opts = {}) {
   }
   // séance à deux personnalisée : elle le reste tant que l'invitation n'est pas annulée
   const duo = opts.duo && Object.values((state.coach && state.coach.duos) || {}).some(d => d && d.id === opts.duo.id) ? opts.duo : null;
+  const commonRest = duo ? Object.fromEntries(((cleanDuoPlan(Object.values(state.coach.duos).find(d => d && d.id === duo.id).plan) || {}).ex || []).map(x => [x.c, x.rest])) : {};
   const exercises = quests.map(q => {
     const e = computeExerciseTarget(q, {
       ...profileOpts(state, dateIso),
@@ -564,7 +565,7 @@ export function coachBuildCustomSession(state, questIds, dateIso, opts = {}) {
       if (same || !e.manualSets) { e.zones = undefined; e.fromBase = true; }
       if (same && Number(b.load) > 0 && loadChoice(q) === b.loadChoice) e.load = Number(b.load);
       e.sets = e.targetReps.length;
-      e.restSec = Number(b && b.rest) || Math.max(90, e.restSec);
+      e.restSec = Number(b && b.rest) || commonRest[q.catalogId] || Math.max(90, e.restSec);
       e.manualSets = true;
       e.duo = true;
       if (!e.manual) { e.change = 'duo'; e.reason = `Séance à deux${duo.with ? ` avec ${duo.with}` : ''} : mêmes séries et même repos, ta charge et tes répétitions viennent de tes propres séances.`; }

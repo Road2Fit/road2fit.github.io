@@ -2,6 +2,18 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.99',
+    date: '2026-12-30',
+    title: 'Séance à deux : modifie-la et propose-la à ton ami',
+    items: [
+      'Ajoute, retire, échange un exercice ou change tes séries, puis touche « Envoyer » dans ta prochaine séance.',
+      'Ton ami voit ce qui change et accepte ou refuse. S’il accepte, vous avez de nouveau la même séance.',
+      'Les invitations et les modifications s’affichent sur l’écran principal, en plus de l’onglet Amis.',
+      'Tant qu’il n’a pas répondu, sa séance ne bouge pas.',
+      'Mettez l’appli à jour tous les deux.',
+    ],
+  },
+  {
     version: '4.98.1',
     date: '2026-12-30',
     title: 'Changer un exercice ne change plus les autres',

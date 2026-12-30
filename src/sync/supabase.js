@@ -298,6 +298,7 @@ const DUO_ERRORS = {
   DUO_DATE: 'Choisis un jour entre aujourd’hui et dans 30 jours.',
   DUO_TOO_MANY: 'Trop d’invitations envoyées : attends des réponses (ou réessaie demain).',
   DUO_NOT_FOUND: 'Cette invitation n’est plus valable (annulée ou déjà répondue).',
+  DUO_CHANGED: 'La séance à deux vient de changer : regarde la dernière version, puis recommence.',
   DUO_PLAN: 'Plan de séance invalide.',
   DUO_PART: 'Invitation invalide (thème ou données).',
 };
@@ -323,6 +324,15 @@ export const duo = {
   async answer(cfg, id, accept, plan) {
     const s = await freshSession(cfg);
     try { await call(cfg, 'POST', '/rest/v1/rpc/duo_answer', { token: s.access_token, body: { p_id: id, p_accept: !!accept, p_plan: accept ? plan : null } }); } catch (e) { throw duoError(e); }
+  },
+  /** Proposer une modification de la séance acceptée ; rev = version connue. */
+  async propose(cfg, id, plan, rev) {
+    const s = await freshSession(cfg);
+    try { await call(cfg, 'POST', '/rest/v1/rpc/duo_propose', { token: s.access_token, body: { p_id: id, p_plan: plan, p_rev: rev } }); } catch (e) { throw duoError(e); }
+  },
+  async answerChange(cfg, id, accept, rev) {
+    const s = await freshSession(cfg);
+    try { await call(cfg, 'POST', '/rest/v1/rpc/duo_change_answer', { token: s.access_token, body: { p_id: id, p_accept: !!accept, p_rev: rev } }); } catch (e) { throw duoError(e); }
   },
   async cancel(cfg, id) {
     const s = await freshSession(cfg);

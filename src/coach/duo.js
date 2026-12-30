@@ -44,7 +44,7 @@ const clamp = (v, a, b, d) => { const n = Math.round(num(v)); return Number.isFi
 
 /**
  * Plan reçu du serveur (écrit par l'autre compte : on ne lui fait pas confiance) : seulement des exercices connus du
- * catalogue qui conviennent, sans doublon ; séries 1-6, reps 1-30, repos 30-600 s. null si rien ne reste.
+ * catalogue (musculation), sans doublon ; séries 1-10, reps 1-30, repos 30-600 s. null si rien ne reste.
  */
 export function cleanDuoPlan(plan) {
   if (!plan || typeof plan !== 'object' || !Array.isArray(plan.ex)) return null;
@@ -53,9 +53,9 @@ export function cleanDuoPlan(plan) {
   for (const x of plan.ex) {
     if (!x || typeof x !== 'object' || ex.length >= SAFE_EX) continue;
     const c = catOf(liveId(x.c)); // plan envoyé par une version plus ancienne : doublon retiré → exercice gardé
-    if (!c || !fits(c) || seen.has(c.id)) continue;
+    if (!c || !canShare(c) || seen.has(c.id)) continue;
     seen.add(c.id);
-    ex.push({ c: c.id, sets: clamp(x.sets, 1, 6, 3), reps: clamp(x.reps, 1, 30, 8), rest: clamp(x.rest, 30, 600, 120), ...(x.g ? { g: 1 } : {}) });
+    ex.push({ c: c.id, sets: clamp(x.sets, 1, 10, 3), reps: clamp(x.reps, 1, 30, 8), rest: clamp(x.rest, 30, 600, 120), ...(x.g ? { g: 1 } : {}) });
   }
   if (!ex.length) return null;
   const theme = DUO_THEMES.some(t => t.id === plan.theme) ? plan.theme : 'auto';
@@ -72,6 +72,8 @@ const easyJump = c => schemeId(c) === 'plyo' && coarseOf(armGroup(c)) === 'Jambe
 const needsBoth = c => ['olympic', 'skill'].includes(schemeId(c)) || (/^cal_/.test(c.id) && timed(c)) || (schemeId(c) === 'plyo' && !easyJump(c));
 // Exercice qui convient : musculation classique, sauts, ou exercice technique (needsBoth)
 const fits = c => !!c && c.type === 'strength' && (schemeId(c) === 'plyo' || needsBoth(c) || (!noVolume(c.id) && !schemeId(c) && !timed(c)));
+// Choisi à la main par l'un des deux (4.99) : tout exercice de musculation du catalogue, planche et mobilité comprises
+const canShare = c => !!c && c.type === 'strength';
 
 /** Mes exercices possibles pour une séance à deux (exercices de ma liste), sans les exercices douloureux. */
 function duoQuests(state) {
@@ -253,7 +255,7 @@ export function mergeDuoPlan(state, part, theme, today) {
 }
 
 /** Exercices du plan qui me manquent (à ajouter à mes exercices quand la séance à deux est acceptée). */
-export const duoMissing = (state, plan) => [...new Set(((plan && Array.isArray(plan.ex) && plan.ex) || []).filter(x => x && typeof x === 'object').map(x => x.c))].filter(id => fits(catOf(id)) && !(state.quests || []).some(q => q.catalogId === id && q.type === 'strength')).slice(0, SAFE_EX);
+export const duoMissing = (state, plan) => [...new Set(((plan && Array.isArray(plan.ex) && plan.ex) || []).filter(x => x && typeof x === 'object').map(x => x.c))].filter(id => canShare(catOf(id)) && !(state.quests || []).some(q => q.catalogId === id && q.type === 'strength')).slice(0, SAFE_EX);
 
 /**
  * Ma séance du jour à partir du plan commun : mêmes exercices, séries et repos ; MES répétitions et MES charges (l'objectif
@@ -297,6 +299,9 @@ export function duoSession(state, duo, iso) {
   return { exercises, estMin: sessionMinutes(exercises) };
 }
 
+// comparés une fois nettoyés : la sauvegarde en ligne range les clés dans un autre ordre (jsonb)
+const samePlan = (a, b) => JSON.stringify(cleanDuoPlan(a)) === JSON.stringify(cleanDuoPlan(b));
+
 /**
  * Met mes réglages à jour d'après la liste du serveur : séance à deux acceptée → coach.duos[date] (+ ce jour ajouté
  * comme séance en plus s'il n'était pas prévu, + exercices du plan qui me manquent) ; annulée ou refusée → retirée.
@@ -326,7 +331,7 @@ export function syncDuos(state, rows, today, makeQuest) {
   for (const [date, r] of live) {
     const cur = duos[date];
     const want = { id: r.id, with: String(r.other_name || '').slice(0, 40), plan: r.plan };
-    if (cur && cur.id === r.id && JSON.stringify(cur.plan) === JSON.stringify(r.plan) && cur.with === want.with) continue;
+    if (cur && cur.id === r.id && samePlan(cur.plan, r.plan) && cur.with === want.with) continue;
     const added = !extra.includes(date);
     if (added) extra = [...extra, date].sort();
     duos[date] = { ...want, extra: cur && cur.id === r.id ? !!cur.extra : added };
@@ -335,5 +340,63 @@ export function syncDuos(state, rows, today, makeQuest) {
     changed = true;
   }
   if (!changed) return state;
-  return { ...state, quests, coach: { ...coach, duos, gymExtra: extra } };
+  // plan commun changé (modification acceptée, nouvelle invitation) : ma version modifiée laisse la place, gardée pour y revenir
+  const mine = planDuo(coach, coach.plan);
+  const oldPlan = mine && coach.duos && coach.duos[coach.plan.date];
+  const newPlan = mine && duos[coach.plan.date];
+  const replaced = !!(oldPlan && newPlan && (oldPlan.id !== newPlan.id || !samePlan(oldPlan.plan, newPlan.plan)));
+  return { ...state, quests, coach: { ...coach, duos, gymExtra: extra, ...(replaced ? { plan: null, planBackup: coach.plan } : {}) } };
 }
+
+/** Séance à deux à laquelle appartient une séance personnalisée ({ id, with, theme, v }), ou null. */
+export function planDuo(coach, plan) {
+  if (!plan || plan.dictated) return null;
+  const d = coach && coach.duos && coach.duos[plan.date];
+  if (!d || !d.plan) return null;
+  if (plan.duo && plan.duo.id === d.id) return plan.duo;
+  return { id: d.id || '', v: d.plan.v === 2 ? 2 : 1, with: d.with || '', theme: d.plan.theme || 'auto' };
+}
+
+/**
+ * Ma séance modifiée → plan à proposer à l'autre (4.99) : exercices, ordre, séries et repos ; ni charges ni répétitions.
+ * @returns {{ plan, alone: [noms qui ne peuvent pas être partagés] }} ou null
+ */
+export function duoPlanFrom(state, session, current) {
+  const old = cleanDuoPlan(current);
+  if (!old || !session) return null;
+  const alone = [];
+  const seen = new Set();
+  const ex = [];
+  for (const e of session.exercises || []) {
+    const c = catOf(liveId(e.catalogId));
+    if (e.repeat || !canShare(c) || seen.has(c.id) || ex.length >= SAFE_EX) { alone.push(e.name); continue; }
+    seen.add(c.id);
+    const was = old.ex.find(x => x.c === c.id);
+    const sets = e.method === 'max_test' ? (was ? was.sets : 3) : Number(e.baseSets) || e.sets;
+    ex.push({ c: c.id, sets: clamp(sets, 1, 10, 3), reps: was ? was.reps : clamp(c.defaultGoalReps, 1, 30, 10), rest: was ? was.rest : clamp(e.restSec, MIN_REST, 300, 120), ...(was && was.g ? { g: 1 } : {}) });
+  }
+  if (!ex.length) return null;
+  return { plan: { v: 2, theme: old.theme, min: cleanMinutes(Math.round((Number(session.estMin) || 0) / 5) * 5), ex }, alone };
+}
+
+/** Différences entre deux plans, pour les deux écrans : [{ t: 'add'|'del'|'sets'|'order', c, name, sets, was }]. */
+export function duoDiff(from, to) {
+  const a = cleanDuoPlan(from);
+  const b = cleanDuoPlan(to);
+  if (!a || !b) return [];
+  const nameOf = id => catOf(id).name;
+  const out = [];
+  b.ex.forEach(x => {
+    const was = a.ex.find(y => y.c === x.c);
+    if (!was) out.push({ t: 'add', c: x.c, name: nameOf(x.c), sets: x.sets });
+    else if (was.sets !== x.sets) out.push({ t: 'sets', c: x.c, name: nameOf(x.c), sets: x.sets, was: was.sets });
+  });
+  a.ex.filter(x => !b.ex.some(y => y.c === x.c)).forEach(x => out.push({ t: 'del', c: x.c, name: nameOf(x.c) }));
+  const common = (p, q) => p.ex.map(x => x.c).filter(c => q.ex.some(y => y.c === c)).join();
+  if (common(a, b) !== common(b, a)) out.push({ t: 'order' });
+  return out;
+}
+/** Exercices proposés qui touchent une de MES douleurs signalées (noms) : prévenir, jamais bloquer. */
+export const duoPainful = (state, plan) => ((cleanDuoPlan(plan) || { ex: [] }).ex).map(x => catOf(x.c)).filter(c => painFor({ catalogId: c.id, name: c.name }, getCoachSettings(state))).map(c => c.name);
+/** Même séance, mêmes séries, même ordre ? */
+export const sameDuo = (p, q) => { const k = x => ((cleanDuoPlan(x) || { ex: [] }).ex).map(e => `${e.c}:${e.sets}`).join(); return k(p) === k(q); };
