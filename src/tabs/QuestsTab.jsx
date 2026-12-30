@@ -17,7 +17,7 @@ import { assistText } from '../lib/assist';
 import { Plus, Trash2 } from '../icons';
 import { cardioHasElevation, formatPaceAndSpeed } from '../lib/calories';
 import { evaluateQuestProgress } from '../lib/progress';
-import { getSetDetailsArray, isTimedQuest, repUnit } from '../lib/quests';
+import { doneEntries, getSetDetailsArray, isTimedQuest, repUnit } from '../lib/quests';
 import { cleanText, pick } from '../edition';
 import { arenaLabel, hasArena } from '../data/muscles';
 import { fmtCm, perfBest, perfOf, perfTarget } from '../data/perfMeasure';
@@ -50,9 +50,7 @@ export function QuestsTab({
   const renderCard = quest => {
             const evalState = evaluateQuestProgress(quest);
             const lastEntry =
-              quest.history && quest.history.length > 0
-                ? quest.history[quest.history.length - 1]
-                : null;
+              doneEntries(quest).slice(-1)[0] || null;
             const goalMode = quest.goalMode || 'sets_reps';
             const goalSets = Math.max(1, Number(quest.goalSets) || 3);
             const goalReps = Math.max(
@@ -64,7 +62,7 @@ export function QuestsTab({
                 ? getSetDetailsArray(quest, goalSets, goalReps)
                 : [];
             const questLevel = Number(quest.level) || 1;
-            const left = goalLeft(quest);
+            const left = lastEntry ? goalLeft(quest) : null; // jamais fait : rien n'est « réussi »
             const span = goalSpan(quest);
             const now = currentText(quest);
 
@@ -91,7 +89,7 @@ export function QuestsTab({
                     <div className="mt-3" data-testid="goal-bar" role="img" aria-label={`Départ ${span.startText}, maintenant ${span.nowText}, objectif ${span.goalText}`}>
                       <div className="flex items-end justify-between gap-3">
                         <span>
-                          <span className="block text-xs font-bold text-slate-400">Aujourd’hui</span>
+                          <span className="block text-xs font-bold text-slate-400">{lastEntry ? 'Aujourd’hui' : 'Départ'}</span>
                           <span className="disp c-neon leading-none whitespace-nowrap"><span className="text-6xl">{fmtSpan(span.now)}</span> <span className="text-2xl">{span.unit}</span></span>
                         </span>
                         <span className="text-right">
@@ -108,7 +106,7 @@ export function QuestsTab({
                     <div className="mt-3 flex flex-wrap gap-1.5" data-testid="quest-sets" role="img" aria-label={`Tes séries : ${currentSetsArray.join(', ')} ${repUnit(quest)}`}>
                       {Array.from({ length: Math.max(goalSets, currentSetsArray.length) }, (_, i) => {
                         const r = Number(currentSetsArray[i]) || 0;
-                        return <span key={i} className="qp-set disp" data-on={r >= goalReps || undefined}>{r || '–'}</span>;
+                        return <span key={i} className="qp-set disp" data-on={(lastEntry && r >= goalReps) || undefined}>{r || '–'}</span>;
                       })}
                     </div>
                   )}

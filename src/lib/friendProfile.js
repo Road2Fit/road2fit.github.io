@@ -7,7 +7,7 @@ import { RPG_RANKS } from '../data/gamification';
 import { levelFromXp } from './levels';
 import { estimateQuestMax } from './maxima';
 import { computeCurrentStreak } from './stats';
-import { getAllEntries, isTimedQuest } from './quests';
+import { doneEntries, getAllEntries, isTimedQuest } from './quests';
 import { getWeekStart } from './dates';
 
 const round1 = n => Math.round(n * 10) / 10;
@@ -46,7 +46,7 @@ function describeMax(q, state, today) {
   if (r.kind === 'cardio') return r.bestDistance > 0 ? `${round1(r.bestDistance)} km (plus longue distance)` : null;
   if (r.kind === 'timed') return r.best ? `${r.best.seconds} s` : null;
   if (r.kind === 'load') return `${round1(r.estimate)} kg (1 répétition estimée)`;
-  const best = Math.max(0, ...(q.history || []).flatMap(h => (Array.isArray(h.setDetails) ? h.setDetails.map(Number) : [Number(h.reps) || 0])));
+  const best = Math.max(0, ...doneEntries(q).flatMap(h => (Array.isArray(h.setDetails) ? h.setDetails.map(Number) : [Number(h.reps) || 0])));
   return best > 0 ? `${best} répétitions (meilleure série)` : null;
 }
 

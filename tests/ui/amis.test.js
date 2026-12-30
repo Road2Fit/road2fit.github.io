@@ -132,7 +132,8 @@ describe('édition neutre pour les amis', () => {
     const sq = st.quests.find(q => q.catalogId === 'squat');
     expect(sq.known).toBe(true);
     expect(sq.startValue).toBe(115); // séance type
-    expect(sq.history[0].setDetails).toEqual([6, 6, 6, 6]);
+    expect(sq.setDetails).toEqual([6, 6, 6, 6]);
+    expect(sq.history).toEqual([]); // 5.1.1 : déclaré, pas fait aujourd'hui
     expect(st.maxRecords[sq.id].kg).toBe(140);
     expect(x.errors).toEqual([]);
   }, TIMEOUT);

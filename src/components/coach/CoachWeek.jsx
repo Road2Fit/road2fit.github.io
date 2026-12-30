@@ -1,3 +1,4 @@
+import { doneEntries } from '../../lib/quests';
 import { useState } from 'react';
 import { sessionFocus } from '../../coach/focus';
 import { Art } from '../Art';
@@ -54,7 +55,7 @@ export function CoachWeek({ coach = {}, cardioWeeks = [], dayShort, first, ov, p
     return p && ov.templates[p.templateIdx] ? ov.templates[p.templateIdx].quests : null;
   };
   const gymMin = d => (shownSession && d.iso === shownDate && shownSession.estMin) || usual;
-  const sportDone = iso => quests.some(q => q.type === 'cardio' && (q.catalogId === `fp_${coach.sport}` || q.cardioMode === `fp_${coach.sport}`) && (q.history || []).some(h => h.date === iso));
+  const sportDone = iso => quests.some(q => q.type === 'cardio' && (q.catalogId === `fp_${coach.sport}` || q.cardioMode === `fp_${coach.sport}`) && doneEntries(q).some(h => h.date === iso));
   const partsOf = (d, g, sp, cd) => [
     g && { k: 'gym', icon: <Art name="dumbbell" size={22} bare />, label: g.label, done: !!g.done, note: d.extra && !g.done ? 'en plus' : '' },
     sp && { k: 'sport', icon: sp.icon, label: sp.label, done: d.iso < today || sportDone(d.iso) },

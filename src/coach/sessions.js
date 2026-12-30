@@ -17,7 +17,7 @@ import { exerciseMinutes, sessionMinutes, setWorkSec } from './methods';
 import { buildMaxTest, maxTestWarmup, pickMaxLifts } from './maxTest';
 import { cleanDuoPlan, duoSession, duoThemeLabel } from './duo';
 import { calculateStrengthCalories } from '../lib/calories';
-import { getAllEntries } from '../lib/quests';
+import { doneEntries, getAllEntries } from '../lib/quests';
 import { arenaOf, arenaTier, isAbsArena, isLegArena, isOptimized, pushPullSide, typeArenas } from '../data/muscles';
 // poussée / tirage : un exercice du mauvais côté (curl un jour de poussée…) est écarté
 const sideOk = (side, q) => { if (!side) return true; const s = pushPullSide(arenaOf(q), q.name); return !s || s === side; };
@@ -218,7 +218,7 @@ function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
     : programs.flatMap(p => p.throws)[0] || null;
   // 4.65 : programme d'un objectif (sport, souplesse, santé) : 2 de ses exercices par séance au plus, les moins récents d'abord,
   // là où ils ont leur place ; ils peuvent être retirés pour tenir la durée (pas comme l'exercice d'un objectif chiffré)
-  const lastDone = q => (q.history || []).map(h => h.date).sort().pop() || '';
+  const lastDone = q => doneEntries(q).map(h => h.date).sort().pop() || '';
   const packQ = packQuestIds(coach).map(id => (state.quests || []).find(q => q.id === id))
     .filter(q => q && q.type === 'strength' && q.goalMode !== 'free_mode' && !q.paused && coachable.has(q.id) && !focusQ.includes(q) && !armSet.has(q.id)
       && (!allowedArenas || allowedArenas.includes(arenaOf(q))) && (di.legsOk !== false || !isLegArena(arenaOf(q))));
@@ -265,7 +265,7 @@ function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
   exercises = coachFitDuration(state, exercises, di, { ...eff, focus, keep: armSet, extraMin: lancer ? exerciseMinutes(lancer) : 0 }, target, notes);
   if (opts.plyo) {
     // pliométrie : en début de séance, frais, après l'échauffement ; nombre de contacts au sol limité
-    const last = q => (q.history || []).map(h => h.date).sort().pop() || '';
+    const last = q => doneEntries(q).map(h => h.date).sort().pop() || '';
     const pq = plyoQuests(state, di.legsOk).filter(q => !throwQ || q.id !== throwQ.id && !programs.some(p => !p.custom && p.throws.includes(q))).sort((a, b) => (last(a) < last(b) ? -1 : last(a) > last(b) ? 1 : 0));
     if (pq.length) {
       const exp = getExperience(state);

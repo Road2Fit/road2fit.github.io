@@ -56,9 +56,11 @@ describe('ajout par le coach', () => {
     // « + Presse… » / suggestions d'exercices du coach : on ajoute l'exercice d'une arène sans exercice
     const ajout = [...h.doc.querySelectorAll('button')].find(b => b.textContent.trim().startsWith('+ ') && /Presse|Traction|Squat|Rowing|Développé|Curl/.test(b.textContent));
     expect(ajout, 'bouton d’ajout du coach').toBeTruthy();
+    const avant = new Set(saved(h).quests.map(q => q.id));
     await clickEl(h, ajout);
-    const nouveau = saved(h).quests.find(q => q.id !== 'q_bench' && q.history.some(e => (e.note || '').includes('ajouté par le Coach')));
+    const nouveau = saved(h).quests.find(q => !avant.has(q.id));
     expect(nouveau).toBeTruthy();
+    expect(nouveau.history).toEqual([]); // 5.1.1 : ajouté, pas fait
     expect(nouveau.goalReps).toBe(5); // haut de la fourchette du profil Puissance
     expect([3, 4]).toContain(nouveau.goalSets);
     expect(h.errors).toEqual([]);

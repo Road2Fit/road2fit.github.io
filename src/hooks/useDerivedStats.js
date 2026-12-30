@@ -3,7 +3,7 @@ import { ARENA_GROUPS } from '../data/arenas';
 import { getTodayISODate } from '../lib/dates';
 import { levelFromXp } from '../lib/levels';
 import { compareWithPreviousSession, evaluateQuestProgress } from '../lib/progress';
-import { getSetDetailsArray, isTimedQuest } from '../lib/quests';
+import { doneEntries, getSetDetailsArray, isTimedQuest } from '../lib/quests';
 import { computeCurrentStreak } from '../lib/stats';
 import { streakBonusPct } from '../lib/xp';
 import { useMemo } from 'react';
@@ -43,7 +43,7 @@ export function useDerivedStats({ gameState, selectedDate }) {
     const activities = [];
 
     gameState.quests.forEach(quest => {
-      (quest.history || []).forEach(entry => {
+      doneEntries(quest).forEach(entry => {
         if (entry.date === selectedDate) {
           const kcal = Number(entry.calories) || 0;
           if (quest.type === 'cardio') {
@@ -79,7 +79,7 @@ export function useDerivedStats({ gameState, selectedDate }) {
     const byDate = {};
 
     gameState.quests.forEach(quest => {
-      const hist = quest.history || [];
+      const hist = doneEntries(quest);
       hist.forEach((entry, index) => {
         const dateKey = entry.date || getTodayISODate();
         if (!byDate[dateKey]) {
@@ -128,7 +128,7 @@ export function useDerivedStats({ gameState, selectedDate }) {
     gameState.quests.forEach(q => {
       const ev = evaluateQuestProgress(q);
       if (ev.isBossDefeated) bossesDefeated += 1;
-      (q.history || []).forEach(h => {
+      doneEntries(q).forEach(h => {
         totalKcal += Number(h.calories) || 0;
         totalSessions += 1;
       });

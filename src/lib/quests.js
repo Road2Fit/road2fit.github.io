@@ -34,6 +34,8 @@ export function timedAdvice(name) {
 }
 
 export const isStartEntry = h => String(h.note || '').startsWith('Point de départ');
+/** Séances réellement faites (les exercices ajoutés avant la 5.1.1 ont un « Point de départ », qui n'en est pas une). */
+export const doneEntries = q => (q.history || []).filter(h => h && !isStartEntry(h));
 
 export const isVolleyQuest = q => /volley/i.test(`${q.category || ''} ${q.catalogId || ''} ${q.name || ''}`);
 

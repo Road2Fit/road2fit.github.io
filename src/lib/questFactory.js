@@ -38,19 +38,7 @@ export function makeQuestFromCatalog(c, state, today, note = 'ajouté par le Coa
       startAssistanceKg: assist,
       currentAssistanceKg: assist,
       goalAssistanceKg: unit === 'reps' ? Number(c.defaultGoalAssistance) || 0 : 0,
-      history: [{
-        id: `h_start_${stamp}`,
-        date: today,
-        value: startV,
-        sets: gSets,
-        reps: unit === 'reps' ? startV : gReps,
-        setDetails: initialSetDetails,
-        assistanceKg: assist,
-        rpe: 7,
-        calories: 0,
-        goalBeaten: false,
-        note: `Point de départ — Niveau 1 (${c.name}) • ${note}`,
-      }],
+      history: [], // 5.1.1 : ajouter un exercice n'est pas l'avoir fait (plus de « Point de départ » daté d'aujourd'hui)
     },
     note: sug.note,
   };

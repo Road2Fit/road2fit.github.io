@@ -2,6 +2,15 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '5.1.1',
+    date: '2026-12-30',
+    title: 'Ajouter un exercice, ce n’est pas l’avoir fait',
+    items: [
+      'Un exercice ajouté (par toi, le coach ou une séance à deux) n’apparaît plus comme fait aujourd’hui.',
+      'Ceux déjà ajoutés sont corrigés aussi : journal, résumé du jour et totaux ne comptent que tes vraies séries.',
+    ],
+  },
+  {
     version: '5.1',
     date: '2026-12-30',
     title: 'Ton compte dès la première page',

@@ -180,19 +180,7 @@ export function addKnownExercises(state, exercises, today, { known = false, fact
       startAssistanceKg: assist,
       currentAssistanceKg: assist,
       goalAssistanceKg: unit === 'reps' ? Number(c.defaultGoalAssistance) || 0 : 0,
-      history: [{
-        id: `h_start_${Date.now()}_${i}`,
-        date: today,
-        value: startV,
-        sets: setDetails.length,
-        reps: setDetails[0],
-        setDetails,
-        assistanceKg: assist,
-        rpe: 7,
-        calories: 0,
-        goalBeaten: false,
-        note: `Point de départ — Niveau 1 (${c.name}) • créé par ${origin}`,
-      }],
+      history: [], // 5.1.1 : ajouter un exercice n'est pas l'avoir fait (plus de « Point de départ » daté d'aujourd'hui)
     };
     if (rec.kg) state.maxRecords[id] = { kg: rec.kg, date: /^\d{4}-\d{2}-\d{2}$/.test(ex.date || '') && ex.date <= today ? ex.date : today };
     state = { ...state, quests: [...state.quests, quest] };

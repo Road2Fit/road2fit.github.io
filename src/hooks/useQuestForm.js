@@ -3,7 +3,6 @@ import { aiStatus } from '../ai/client';
 import { createExerciseWithAi } from '../ai/exercise';
 import { normalizeArenaGroup } from '../data/arenas';
 import { EXERCISE_CATALOG } from '../data/catalog';
-import { calculateCardioCalories, calculateStrengthCalories } from '../lib/calories';
 import { getTodayISODate } from '../lib/dates';
 import { isStartEntry, isTimedCatalog, isTimedQuest } from '../lib/quests';
 import { playGameSound } from '../lib/sound';
@@ -262,27 +261,6 @@ export function useQuestForm({ gameState, setGameState, setSelectedChartQuestId,
           ? Array(gSets).fill(effectiveUnit === 'reps' ? startRepsOrVal : gReps)
           : [];
 
-      const initialCalories =
-        formType === 'cardio'
-          ? calculateCardioCalories({
-              cardioMode: formCardioMode,
-              distanceKm: startRepsOrVal,
-              durationMin: 25,
-              elevationM: 20,
-              rpe: 7,
-              userWeightKg: gameState.userWeightKg
-            })
-          : calculateStrengthCalories({
-              unit: effectiveUnit,
-              timed: formTimed,
-              weightKg: effectiveUnit === 'kg' ? startRepsOrVal : 0,
-              assistanceKg:
-                effectiveUnit === 'reps' && !formTimed ? Number(formStartAssistanceKg) || 0 : 0,
-              setDetails: initialSetDetails,
-              rpe: 7,
-              userWeightKg: gameState.userWeightKg
-            });
-
       const newQuest = {
         id: `q_${Date.now()}`,
         catalogId: formCatalogId,
@@ -309,22 +287,7 @@ export function useQuestForm({ gameState, setGameState, setSelectedChartQuestId,
           effectiveUnit === 'reps' && !formTimed ? Number(formStartAssistanceKg) || 0 : 0,
         goalAssistanceKg:
           effectiveUnit === 'reps' && !formTimed ? Number(formGoalAssistanceKg) || 0 : 0,
-        history: [
-          {
-            id: `h_start_${Date.now()}`,
-            date: getTodayISODate(),
-            value: Number(formCurrentValue) || startRepsOrVal,
-            sets: gSets,
-            reps: effectiveUnit === 'reps' ? startRepsOrVal : gReps,
-            setDetails: initialSetDetails,
-            assistanceKg:
-              effectiveUnit === 'reps' && !formTimed ? Number(formStartAssistanceKg) || 0 : 0,
-            rpe: 7,
-            calories: initialCalories,
-            goalBeaten: false,
-            note: `Point de départ — Niveau 1 (${cleanName})`
-          }
-        ]
+        history: [], // 5.1.1 : ajouter un exercice n'est pas l'avoir fait (plus de « Point de départ » daté d'aujourd'hui)
       };
 
       setGameState(prev => ({

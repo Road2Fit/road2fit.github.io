@@ -4,7 +4,7 @@ import { computeExerciseTarget } from '../coach/targets';
 import { DEFAULT_CARDIO_INPUT, calculateCardioCalories, calculateStrengthCalories, cardioHasElevation, cardioInputNote } from '../lib/calories';
 import { getTodayISODate } from '../lib/dates';
 import { applyStrengthSession } from '../lib/sessionRecord';
-import { getSetDetailsArray, isTimedQuest } from '../lib/quests';
+import { doneEntries, getSetDetailsArray, isTimedQuest } from '../lib/quests';
 import { weightedMean } from '../lib/setLoads';
 import { playGameSound } from '../lib/sound';
 import { useMemo, useState } from 'react';
@@ -331,17 +331,17 @@ export function useLogSession({
     });
 
     const hasStrength = updatedQuests.some(
-      q => q.type === 'strength' && (q.history || []).length > 0
+      q => q.type === 'strength' && doneEntries(q).length > 0
     );
     const hasCardio = updatedQuests.some(
-      q => q.type === 'cardio' && (q.history || []).length > 0
+      q => q.type === 'cardio' && doneEntries(q).length > 0
     );
     if (hasStrength && hasCardio) newUnlocked.add('hybrid_athlete');
 
     const totalCaloriesAfter = updatedQuests.reduce(
       (sum, q) =>
         sum +
-        (q.history || []).reduce((s, h) => s + (Number(h.calories) || 0), 0),
+        doneEntries(q).reduce((s, h) => s + (Number(h.calories) || 0), 0),
       0
     );
     if (totalCaloriesAfter >= 1000) newUnlocked.add('calorie_furnace');

@@ -1,8 +1,8 @@
-import { formatSetsBreakdown, getSetDetailsArray, isTimedQuest } from '../lib/quests';
+import { doneEntries, formatSetsBreakdown, getSetDetailsArray, isTimedQuest } from '../lib/quests';
 
 // Courbe de progression d'un exercice (ancien onglet « Courbes », maintenant dans la fiche de l'exercice).
 export function QuestChart({ quest }) {
-            const history = quest.history || [];
+            const history = doneEntries(quest);
             if (history.length === 0) {
               return (
                 <div className="p-8 text-center text-slate-400 text-sm">
