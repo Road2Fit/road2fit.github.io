@@ -31,7 +31,7 @@ export function PrivacyPolicy({ onClose }) {
           </S>
 
           <S title="Qui est responsable de tes données">
-            <p>Road2Fit est une application créée et éditée par un particulier, à titre non commercial. Pour toute question ou demande : bouton « Signaler un problème / une idée » dans les réglages de l’appli.</p>
+            <p>Road2Fit est une application créée et éditée par un particulier, à titre non commercial. Pour toute question ou demande sur tes données : <a href="mailto:road2fit.contact@gmail.com" className="underline" data-testid="contact-mail">road2fit.contact@gmail.com</a>, ou le bouton « Signaler un problème / une idée » dans les réglages de l’appli.</p>
             <p><b>Hébergeur de l’appli</b> : GitHub, Inc. (GitHub Pages), 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis. Il ne reçoit que les visites de la page, pas tes données d’entraînement.</p>
             <p><b>Hébergeur des comptes et des données</b> : Supabase Pte. Ltd., 65 Chulia Street #38-02/03, OCBC Centre, Singapour 049513. Les données sont stockées en Irlande.</p>
           </S>

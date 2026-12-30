@@ -2,6 +2,14 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '5.0.1',
+    date: '2026-12-30',
+    title: 'Une adresse pour nous écrire',
+    items: [
+      'Une question sur tes données ? L’adresse de contact est dans « Confidentialité et mentions légales ».',
+    ],
+  },
+  {
     version: '5.0',
     date: '2026-12-30',
     title: 'L’appli se prépare à accueillir plus de monde',
