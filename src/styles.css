@@ -252,6 +252,8 @@ body:has(.msg-card[data-front]) .fab-stack { bottom: calc(var(--bnav-h, 64px) + 
 .road-base { stroke: #262626; stroke-width: 28; }
 .road-dash { stroke: #5c5c5c; stroke-width: 2; stroke-dasharray: 8 9; }
 .road-lit { stroke: var(--neon, rgb(var(--pink-500))); stroke-width: 7; filter: drop-shadow(0 0 5px rgb(var(--neon-rgb, 244 114 182) / 0.7)); }
+.gate-main { background: var(--neon, rgb(var(--pink-600))); color: #111; box-shadow: 0 0 18px rgb(var(--neon-rgb, 244 114 182) / 0.35); }
+.gate-stop { fill: #161616; stroke: var(--neon, rgb(var(--pink-500))); stroke-width: 4; }
 .week-road-s .road-base { stroke-width: 20; }
 .week-stop { position: absolute; width: 7.4rem; margin-left: -3.7rem; margin-top: -1.55rem; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
 .week-stop > * { pointer-events: auto; }

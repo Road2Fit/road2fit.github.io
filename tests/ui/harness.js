@@ -66,7 +66,7 @@ const PRELUDE = `
  * Les erreurs de la page sont collectées dans `h.errors`.
  */
 // Par défaut l'appli de test s'ouvre sur le lien PRIVÉ (?rondoudou = édition Rondoudou, comme avant). `__classic` dans `storage` = lien public (version classique Road2Fit).
-export async function launch({ storage: storage0 = {}, fetchImpl, empty = false, openCoach = false } = {}) {
+export async function launch({ storage: storage0 = {}, fetchImpl, empty = false, openCoach = false, gate = false } = {}) {
   const { __classic, ...rest } = storage0;
   let storage = rest;
   const START_URL = __classic ? 'https://road2fit.github.io/' : 'https://road2fit.github.io/?rondoudou';
@@ -83,6 +83,7 @@ export async function launch({ storage: storage0 = {}, fetchImpl, empty = false,
   w.TextEncoder = TextEncoder;
   w.TextDecoder = TextDecoder;
   for (const [k, v] of Object.entries(storage)) w.localStorage.setItem(k, v);
+  if (!gate) w.localStorage.setItem('rondoufit:sansCompte', '1'); // la première page (compte) a ses propres tests : tests/ui/compte.test.js
   w.fetch = fetchImpl || (() => Promise.reject(new TypeError('Failed to fetch')));
   w.scrollTo = () => {};
   w.Element.prototype.scrollIntoView = () => {};

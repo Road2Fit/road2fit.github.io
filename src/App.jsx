@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { askLiveCoach } from './ai/live';
 import { coinsLeft } from './anim/shop';
 import { formFlags } from './sync/supabase';
-import { SUPABASE, supabaseReady } from './config';
+import { SUPABASE, supabaseReady, GATE_OFF } from './config';
 import { CoachPanel } from './components/coach/CoachPanel';
 import { useDuo } from './hooks/useDuo';
 import { aiStatus, callAi } from './ai/client';
@@ -46,6 +46,7 @@ import { useSharedExercises } from './hooks/useSharedExercises';
 import { needsOnboarding } from './lib/onboarding';
 import { NEUTRAL } from './edition';
 import { readRecoveryToken } from './components/AccountForm';
+import { AccountGate, AccountLoading } from './components/AccountGate';
 import { hasArena } from './data/muscles';
 
 // Écrans chargés à la demande (4.22) : l'appli s'ouvre plus vite, chaque onglet ou fenêtre arrive quand on l'ouvre.
@@ -106,6 +107,19 @@ export function App() {
   const [accountOpen, setAccountOpen] = useState(false);
   const [recovery, setRecovery] = useState(null);
   const [moreOpen, setMoreOpen] = useState(false);
+  // 5.1 : pas connecté = la première page est « J'ai un compte / Créer un compte ». Une session qui expire EN COURS d'utilisation
+  // (séance en salle) n'interrompt rien : la page revient à la prochaine ouverture.
+  const accountNeeded = NEUTRAL && sync.accountEnabled && !GATE_OFF;
+  const [gate, setGate] = useState(accountNeeded && !sync.user);
+  const signedIn = !!sync.user;
+  const wasSignedIn = useRef(signedIn);
+  useEffect(() => {
+    if (signedIn) { if (!wasSignedIn.current) setRecovery(null); setGate(false); }
+    else if (wasSignedIn.current && accountNeeded && !sync.needsLogin) { setAccountOpen(false); setMoreOpen(false); setGate(true); }
+    wasSignedIn.current = signedIn;
+  }, [signedIn]); // eslint-disable-line react-hooks/exhaustive-deps
+  const fresh = NEUTRAL && needsOnboarding(gameState);
+  const waitingAccount = accountNeeded && signedIn && fresh && !sync.lastSync;
   // Navigation et filtres
   const [activeTab, setActiveTab] = useState('coach'); // l'appli s'ouvre sur le Coach : c'est lui qui dit quoi faire aujourd'hui
   useSharedExercises(sync.user);
@@ -161,7 +175,7 @@ export function App() {
   // lien « mot de passe oublié » reçu par e-mail : l'adresse contient un jeton temporaire
   useEffect(() => {
     const t = readRecoveryToken();
-    if (t) { setRecovery(t); setAccountOpen(true); try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) { /* rien */ } }
+    if (t) { setRecovery(t); if (!gate) setAccountOpen(true); try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) { /* rien */ } }
   }, []);
 
   // « 🚩 Cette animation est fausse » (fenêtre Voir le mouvement) : on garde la liste dans la sauvegarde pour la corriger ensuite
@@ -522,7 +536,9 @@ setGameState={setGameState}
       <MovementHost />
       {lexOpen && <LexiconModal start={lexOpen === 'basics' ? 'basics' : ''} onClose={() => setLexOpen(false)} />}
       {csvOpen && <ImportCsvModal gameState={gameState} setGameState={setGameState} triggerToast={triggerToast} onClose={() => setCsvOpen(false)} />}
-      {(obOpen || (NEUTRAL && isLoaded && needsOnboarding(gameState))) && (
+      {gate && <AccountGate sync={sync} recovery={recovery} onLater={fresh ? null : () => setGate(false)} />}
+      {!gate && waitingAccount && <AccountLoading sync={sync} />}
+      {!gate && !waitingAccount && (obOpen || fresh) && (
         <OnboardingModal sync={sync} setGameState={setGameState} triggerToast={triggerToast} onDone={avatarMade => { setObOpen(false); if (avatarMade && wantsAsk()) setAskBody(true); }} />
       )}
       <UpdateBanner />

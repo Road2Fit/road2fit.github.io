@@ -2,6 +2,16 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '5.1',
+    date: '2026-12-30',
+    title: 'Ton compte dès la première page',
+    items: [
+      'L’appli s’ouvre sur « J’ai un compte, me connecter » ou « Créer un compte ». Plus besoin de chercher dans les réglages.',
+      'Nouveau téléphone : connecte-toi et tes données reviennent, sans refaire les questions du début.',
+      'Tu avais déjà des séances sans compte ? Elles restent accessibles, et rejoignent ton compte quand tu le crées.',
+    ],
+  },
+  {
     version: '5.0.1',
     date: '2026-12-30',
     title: 'Une adresse pour nous écrire',

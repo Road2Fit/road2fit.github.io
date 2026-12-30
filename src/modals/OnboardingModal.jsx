@@ -23,7 +23,7 @@ const DAYS = [[1, 'Lun'], [2, 'Mar'], [3, 'Mer'], [4, 'Jeu'], [5, 'Ven'], [6, 'S
 const byId = id => EXERCISE_CATALOG.find(c => c.id === id);
 
 const STEP_NAMES = { welcome: 'Bienvenue', you: 'Toi', goal: 'Objectif et muscles', org: 'Organisation', ex: 'Exercices', expert: 'Ton entraînement en détail', sport: 'Sport régulier', avatar: 'Ton avatar', backup: 'Sauvegarde', done: 'Terminé' };
-const stepsFor = level => ['welcome', 'you', 'goal', 'org', 'ex', ...(level === 'expert' ? ['expert'] : []), 'sport', 'avatar', 'backup', 'done'];
+const stepsFor = (level, account) => ['welcome', 'you', 'goal', 'org', 'ex', ...(level === 'expert' ? ['expert'] : []), 'sport', 'avatar', ...(account ? [] : ['backup']), 'done'];
 // exercices de départ d'un débutant : machines simples en salle ; chez soi, un exercice par grand mouvement selon le matériel
 const starterIds = (place = 'gym', equipment = []) => (place === 'home' ? homeStarters({ place, equipment }) : BEGINNER_STARTERS).filter(byId);
 const starterSel = (place, equipment) => Object.fromEntries(starterIds(place, equipment).map(id => [id, {}]));
@@ -38,7 +38,8 @@ export function OnboardingModal({ sync, setGameState, onDone, triggerToast }) {
     name: '', sex: 'm', age: '', heightCm: '', weightKg: '', targetKg: '', goal: 'nsp', sessionsPerWeek: 3, sessionMinutes: 60,
     gymDays: [], sport: '', sportDays: [], exercises: starterSel(), muscleMode: 'simple', level: 'beginner', experience: {}, place: 'gym', equipment: [], avatar: null,
   });
-  const STEPS = stepsFor(a.level);
+  const [hasAccount] = useState(() => !!sync.configured); // 5.1 : le compte est créé avant l'assistant ; l'étape ne sert plus que sans compte
+  const STEPS = stepsFor(a.level, hasAccount);
   const key = STEPS[step];
   const [search, setSearch] = useState('');
   const patch = p => setA(x => ({ ...x, ...p }));
@@ -116,7 +117,7 @@ export function OnboardingModal({ sync, setGameState, onDone, triggerToast }) {
               <p className={label}>Ton niveau réel en musculation</p>
               <LevelPicker level={a.level} onChange={setLevel} />
             </div>
-            <p className="text-xs text-slate-500">Tes données restent sur ton téléphone (et dans ta sauvegarde personnelle, à l’étape Sauvegarde). Les autres utilisateurs n’y ont pas accès. <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('rondoufit-privacy'))} className="underline font-bold text-sky-300" data-testid="ob-privacy">Confidentialité</button></p>
+            <p className="text-xs text-slate-500">Tes données restent sur ton téléphone et dans ton compte. Les autres utilisateurs n’y ont pas accès. <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('rondoufit-privacy'))} className="underline font-bold text-sky-300" data-testid="ob-privacy">Confidentialité</button></p>
             <p className="text-xs font-bold text-amber-200" data-testid="ob-medical">Les conseils du coach sont des repères généraux appuyés sur des études, pas un avis médical. En cas de douleur, de maladie, de grossesse ou de reprise après une blessure, demande d’abord l’avis d’un médecin. Réservé aux 15 ans et plus.</p>
           </section>
         )}

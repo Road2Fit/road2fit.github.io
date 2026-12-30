@@ -13,8 +13,8 @@ const btn = 'px-4 py-2.5 rounded-xl text-sm font-black disabled:bg-slate-800 dis
  * Compte de l'application : créer un compte, se connecter, mot de passe oublié, se déconnecter.
  * `sync` = retour de useCloudSync (signUp, signIn, signOut, user, status…). `recovery` = jeton temporaire issu du lien « mot de passe oublié ».
  */
-export function AccountForm({ sync, recovery = null, onDone }) {
-  const [mode, setMode] = useState(recovery ? 'reset-new' : 'signup');
+export function AccountForm({ sync, recovery = null, start = 'signup', onDone }) {
+  const [mode, setMode] = useState(recovery ? 'reset-new' : start);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [password2, setPassword2] = useState('');

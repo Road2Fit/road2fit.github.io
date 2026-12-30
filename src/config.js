@@ -16,4 +16,6 @@ function readSupabase() {
   return SUPABASE_DEFAULT;
 }
 export const SUPABASE = readSupabase();
+// (tests) rondoufit:sansCompte = "1" : l'appli s'ouvre sans la première page « J'ai un compte / Créer un compte »
+export const GATE_OFF = (() => { try { return localStorage.getItem('rondoufit:sansCompte') === '1'; } catch (e) { return false; } })();
 export const supabaseReady = c => !!(c && c.url && c.anonKey);
