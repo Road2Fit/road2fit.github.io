@@ -4,7 +4,7 @@ import { pulldownFront, pullUpBack } from '../scenes-alt';
 import { pullover } from '../scenes-push';
 import { deadlift } from '../scenes-legs';
 import { cable, db, flatBench, handle, line, mat, pad, plate, pt, pulley, rect, shoulderOf } from '../kit';
-import { ANKLE_Y, BENT, F, FL, FOOT, G, HIP, P, S, TBF, back, band, benchAt, chain, col, each, footBand, front, gear, hbar, highBar, kb, kneelUp, landmine, onStep, plus, post, prone, side, smooth, stoolF, trx } from './base';
+import { ANKLE_Y, BENT, F, FL, FOOT, G, HIP, P, S, TBF, back, band, benchAt, chain, col, each, footBand, front, gear, hbar, highBar, kb, kneelUp, landmine, onStep, plus, post, prone, side, smooth, still, stoolF, trx } from './base';
 
 const A = ANKLE_Y;
 const SH = shoulderOf(HIP, -90);
@@ -40,6 +40,9 @@ const straightDown = (hip, t, a, b, follow, equip) => side([P(hip, t, { foot: FO
 // ---- tractions ----
 const PU = pullUp({});
 const footAssisted = () => { const mk = (hip, t) => P(hip, t, { foot: [200, A], footBend: -1, hand: [152, 82], handBend: 1 }); return { ...side(smooth([mk([148, 187], -90), mk([147, 172], -94), mk([146, 146], -98)]), { trace: 'shoulder', hands: 'grip', equip: highBar(152, 82) }) }; };
+// disque accroché à une ceinture, devant les cuisses
+const BELT = [{ k: 'band', fromAt: 'hip', fdx: 7, fdy: -4, at: 'hip', dx: 14, dy: 32, w: 1.8, c: '#aab2c2' }, { k: 'plate', at: 'hip', dx: 14, dy: 32, r: 11 }];
+const topHold = () => { const top = PU.keys[PU.keys.length - 1]; return still({ ...PU, keys: [top, { ...top }] }); };
 // ---- sangles ----
 const START = [43, -29];
 const trxRow = (o = p => p) => side([o(back(-120, START)), o(back(-104, [6, 32]))], { follow: [TBF] });
@@ -101,6 +104,8 @@ export const BACK = {
   x_pullup_neutral: S(pullUpBack({ grip: 32 }), 'Poignées parallèles, paumes face à face : la prise la plus douce pour les épaules et les coudes.'),
   x_pullup_lsit: S(each(PU, p => ({ ...p, leg: [-4, -4], toe: -70 })), 'Jambes tendues à l’horizontale pendant toute la série.'),
   x_pullup_scap: S({ ...PU, keys: [PU.keys[0], { ...PU.keys[1], hip: [PU.keys[1].hip[0], PU.keys[1].hip[1] - 3] }] }, null),
+  x_pullup_top_hold: S(topHold(), 'Monte (ou pars d’une caisse) jusqu’à passer le menton au-dessus de la barre. Un lest à la ceinture pour rendre la tenue plus dure.'),
+  x_pullup_weighted_band: S(plus(PU, [], [{ k: 'band', from: [152, -14], at: 'knee', dy: 3, w: 4 }, ...BELT]), 'Lest à la ceinture, élastique accroché à la barre et passé sous les genoux : il aide surtout en bas, là où c’est le plus dur.'),
   x_pullup_foot: S(footAssisted(), 'Barre basse, pieds au sol devant toi : les jambes donnent juste l’aide qu’il faut.'),
   // sangles
   x_trx_row: S(trxRow(), 'Face au point d’accroche, corps gainé et penché en arrière : plus tu avances les pieds, plus c’est dur.'),

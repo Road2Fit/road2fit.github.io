@@ -2,6 +2,17 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.96',
+    date: '2026-12-30',
+    title: 'Trois exercices de plus',
+    items: [
+      'Traction Tenue en Haut : on reste menton au-dessus de la barre, avec ou sans lest.',
+      'Tractions Lestées avec Élastique : un lest à la ceinture, un élastique qui aide en bas.',
+      'Chest Press Debout Machine : la presse à pectoraux qui se fait debout.',
+      'Les trois ont leur animation et comptent dans l’équilibre des muscles.',
+    ],
+  },
+  {
     version: '4.95',
     date: '2026-12-29',
     title: 'Glisse d’un onglet à l’autre',

@@ -22,7 +22,7 @@ export const SECOND = {
   // bibliothèque de mouvements (4.69)
   lateralLunge: 'Fessiers', cossack: 'Hanches', stepDown: 'Fessiers', pendulumSquat: 'Fessiers', reverseHack: 'Quadriceps', squatCalf: 'Mollets', squatRow: 'Dos', thruster: 'Épaules', cleanPress: 'Fessiers', dbSnatch: 'Épaules',
   balanceReach: 'Quadriceps', hipPull: 'Ischio-jambiers', slRdl: 'Fessiers', kbSwing: 'Ischio-jambiers', reverseHyper: 'Ischio-jambiers', bridgeCurl: 'Fessiers', strapHipPress: 'Ischio-jambiers', manMaker: 'Épaules', devilPress: 'Épaules',
-  gorillaRow: 'Biceps', renegadeRow: 'Abdominaux', strapRow: 'Biceps', carry: 'Dos', suitcase: 'Avant-bras', copenhagen: 'Obliques', strapCurl: 'Avant-bras', windmill: 'Épaules', getUp: 'Épaules', highPull: 'Épaules',
+  gorillaRow: 'Biceps', pullTopHold: 'Biceps', pullUpBandLest: 'Biceps', renegadeRow: 'Abdominaux', strapRow: 'Biceps', carry: 'Dos', suitcase: 'Avant-bras', copenhagen: 'Obliques', strapCurl: 'Avant-bras', windmill: 'Épaules', getUp: 'Épaules', highPull: 'Épaules',
   woodchop: 'Abdominaux', pallof: 'Abdominaux', abMachineOblique: 'Abdominaux',
 };
 

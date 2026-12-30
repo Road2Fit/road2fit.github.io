@@ -10,6 +10,7 @@ const CAT = Object.fromEntries(EXERCISE_CATALOG.map(c => [c.id, c]));
 const RENAMED = { x_calf_eccentric: ['Mollets Descente Lente Une Jambe'] };
 /** Noms des doublons retirés : l'exercice suivi prend le nom de l'exercice gardé, sauf si la personne l'avait renommé. */
 const RETIRED_NAMES = {
+  ai_traction_isometrique_en_haut_lockout: 'Traction Isométrique en Haut (Lockout)',
   x_wrist_flex_ecc: 'Curl Poignets, Descente Lente', x_wrist_ext_ecc: 'Extension des Poignets, Descente Lente', x_pause_squat: 'Squat Barre avec Pause en Bas',
   x_rkc_plank: 'Planche RKC, Contraction Maximale (en secondes)', x_speed_rdl: 'Soulevé de Terre Roumain Rapide', x_pullup_weighted: 'Tractions Lestées', x_pullup_band: 'Tractions avec Élastique',
   x_db_front_squat_heels: 'Front Squat Haltères Talons Surélevés', x_band_pulldown_seated: 'Tirage Vertical à l’Élastique Assis', x_towel_leg_curl: 'Leg Curl avec Serviette au Sol',

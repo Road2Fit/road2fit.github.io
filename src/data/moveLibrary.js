@@ -195,6 +195,7 @@ ply_x_spike_throw|Lancer d’Attaque à Un Bras (ballon 1 kg)|D|MB|spikeThrow|r5
 ply_x_reverse_throw|Lancer Inversé vers l’Arrière (ballon 1 kg)|E|MB|reverseThrow|r6-12x10|u
 x_cable_press_stand|Développé Debout Poulies|P|PO|cablePress|k7-25x12
 x_cable_press_single|Développé Debout Un Bras Poulie|P|PO|cablePress|k7-25x12|u
+x_chest_press_stand|Chest Press Debout Machine|P|HP|standPress|k40-100x8
 x_cable_press_seated|Développé Assis Poulies|P|PO|cablePress|k8-30x12
 x_cable_press_incline|Développé Incliné Poulies|P|PO|cablePressUp|k7-24x12
 x_cable_press_decline|Développé Poulies Vers le Bas|P|PO|cablePress|k8-30x12
@@ -329,6 +330,8 @@ x_pullover_barbell|Pull-over Barre|D|BB|pullover|k10-30x12
 x_pullup_wide|Tractions Prise Large|D|BT|pullUp|r3-10x8
 x_pullup_neutral|Tractions Prise Neutre|D|BT|pullUp|r3-10x8
 x_pullup_lsit|Tractions en L-Sit|D|BT|pullUp|r2-8x5
+x_pullup_top_hold|Traction Tenue en Haut (en secondes)|D|BT|pullTopHold|t3-15
+x_pullup_weighted_band|Tractions Lestées avec Élastique|D|BT|pullUpBandLest|r2-6x3
 x_pullup_scap|Tractions Scapulaires (épaules seulement)|D|BT|scapPull|r5-12x10
 x_pullup_foot|Tractions Pieds au Sol|D|BT|pullUp|r6-15x10
 x_trx_row|Rowing aux Sangles|D|SG|strapRow|r8-15x12
@@ -507,7 +510,7 @@ export const MOVE_LIBRARY = TEXT.trim().split('\n').map(line => {
  */
 export const RETIRED = {
   x_wrist_flex_ecc: 'fp_wrist_curl_db', x_wrist_ext_ecc: 'x_wrist_ext_db', x_pause_squat: 'squat', x_rkc_plank: 'fp_plank', x_speed_rdl: 'fp_rdl',
-  x_pullup_weighted: 'pullups', x_pullup_band: 'pullups', x_db_front_squat_heels: 'x_db_front_squat', x_band_pulldown_seated: 'x_band_pulldown_kneel',
+  ai_traction_isometrique_en_haut_lockout: 'x_pullup_top_hold', x_pullup_weighted: 'pullups', x_pullup_band: 'pullups', x_db_front_squat_heels: 'x_db_front_squat', x_band_pulldown_seated: 'x_band_pulldown_kneel',
   x_towel_leg_curl: 'x_slider_leg_curl', x_fly_incline_twist: 'fp_incline_fly', x_row_cable_supinate: 'x_row_cable_stand',
 };
 

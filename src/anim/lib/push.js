@@ -93,6 +93,7 @@ export const CHEST = {
   // poulies
   x_cable_press_stand: S(cabStand([64, 66], [16, 6], [54, 4]), 'Dos aux poulies réglées à hauteur de poitrine, un pied devant, un pied derrière.'),
   x_cable_press_single: S(each(cabStand([64, 66], [16, 6], [54, 4]), farRest), 'Une seule poignée : le buste ne tourne pas pendant la poussée.'),
+  x_chest_press_stand: S(standPress(), 'Debout, dos à la machine, poignées à hauteur du milieu de la poitrine. Un pied devant, un pied derrière pour être stable.'),
   x_cable_press_seated: S(cabSeat([64, 96], [16, 4], [54, 2]), 'Banc à dossier droit entre les poulies, réglées à hauteur de poitrine.'),
   x_cable_press_incline: S(cabSeat([64, 176], [14, 0], [36, -40], -112), 'Dossier incliné, poulies basses : pousse vers le haut et l’avant.'),
   x_cable_press_decline: S(cabSeat([64, 20], [16, 10], [42, 34]), 'Poulies hautes : pousse vers le bas et l’avant.'),
@@ -110,6 +111,15 @@ export const CHEST = {
   x_trx_fly: S(side([fwd(-60, [48, 20]), fwd(-50, [12, 2], { armFlat: 0.9 })], { follow: [TFF] }), 'Dos au point d’accroche, coudes presque tendus : les bras s’ouvrent sur les côtés puis se referment.'),
   x_trx_clock_press: S(side([fwd(-60, [46, 24], { farHand: pt(to([104, 190], -60, 136), 46, 24) }), fwd(-50, [20, 8], { farHand: pt(to([104, 190], -50, 136), 48, -14) })], { follow: [TFF] }), 'Un bras plie, l’autre reste tendu sur le côté : change de côté à chaque répétition.'),
 };
+/** Presse à pectoraux debout : deux bras de machine articulés en haut, disques sur les côtés. */
+function standPress() {
+  const hip = [146, 112]; const sh = shoulderOf(hip, -84); const px = sh[0] + 35.5; // axe à égale distance du départ et de l'arrivée : le bras de la machine garde sa longueur
+  const mk = h => P(hip, -84, { foot: [172, A], farFoot: [118, 190], footBend: -1, hand: pt(sh, ...h), handBend: 1 });
+  return side([mk([17, 6]), mk([54, 4])], {
+    equip: [line([98, -10], [98, G], 5), line([98, -6], [px, -6], 5), rect(76, G - 6, 70, 6, '#334155', 2), { k: 'circle', c: [98, 40], r: 14, fill: '#475569', stroke: '#94a3b8', w: 2 }],
+    follow: [{ k: 'lever', pivot: [px, -6], at: 'wrist', w: 7 }, handle('wrist')],
+  });
+}
 /** Banc décliné repris du développé. */
 function declineOf(s) {
   const b = benchPress({ tool: 'db', ang: -15 }); const sh = shoulderOf(b.keys[0].hip, 165);
