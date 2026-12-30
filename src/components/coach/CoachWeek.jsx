@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { sessionFocus } from '../../coach/focus';
 import { Art } from '../Art';
-import { COACH_TYPES, coachDayLabel } from '../../coach/settings';
+import { COACH_TYPES, coachDayLabel, skipDays } from '../../coach/settings';
 import { BodyPic } from '../ExoPic';
 import { card } from './ui';
 import { DayThemePicker } from './DayTheme';
@@ -66,7 +66,7 @@ export function CoachWeek({ coach = {}, cardioWeeks = [], dayShort, first, ov, p
   const act = patch => { if (updateCoach) updateCoach(patch); };
   const addGym = iso => act({ gymExtra: uniq([...(coach.gymExtra || []), iso]), gymSkips: (coach.gymSkips || []).filter(x => x !== iso) });
   const removeExtra = iso => act({ gymExtra: (coach.gymExtra || []).filter(x => x !== iso) });
-  const skipGym = iso => act({ gymSkips: uniq([...(coach.gymSkips || []), iso]), gymExtra: (coach.gymExtra || []).filter(x => x !== iso) });
+  const skipGym = iso => act(skipDays(coach, [iso]));
   const unskipGym = iso => act({ gymSkips: (coach.gymSkips || []).filter(x => x !== iso) });
   const addSport = iso => act({ volleyExtra: uniq([...(coach.volleyExtra || []), iso]), volleySkips: (coach.volleySkips || []).filter(x => x !== iso) });
   const removeSport = iso => (coach.volleyExtra || []).includes(iso)

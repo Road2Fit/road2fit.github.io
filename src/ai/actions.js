@@ -1,6 +1,6 @@
 // Changements proposés par le coach intelligent : vérifiés un par un (rien d'inconnu ni d'absurde ne passe), puis appliqués à l'état
 // seulement quand la personne appuie sur « Appliquer ». Fonctions pures, testées dans actions.test.js.
-import { coachRealEntries, getCoachSettings } from '../coach/settings';
+import { coachRealEntries, getCoachSettings, skipDays } from '../coach/settings';
 import { THEME_IDS, setDayType } from '../coach/dayTheme';
 import { EX_STYLE_IDS, STYLE_IDS, missingPlyo, perfSport, setDayStyle, setExStyle, styleInfo } from '../coach/contraction';
 import { coachPlanWeek } from '../coach/planning';
@@ -451,7 +451,7 @@ export function applyAction(state, a, today) {
     case 'log_session':
       return recordSpokenSession(state, x.items, x.date, { source: 'Coach IA' }).state;
     case 'skip':
-      return withCoach({ gymSkips: [...new Set([...(coach.gymSkips || []), ...x.dates])].sort() });
+      return withCoach(skipDays(coach, x.dates));
     case 'day_theme': {
       // jour sans séance prévue : une séance en plus ce jour-là (avec ce thème)
       let cs = coach;
@@ -551,7 +551,7 @@ export function applyAction(state, a, today) {
 const COACH_KEYS = {
   gesture_program: ['mainGoal', 'goals'],
   schedule: ['sessionsPerWeek', 'sessionMinutes', 'gymSlots', 'splitMode'], sport: ['sport', 'volleyDays'], matches: ['matchDates'], sport_dates: ['volleySkips', 'volleyExtra'], settings: ['paceOff', 'place', 'equipment', 'pains', 'homeDays', 'deloadWeeks', 'cycleWeeks', 'cycleStart', 'cycleProfiles', 'gymSlots', 'experience', 'maxTest1rm', 'evenReps'], goal: ['workProfile'],
-  body: ['profile'], feeling: ['readiness'], session: ['plan', 'exStyles'], skip: ['gymSkips'], extra_session: ['gymExtra', 'gymSkips'], day_theme: ['dayTypes', 'gymExtra', 'gymSkips'], day_style: ['dayStyles', 'exStyles', 'plan', 'gymExtra', 'gymSkips'], plyo: ['plyo'], method_style: ['methodStyle'], main_goal: ['mainGoal', 'goals', 'sport', 'plyo'], cardio: ['cardio'], remember: ['memory'], forget: ['memory'],
+  body: ['profile'], feeling: ['readiness'], session: ['plan', 'exStyles'], skip: ['gymSkips', 'gymExtra', 'plan', 'planBackup'], extra_session: ['gymExtra', 'gymSkips'], day_theme: ['dayTypes', 'gymExtra', 'gymSkips'], day_style: ['dayStyles', 'exStyles', 'plan', 'gymExtra', 'gymSkips'], plyo: ['plyo'], method_style: ['methodStyle'], main_goal: ['mainGoal', 'goals', 'sport', 'plyo'], cardio: ['cardio'], remember: ['memory'], forget: ['memory'],
 };
 
 /** Ce qu'il faut remettre pour annuler ces actions : anciennes valeurs des réglages touchés (à prendre AVANT d'appliquer). */

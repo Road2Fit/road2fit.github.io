@@ -2,6 +2,17 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.97',
+    date: '2026-12-30',
+    title: 'Annuler une séance marche partout',
+    items: [
+      'Programme de ton coach : une séance annulée disparaît bien du jour, et attend le prochain jour libre.',
+      'Une séance à deux passe maintenant avant le programme de ton coach, le jour où elle est prévue.',
+      'Le coach IA annule aussi les séances ajoutées en plus et les séances personnalisées.',
+      'Après une annulation, le coach vérifie que la séance a bien disparu et te dit quelle est la prochaine.',
+    ],
+  },
+  {
     version: '4.96',
     date: '2026-12-30',
     title: 'Trois exercices de plus',

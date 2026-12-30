@@ -203,7 +203,10 @@ export function coachOverview(state, today, extra = {}) {
   const plannedAll = [];
   weeks.forEach(w => w.planned.forEach(d => plannedAll.push({ iso: d, week: w })));
   plannedAll.forEach((p, k) => { p.templateIdx = (nextIdx + k) % Math.max(1, templates.length); p.type = p.week.plannedTypes[p.iso] || null; });
-  const first = plannedAll.find(p => p.iso >= today) || null;
+  // Programme d'un coach extérieur : sa prochaine séance remplace celle que l'appli aurait choisie, sauf si une séance à deux vient avant
+  const pNext = programNext(state, today);
+  const duoFirst = pNext ? plannedAll.find(p => p.iso >= today && p.iso < pNext.date && coach.duos && coach.duos[p.iso] && coach.duos[p.iso].plan) : null;
+  const first = duoFirst || plannedAll.find(p => p.iso >= today) || null;
   const hasExercises = templates.some(t => t.quests.length > 0) || ((coach.splitMode === 'trio' || coach.splitMode === 'ppl' || coach.splitMode === 'upperlower' || Number(coach.sessionsPerWeek) >= 4) && (state.quests || []).some(q => q.type === 'strength' && q.goalMode !== 'free_mode'));
   let session = null;
   if (first && hasExercises) {
@@ -211,9 +214,7 @@ export function coachOverview(state, today, extra = {}) {
     const tired = !!(coach.readiness && coach.readiness.date === today && coach.readiness.level === 'low' && first.iso === today);
     session = coachBuildPlanned(state, first, di, { deload: first.week.deload, matchWeek: first.week.matchInWeek, tired, minutes: extra.minutes });
   }
-  // Programme d'un coach extérieur : sa prochaine séance remplace celle que l'appli aurait choisie
-  const pNext = programNext(state, today);
-  if (pNext) {
+  if (pNext && !duoFirst) {
     const ps = programSession(state, pNext);
     if (ps && ps.exercises.length) return { coach, weeks, templates, plannedAll, first: { iso: pNext.date, week: w0p, templateIdx: -1, type: null }, session: ps, hasExercises: true, nextIdx, program: pNext };
   }

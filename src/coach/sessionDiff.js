@@ -99,6 +99,10 @@ export function verifyActions(beforeState, afterState, actions, today) {
       if (x.load !== undefined && e.kind === 'load' && Math.abs((Number(e.load) || 0) - x.load) > 0.01 && !e.plan) bad.push(`charge demandée ${coachFmt(x.load)} kg, séance ${coachFmt(e.load)} kg`);
       if (x.assist !== undefined && e.kind === 'assisted' && Math.abs((Number(e.assist) || 0) - x.assist) > 0.01 && !e.plan) bad.push(`aide demandée ${coachFmt(x.assist)} kg, séance ${coachFmt(e.assist)} kg`);
       out.push(bad.length ? { ok: false, text: `${name(x.questId)} : ${bad.join(' ; ')}.` } : { ok: true, text: `${name(x.questId)} : ${exerciseLine(e)}.` });
+    } else if (a.type === 'skip') {
+      const still = after && after.exercises && after.exercises.length && (x.dates || []).includes(after.date);
+      out.push(still ? { ok: false, text: `La séance de ${formatDayFr(after.date)} est toujours prévue.` }
+        : { ok: true, text: `Séance annulée : ${(x.dates || []).map(formatDayFr).join(', ')}.${after && after.date ? ` Prochaine séance : ${formatDayFr(after.date)}.` : ''}` });
     } else if (a.type === 'session') {
       const ids = (after && after.exercises || []).map(e => e.baseId || e.questId);
       const missing = (x.exercises || []).map(e => e.questId).filter(id => !ids.includes(id));

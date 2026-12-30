@@ -15,6 +15,18 @@ import { DEFAULT_SPORT } from '../data/sports';
 //  - Spiering 2021 : dose minimale pour conserver la force/le muscle (déficit calorique).
 //  - Garthe 2011 : perte de poids ≈ 0,5-1 % du poids de corps par semaine pour préserver la masse maigre.
 // ==========================================================================
+/** Jour annulé par la personne (« pas de séance ce jour »), sauf si une séance y a été ajoutée ensuite. */
+export const isDayOff = (coach, iso) => !!coach && (coach.gymSkips || []).includes(iso) && !(coach.gymExtra || []).includes(iso);
+/** Annule la séance de ces jours, d'où qu'elle vienne : prévue, ajoutée en plus, ou personnalisée (gardée pour y revenir). */
+export function skipDays(coach, dates) {
+  const plan = coach.plan && dates.includes(coach.plan.date) ? coach.plan : null;
+  return {
+    gymSkips: [...new Set([...(coach.gymSkips || []), ...dates])].sort(),
+    gymExtra: (coach.gymExtra || []).filter(d => !dates.includes(d)),
+    ...(plan ? { plan: null, planBackup: plan } : {}),
+  };
+}
+
 const COACH_DEFAULTS = { sessionsPerWeek: 2, sessionMinutes: 60, volleyDays: pick([4, 5], []), sport: DEFAULT_SPORT, matchDates: [], deloadWeeks: [], volleySkips: [], volleyExtra: [], gymSlots: {}, gymSkips: [], gymExtra: [], splitMode: 'auto', cycleWeeks: 0, cycleStart: null, workProfile: 'auto', cycleProfiles: [], weeklyClaimed: [], profile: { heightCm: '', age: '', sex: 'm' }, readiness: null, plan: null, planBackup: null, cardioCustom: [], memory: [], place: 'gym', equipment: [], pains: [], homeDays: [], reminders: false, methodStyle: 'evidence', mainGoal: null, goals: [], experience: null };
 
 export const getCoachSettings = state => ({ ...COACH_DEFAULTS, ...((state && state.coach) || {}) });

@@ -14,7 +14,7 @@ import { isTimedQuest } from '../lib/quests';
 import { parseSpokenWorkout } from '../voice/parser';
 import { assistText } from '../lib/assist';
 import { profileOpts } from './profiles';
-import { coachDaysBetween, coachKind, coachRealEntries, coachRound, coachStep } from './settings';
+import { coachDaysBetween, coachKind, coachRealEntries, coachRound, coachStep, isDayOff } from './settings';
 import { computeExerciseTarget } from './targets';
 import { sessionMinutes } from './methods';
 
@@ -283,6 +283,9 @@ export function programWeek(program, state, k) {
 }
 
 // ---------------- Prochaine séance ----------------
+/** Séance à deux acceptée (et pas annulée) ce jour-là. */
+const hasDuo = (coach, iso) => !!(coach.duos && coach.duos[iso] && coach.duos[iso].plan) && !isDayOff(coach, iso);
+
 /** Première séance du programme pas encore faite (ni passée), dans l'ordre ; au-delà des semaines saisies : la suite proposée. */
 export function programNext(state, today) {
   const p = state.coach && state.coach.program;
@@ -297,6 +300,8 @@ export function programNext(state, today) {
       const weekStart = addDaysISO(p.startDate, 7 * k);
       let date = s.dow ? addDaysISO(weekStart, s.dow - 1) : weekStart;
       if (date < today) date = today;
+      // jour annulé, ou pris par une séance à deux : la séance du programme attend le jour libre suivant (elle n'est pas perdue)
+      for (let i = 0; i < 60 && (isDayOff(state.coach, date) || hasDuo(state.coach, date)); i++) date = addDaysISO(date, 1);
       return { key, weekIdx: k, sessionIdx: si, session: s, date, suite: week.suite, deload: week.deload, weekStart };
     }
   }

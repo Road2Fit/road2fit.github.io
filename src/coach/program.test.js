@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { DEMO_STATE } from '../../tests/ui/demo';
+import { coachOverview } from './advice';
+import { skipDays } from './settings';
+import { applyActions, applyUndo, undoSnapshot } from '../ai/actions';
+import { verifyActions } from './sessionDiff';
 import { analyzeProgram, parseProgramLine, programLine, programNext, programSession, programWeek, sessionKey } from './program';
 
 const Q = DEMO_STATE.quests;
@@ -81,6 +85,51 @@ describe('programme d’un coach extérieur', () => {
     const b = g.exercises.find(e => e.questId === bench);
     expect(b).toMatchObject({ sets: 4, targetReps: [8, 8, 8, 8], load: 40, change: 'program' });
     expect(b.reason).toMatch(/Prévu par ton coach/);
+  });
+});
+
+describe('annuler un jour, séance à deux (4.97)', () => {
+  // programme en retard : sa 1re séance retombe sur aujourd'hui (mercredi)
+  const today = '2026-10-14';
+  const tomorrow = '2026-10-15';
+  const duo = { id: 'd1', with: 'Alex', extra: true, plan: { v: 1, theme: 'lower', ex: [{ c: 'squat', sets: 4, reps: 10, rest: 120 }, { c: 'fp_leg_curl_seat', sets: 3, reps: 10, rest: 75 }] } };
+  const st = coach => ({ ...DEMO_STATE, coach: { ...(DEMO_STATE.coach || {}), gymSkips: [], gymExtra: [], program: PROGRAM, ...coach } });
+
+  it('jour annulé : la séance du programme attend le jour suivant, sans être perdue', () => {
+    expect(coachOverview(st(), today).first.iso).toBe(today);
+    const ov = coachOverview(st({ gymSkips: [today] }), today);
+    expect(ov.first.iso).toBe(tomorrow);
+    expect(ov.program.key).toBe(sessionKey(0, 0));
+    expect(ov.session.date).toBe(tomorrow);
+  });
+
+  it('séance à deux demain : elle s’affiche dès que celle d’aujourd’hui est annulée, puis le programme reprend', () => {
+    const c = { gymExtra: [tomorrow], duos: { [tomorrow]: duo } };
+    expect(coachOverview(st(c), today).first.iso).toBe(today); // rien d'annulé : le programme d'aujourd'hui d'abord
+    const ov = coachOverview(st({ ...c, gymSkips: [today] }), today);
+    expect(ov.first.iso).toBe(tomorrow);
+    expect(ov.session.duo.with).toBe('Alex');
+    expect(ov.program).toBeUndefined();
+    expect(coachOverview(st({ ...c, gymSkips: [today] }), tomorrow).session.duo.with).toBe('Alex'); // le jour même aussi
+    expect(programNext(st({ ...c, gymSkips: [today] }), today).date).toBe('2026-10-16');
+  });
+
+  it('le coach IA annule aussi un jour ajouté et une séance perso ; vérification et Annuler', () => {
+    const plan = { date: today, questIds: [bench], sets: {} };
+    const before = st({ gymExtra: [today], plan });
+    const actions = [{ type: 'skip', args: { dates: [today] } }];
+    const after = applyActions(before, actions, today);
+    const res = after.state || after;
+    expect(res.coach.gymExtra).toEqual([]);
+    expect(res.coach.plan).toBeNull();
+    expect(res.coach.planBackup).toEqual(plan);
+    expect(coachOverview(res, today).first.iso).not.toBe(today);
+    expect(verifyActions(before, res, actions, today)[0]).toMatchObject({ ok: true });
+    expect(verifyActions(before, before, actions, today)[0]).toMatchObject({ ok: false });
+    const back = applyUndo(res, undoSnapshot(before, actions));
+    expect(back.coach.plan).toEqual(plan);
+    expect(back.coach.gymExtra).toEqual([today]);
+    expect(skipDays({}, [today])).toEqual({ gymSkips: [today], gymExtra: [] });
   });
 });
 
