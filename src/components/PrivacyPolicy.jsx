@@ -3,7 +3,7 @@
 // `rondoufit-privacy` (Réglages, création de compte, assistant d'accueil). À faire relire par un juriste avant l'ouverture au public.
 import { LIBRARY_CREDIT } from '../data/moveLibrary';
 
-export const PRIVACY_VERSION = '2026-12-29';
+export const PRIVACY_VERSION = '2026-12-30';
 
 const S = ({ title, children }) => (
   <section className="space-y-1.5">
@@ -43,7 +43,7 @@ export function PrivacyPolicy({ onClose }) {
 
           <S title="Ce qui est partagé, et seulement si tu le choisis">
             <p><b>Amis</b> : si tu actives les amis, ton prénom ou pseudo, l’apparence de ton personnage, ton niveau, tes exercices, maxima et dernière séance sont visibles par les personnes qui ont ton code. Jamais ton poids, tes notes ni ta sauvegarde. Tes photos, seulement si tu actives leur partage. Quand tu dis « Bravo » à un ami, le serveur note qui félicite qui et pour quel jour ; les autres ne voient que le nombre de bravos, jamais qui les a donnés (si une seule personne a ton code, on peut le deviner). C’est effacé avec ton compte.</p>
-            <p><b>Séance à deux</b> : quand tu invites un ami (qui t’a aussi ajouté), il reçoit la liste de tes exercices possibles, ceux à éviter à cause d’une douleur signalée (sans la zone, qu’on peut toutefois deviner), ton type d’objectif, ton niveau, salle ou maison et ton matériel. S’il accepte, vous recevez tous les deux le plan commun (exercices, séries, répétitions). Jamais tes charges, ton historique ni ton poids. Ces données sont effacées du serveur dès sa réponse ou l’annulation, l’invitation elle-même 30 jours après la date.</p>
+            <p><b>Séance à deux</b> : quand tu invites un ami (qui t’a aussi ajouté), il reçoit la liste de tes exercices possibles, ceux à éviter à cause d’une douleur signalée (sans la zone, qu’on peut toutefois deviner), ton type d’objectif, les exercices et muscles liés à tes objectifs (et si un saut leur sert), les répétitions que tu vises sur chaque exercice, la durée voulue et ta durée de séance habituelle, ton niveau, salle ou maison et ton matériel. S’il accepte, vous recevez tous les deux le plan commun (exercices, séries, répétitions moyennes, repos, durée, exercices choisis pour un objectif). Jamais tes charges, ton historique, ton poids ni le texte de tes objectifs. Ces données sont effacées du serveur dès sa réponse ou l’annulation, l’invitation elle-même 30 jours après la date.</p>
             <p><b>Coach intelligent</b> (si tu l’actives) : pour te répondre, un résumé de ton entraînement et de ton profil est envoyé au prestataire qui fait fonctionner le coach IA (situé aux États-Unis) : exercices, séances, réglages du coach, sport, âge, taille, poids et poids visé, douleurs que tu as déclarées. Jamais ton e-mail, ton prénom ni tes photos. Ce que tu dictes ou écris au coach lui est aussi envoyé. Si tu lui demandes de chercher des exercices, l’activité, le geste et tes précisions servent à une recherche sur internet (sans ton profil).</p>
             <p><b>Analyse vidéo</b> : la vidéo est analysée sur ton téléphone et n’est ni enregistrée en ligne ni envoyée. Si tu signales une analyse fausse, seuls les points du squelette (des chiffres, pas d’image) sont envoyés.</p>
           </S>

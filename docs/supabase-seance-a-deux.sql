@@ -1,6 +1,6 @@
 -- Séance à deux (4.51, 22/11/2026, demande de Gabin) : un ami invite un ami MUTUEL (ils se sont ajoutés l'un l'autre)
 -- à une séance commune un jour précis. L'invité accepte ou refuse sur son compte ; s'il accepte, SON appli calcule le
--- plan commun (mêmes exercices, mêmes séries et répétitions, charges propres à chacun) et l'enregistre ici ; l'appli de
+-- plan commun (mêmes exercices, séries et repos ; répétitions et charges propres à chacun depuis 4.98) et l'enregistre ici ; l'appli de
 -- l'invitant le lit. Rien d'autre n'est partagé.
 --
 -- Ce qui passe par le serveur :
@@ -8,6 +8,8 @@
 --    d'une douleur signalée (la liste seulement, pas la zone ; on peut toutefois la deviner), son type d'objectif
 --    (puissance / hypertrophie / endurance / auto), son niveau déclaré, salle ou maison et son matériel. JAMAIS de
 --    charges, d'historique ni de poids. La part est effacée dès que l'invité répond ou que l'un des deux annule ;
+--    Depuis 4.98 : aussi les répétitions visées par exercice, les exercices et muscles liés à ses objectifs, la durée
+--    voulue et la durée habituelle ;
 --  - plan (calculé par l'invité) : liste d'exercices du catalogue avec séries, répétitions et repos.
 -- Accès : AUCUN droit direct sur la table ; seulement les fonctions ci-dessous (security definer), qui vérifient que
 -- l'appelant est l'une des deux personnes. Les invitations passées depuis plus de 30 jours sont effacées.
@@ -88,7 +90,7 @@ declare me uuid := auth.uid();
 begin
   if me is null then raise exception 'DUO_AUTH'; end if;
   if p_accept and (p_plan is null or jsonb_typeof(p_plan) <> 'object' or octet_length(p_plan::text) > 4000
-     or jsonb_typeof(p_plan->'ex') is distinct from 'array' or jsonb_array_length(p_plan->'ex') not between 1 and 6) then raise exception 'DUO_PLAN'; end if;
+     or jsonb_typeof(p_plan->'ex') is distinct from 'array' or jsonb_array_length(p_plan->'ex') not between 1 and 30) then raise exception 'DUO_PLAN'; end if;
   update public.duo_sessions d
      set status = case when p_accept then 'accepted' else 'declined' end,
          plan = case when p_accept then p_plan else null end,

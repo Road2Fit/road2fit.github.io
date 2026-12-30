@@ -216,7 +216,7 @@ function CoachChatBody({ gameState, setGameState, overview, duo = null, ask = ''
     // séance à deux (4.51) : l'invitation part maintenant ; le reste s'applique normalement
     if (ok && actions.some(a => a.type === 'duo')) {
       for (const a of actions.filter(x => x.type === 'duo')) {
-        const r = duo && duo.available ? await duo.inviteByName(a.args.friend, a.args.date, a.args.theme) : { ok: false, message: 'Active les amis (onglet Amis) et connecte-toi pour inviter un ami.' };
+        const r = duo && duo.available ? await duo.inviteByName(a.args.friend, a.args.date, a.args.theme, a.args.minutes) : { ok: false, message: 'Active les amis (onglet Amis) et connecte-toi pour inviter un ami.' };
         notes.push(r.ok ? `Invitation envoyée à ${a.args.friend} : la séance s’ajoutera chez vous deux dès qu’il aura accepté.` : r.message);
       }
       actions = actions.filter(a => a.type !== 'duo');

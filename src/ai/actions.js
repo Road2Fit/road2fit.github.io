@@ -218,7 +218,8 @@ export function normalizeAction(a, state, today) {
       const friend = String(x.friend || '').replace(/\s+/g, ' ').trim().slice(0, 40);
       const date = dateList([x.date], today)[0];
       const theme = ['auto', 'full', 'upper', 'lower', 'push', 'pull'].includes(x.theme) ? x.theme : 'auto';
-      if (friend && date) args = { friend, date, theme };
+      const m = Math.round(Number(x.minutes)); // durée voulue (4.98) ; absente = moyenne des deux
+      if (friend && date) args = { friend, date, theme, ...(m >= 20 && m <= 150 ? { minutes: m } : {}) };
       break;
     }
     case 'remember': {
@@ -322,7 +323,7 @@ function defaultLabel(type, args, state) {
   if (type === 'settings') return settingsLabel(args);
   if (type === 'exercise') return exerciseLabel(args, state);
   if (type === 'sport_dates') return [args.remove.length ? `Pas de sport le ${args.remove.join(', ')}` : '', args.add.length ? `Sport en plus le ${args.add.join(', ')}` : ''].filter(Boolean).join(' ; ');
-  if (type === 'duo') return `Inviter ${args.friend} à une séance à deux le ${args.date}`;
+  if (type === 'duo') return `Inviter ${args.friend} à une séance à deux le ${args.date}${args.minutes ? ` (${args.minutes} min)` : ''}`;
   if (type === 'add_exercise') return `Ajouter ${(EXERCISE_CATALOG.find(c => c.id === args.catalogId) || {}).name}`;
   if (type === 'research') return `Chercher les meilleurs exercices : ${args.gesture}`;
   if (type === 'remember') return `Retenir : ${args.text}`;

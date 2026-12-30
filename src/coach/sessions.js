@@ -395,7 +395,7 @@ export function coachBuildPlanned(state, slot, di, opts = {}) {
         templateIdx: -1, templateId: 'Séance à deux', date: di.iso, exercises: d.exercises, estMin: d.estMin, estKcal, fillSuggestions: [], slot: coachSlotFor(getCoachSettings(state), di.iso), target: 0,
         duo: { with: duo.with || '', theme: (duo.plan && duo.plan.theme) || 'auto' },
         warmup: first ? `Échauffement conseillé sur « ${first.name} » : 1 × 8 à ${coachRound(first.load * 0.5, coachStep({ catalogId: '', name: first.name }, first.load))} kg, puis 1 × 4-5 à ${coachRound(first.load * 0.75, coachStep({ catalogId: '', name: first.name }, first.load))} kg.` : '',
-        notes: [`Séance à deux${duo.with ? ` avec ${duo.with}` : ''} (${duoThemeLabel((duo.plan && duo.plan.theme) || 'auto').toLowerCase()}) : vous faites les mêmes exercices, dans le même ordre, avec les mêmes séries et répétitions (un entre-deux de vos deux objectifs). Chacun a sa charge, tirée de ses propres séances : alternez sur le même poste pendant les repos.`],
+        notes: [`Séance à deux${duo.with ? ` avec ${duo.with}` : ''} (${duoThemeLabel((duo.plan && duo.plan.theme) || 'auto').toLowerCase()}) : vous faites les mêmes exercices, dans le même ordre, avec les mêmes séries${duo.plan.v === 2 ? ' et le même repos. Chacun a ses répétitions et sa charge, tirées' : ' et répétitions. Chacun a sa charge, tirée'} de ses propres séances : alternez sur le même poste pendant les repos.`, ...(duo.plan.min && d.estMin < duo.plan.min - 10 ? [`Vous vouliez environ ${duo.plan.min} min, mais vos exercices ne remplissent que ${d.estMin} min sur ce thème : ajoutez des exercices à vos listes ou choisissez « Corps entier ».`] : [])],
       };
     }
   }

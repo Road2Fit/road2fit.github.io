@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DUO_THEMES, duoThemeLabel } from '../coach/duo';
+import { DUO_MINUTES, DUO_THEMES, cleanMinutes, duoThemeLabel } from '../coach/duo';
 import { addDaysISO, formatDayFr, getTodayISODate } from '../lib/dates';
 import { cleanText } from '../edition';
 
@@ -28,7 +28,7 @@ export function DuoCards({ duo, compact = false }) {
         return (
           <section key={r.id} data-testid={`duo-${r.status === 'accepted' ? 'accepted' : r.mine ? 'out' : 'in'}`} className="notice notice-col">
             <p className="text-sm font-black text-white leading-tight">{head}</p>
-            <p className="text-[11px] text-slate-300">{duoThemeLabel(r.theme)}{r.status === 'accepted' ? ` · ${(r.plan && r.plan.ex ? r.plan.ex.length : 0)} exercices en commun, mêmes séries et répétitions, chacun ses charges` : r.mine ? ' · en attente de sa réponse' : ' · mêmes exercices, séries et répétitions pour vous deux, chacun ses charges'}</p>
+            <p className="text-[11px] text-slate-300">{duoThemeLabel(r.theme)}{r.status === 'accepted' ? ` · ${(r.plan && r.plan.ex ? r.plan.ex.length : 0)} exercices en commun${cleanMinutes(r.plan && r.plan.min) ? `, environ ${cleanMinutes(r.plan.min)} min` : ''}` : r.mine ? ' · en attente de sa réponse' : `${cleanMinutes(r.part && r.part.min) ? ` · ${cleanMinutes(r.part.min)} min` : ''} · mêmes exercices, chacun ses répétitions et ses charges`}</p>
             <div className="flex gap-2">
               {!r.mine && r.status === 'pending' && (
                 <>
@@ -54,6 +54,7 @@ export function DuoInvite({ duo, friend }) {
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState(addDaysISO(today, 1));
   const [theme, setTheme] = useState('auto');
+  const [minutes, setMinutes] = useState(0);
   const [state, setState] = useState(null);
   if (!duo || !duo.available || !friend) return null;
   if (!open) {
@@ -67,14 +68,14 @@ export function DuoInvite({ duo, friend }) {
   const days = Array.from({ length: 14 }, (_, i) => addDaysISO(today, i));
   const send = async () => {
     setState({ busy: true });
-    const r = await duo.invite(friend.user_id, date, theme);
+    const r = await duo.invite(friend.user_id, date, theme, minutes);
     setState(r.ok ? { ok: true, text: 'Invitation envoyée : la séance s’ajoutera chez vous deux dès qu’il aura accepté.' } : { ok: false, text: r.message });
     if (r.ok) setOpen(false);
   };
   return (
     <div className="rounded-xl border border-sky-400/50 bg-slate-950 p-3 space-y-2" data-testid="duo-invite">
       <p className="text-sm font-black text-white">Séance à deux</p>
-      <p className="text-[11px] text-slate-400">Vos deux coachs trouvent des exercices que vous pouvez faire tous les deux et un entre-deux de vos objectifs : mêmes séries et répétitions, chacun ses charges. Partagé avec ton ami : la liste de tes exercices possibles, ceux à éviter à cause d’une douleur signalée, ton type d’objectif, ton niveau, salle ou maison et ton matériel. Jamais tes charges, ton historique ni ton poids.</p>
+      <p className="text-[11px] text-slate-400">Une séance qui sert vos deux objectifs : mêmes exercices et même repos, chacun ses répétitions et ses charges. Partagé avec ton ami : tes exercices possibles et les répétitions que tu vises, ceux à éviter à cause d’une douleur signalée, les exercices et muscles liés à tes objectifs, ta durée habituelle, ton niveau, salle ou maison et ton matériel. Jamais tes charges, ton historique ni ton poids.</p>
       <label className="block text-xs text-slate-300">Jour
         <select value={date} onChange={e => setDate(e.target.value)} data-testid="duo-date" className="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-sm text-white">
           {days.map(d => <option key={d} value={d}>{d === today ? 'Aujourd’hui' : formatDayFr(d)}</option>)}
@@ -86,6 +87,11 @@ export function DuoInvite({ duo, friend }) {
             className={`px-2.5 py-1 rounded-lg text-xs font-bold border ${theme === t.id ? 'bg-sky-600 border-sky-400 text-white' : 'bg-slate-900 border-slate-700 text-slate-300'}`}>{t.label}</button>
         ))}
       </div>
+      <label className="block text-xs text-slate-300">Durée
+        <select value={minutes} onChange={e => setMinutes(Number(e.target.value))} data-testid="duo-minutes" className="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-sm text-white">
+          {DUO_MINUTES.map(n => <option key={n} value={n}>{n ? `${n} min` : 'Moyenne de vos durées habituelles'}</option>)}
+        </select>
+      </label>
       <div className="flex gap-2">
         <button type="button" onClick={() => setOpen(false)} className="flex-1 py-2 rounded-lg bg-slate-800 text-xs font-bold text-slate-200">Fermer</button>
         <button type="button" onClick={send} disabled={state && state.busy} data-testid="duo-send" className="flex-1 py-2 rounded-lg bg-sky-600 text-xs font-black text-white disabled:opacity-40">{state && state.busy ? 'Envoi…' : 'Inviter'}</button>

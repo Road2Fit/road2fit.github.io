@@ -42,6 +42,7 @@ describe('séance à deux', () => {
     await clickEl(a, [...a.doc.querySelectorAll('[data-testid^="friend-u"]')][0]);
     await clickEl(a, byTest(a, 'duo-open'));
     await clickEl(a, byTest(a, 'duo-theme-full'));
+    await setInput(a, byTest(a, 'duo-minutes'), '45');
     await clickEl(a, byTest(a, 'duo-send'));
     await advance(a, 600);
     expect(byTest(a, 'duo-invite-msg').textContent).toMatch(/Invitation envoyée/);
@@ -50,11 +51,13 @@ describe('séance à deux', () => {
     // Max la voit et l'accepte
     await advance(b, 9000);
     expect(byTest(b, 'duo-in').textContent).toMatch(/Léa t’invite/);
+    expect(byTest(b, 'duo-in').textContent).toMatch(/45 min/);
     await clickEl(b, byTest(b, 'duo-accept'));
     await advance(b, 2500);
     expect(srv.duos[0].status).toBe('accepted');
     const date = srv.duos[0].date;
     expect(saved(b).coach.duos[date].plan.ex.length).toBeGreaterThan(0);
+    expect(saved(b).coach.duos[date].plan).toMatchObject({ v: 2, min: 45 });
     // Léa reçoit le plan
     await advance(a, 9000);
     await advance(a, 2000);

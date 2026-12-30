@@ -65,7 +65,7 @@ let mode = 'simple';
 /** Liste vivante (modifiée sur place) des groupes que le coach suit : c'est l'ancien COACH_ARENAS. */
 export const COACH_ARENAS = [];
 const COACH_SIMPLE = ['Jambes', 'Dos', 'Pectoraux', 'Épaules & Bras', 'Abdominaux'];
-const COACH_FINE_ORDER = ['Quadriceps', 'Ischio-jambiers', 'Fessiers', 'Dos', 'Pectoraux', 'Épaules', 'Biceps', 'Triceps', 'Abdominaux', 'Lombaires', 'Mollets', 'Avant-bras', 'Hanches', 'Obliques'];
+export const COACH_FINE_ORDER = ['Quadriceps', 'Ischio-jambiers', 'Fessiers', 'Dos', 'Pectoraux', 'Épaules', 'Biceps', 'Triceps', 'Abdominaux', 'Lombaires', 'Mollets', 'Avant-bras', 'Hanches', 'Obliques'];
 
 // 4.66 : « pro » = même programmation que « optimisé » (14 muscles) + détail des portions (data/proMuscles.js)
 export const isOptimized = () => mode !== 'simple';

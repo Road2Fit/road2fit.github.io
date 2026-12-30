@@ -2,6 +2,18 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.98',
+    date: '2026-12-30',
+    title: 'Séance à deux : pour vos deux objectifs',
+    items: [
+      'La séance réunit les exercices de vos deux objectifs, placés en premier.',
+      'Mêmes exercices et mêmes séries, mais chacun ses répétitions et ses charges.',
+      'Repos plus long et identique pour vous deux : le temps de récupérer et de laisser passer l’autre.',
+      'Tu choisis la durée en invitant ton ami. Le nombre d’exercices s’y adapte, sans maximum. Mettez l’appli à jour tous les deux.',
+      'Les sauts sont possibles. L’haltérophilie et les figures aussi, si vous les avez tous les deux.',
+    ],
+  },
+  {
     version: '4.97',
     date: '2026-12-30',
     title: 'Annuler une séance marche partout',

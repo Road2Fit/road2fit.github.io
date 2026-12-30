@@ -62,21 +62,21 @@ export function useDuo({ gameState, setGameState, user, enabled, active = false,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on, rows]);
 
-  const invite = async (friendId, date, theme) => {
+  const invite = async (friendId, date, theme, minutes = 0) => {
     try {
-      await api.invite(SUPABASE, friendId, date, theme, buildDuoPart(stateRef.current, getTodayISODate()));
+      await api.invite(SUPABASE, friendId, date, theme, buildDuoPart(stateRef.current, getTodayISODate(), minutes));
       await refresh();
       return { ok: true };
     } catch (e) { return { ok: false, message: msg(e) }; }
   };
   // coach IA : « prépare une séance avec Paul jeudi » → l'ami est retrouvé par son prénom publié (sur l'appareil)
-  const inviteByName = async (name, date, theme) => {
+  const inviteByName = async (name, date, theme, minutes = 0) => {
     const norm = v => String(v || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
     const want = norm(name);
     const hits = (friendsList || []).filter(f => norm(f.summary && f.summary.name) === want);
     const loose = hits; // prénom exact seulement : jamais d'invitation au mauvais ami
     if (loose.length !== 1) return { ok: false, message: loose.length ? `Plusieurs amis s’appellent « ${name} » : invite-le depuis l’onglet Amis.` : `Aucun ami « ${name} » dans ta liste.` };
-    return invite(loose[0].user_id, date, theme);
+    return invite(loose[0].user_id, date, theme, minutes);
   };
   const accept = async row => {
     const plan = mergeDuoPlan(stateRef.current, row.part, row.theme, getTodayISODate());
