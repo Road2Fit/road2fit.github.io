@@ -359,10 +359,10 @@ export function CoachNextSession({
                         <p className="text-xs font-bold text-slate-300">Remplacer par (même groupe : {opt.arena}) :</p>
                         <div className="flex flex-wrap gap-1.5">
                           {opt.own.map(q => (
-                            <button key={q.id} onClick={() => doSwap(e.questId, q.id)} className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-100">{q.icon} {q.name}</button>
+                            <button key={q.id} data-testid="swap-pick" onClick={() => doSwap(e.questId, q.id)} className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-100">{q.icon} {q.name}</button>
                           ))}
                           {opt.catalog.map(c => (
-                            <button key={c.id} onClick={() => { const id = onAddExercise(c.id); doSwap(e.questId, id); }} className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-dashed border-slate-600 text-xs font-bold text-slate-300">+ créer « {c.name} »</button>
+                            <button key={c.id} data-testid="swap-pick" onClick={() => { const id = onAddExercise(c.id); doSwap(e.questId, id); }} className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-dashed border-slate-600 text-xs font-bold text-slate-300">+ créer « {c.name} »</button>
                           ))}
                           {!opt.own.length && !opt.catalog.length && <span className="text-xs text-slate-500">Aucun équivalent disponible.</span>}
                         </div>

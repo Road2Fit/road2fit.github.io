@@ -8,7 +8,7 @@ import { coachBalance, coachDayAdvice, coachEta, coachMissed, coachMissedSession
 import { sessionFocus } from '../../coach/focus';
 import { coachDayInfo, coachPlanWeek, coachSlotFor } from '../../coach/planning';
 import { coachRateSession } from '../../coach/rating';
-import { coachBuildCustomSession, coachBuildPlanned } from '../../coach/sessions';
+import { coachBuildCustomSession, coachBuildPlanned, keepSession } from '../../coach/sessions';
 import { dayStylesOf, exStylesOf, setExStyle } from '../../coach/contraction';
 import { COACH_ARENAS, coachDow, coachRealEntries, coachRound, coachStep, getCoachSettings } from '../../coach/settings';
 import { profileOpts } from '../../coach/profiles';
@@ -300,7 +300,7 @@ export function CoachPanel({
   const tiredToday = !!(coach.readiness && coach.readiness.date === today && coach.readiness.level === 'low');
   const planWeek = useMemo(() => (plan ? coachPlanWeek(gameState, getWeekStart(plan.date), today) : null), [gameState.quests, gameState.coach]);
   const customSession = useMemo(
-    () => (plan ? coachBuildCustomSession(gameState, plan.questIds, plan.date, { dayStyle: dayStylesOf(coach, plan.date), exStyles: exStylesOf(coach, plan.date), deload: planWeek.deload, matchWeek: planWeek.matchInWeek, sets: plan.sets, repeats: plan.repeats, base: plan.base, targets: plan.targets, tired: tiredToday && plan.date === today }) : null),
+    () => (plan ? coachBuildCustomSession(gameState, plan.questIds, plan.date, { dayStyle: dayStylesOf(coach, plan.date), exStyles: exStylesOf(coach, plan.date), deload: planWeek.deload, matchWeek: planWeek.matchInWeek, sets: plan.sets, repeats: plan.repeats, base: plan.base, duo: plan.duo, targets: plan.targets, tired: tiredToday && plan.date === today }) : null),
     [gameState.quests, gameState.coach]
   );
   const shownSession = plan ? customSession : ov.session;
@@ -314,7 +314,7 @@ export function CoachPanel({
   const sessionToStart = coachOff ? null : (() => {
     if (plan) {
       if (!plan.questIds.length) return null;
-      return coachBuildCustomSession(gameState, plan.questIds, today, { dayStyle: dayStylesOf(coach, plan.date), exStyles: exStylesOf(coach, plan.date), deload: w0.deload, matchWeek: w0.matchInWeek, sets: plan.sets, repeats: plan.repeats, base: plan.base, targets: plan.targets, tired: tiredToday });
+      return coachBuildCustomSession(gameState, plan.questIds, today, { dayStyle: dayStylesOf(coach, plan.date), exStyles: exStylesOf(coach, plan.date), deload: w0.deload, matchWeek: w0.matchInWeek, sets: plan.sets, repeats: plan.repeats, base: plan.base, duo: plan.duo, targets: plan.targets, tired: tiredToday });
     }
     if (!first || !ov.hasExercises) return null;
     if (first.iso === today) return ov.session;
@@ -333,15 +333,8 @@ export function CoachPanel({
     });
   const startCustom = () => {
     const ids = ov.session ? ov.session.exercises.map(e => e.questId) : [];
-    const sets = {};
-    // 4.60.6 (Gabin : « personnaliser la séance a changé mes sauts ») : la séance personnalisée part EXACTEMENT de la séance
-    // proposée : séries et reps principales gardées (base), sans les mini-séries d'une forme de séries
-    const base = {};
-    if (ov.session) ov.session.exercises.forEach(e => {
-      sets[e.questId] = Number(e.baseSets) || e.sets;
-      if (e.method !== 'max_test') base[e.questId] = { reps: (Array.isArray(e.baseReps) && e.baseReps.length ? e.baseReps : e.targetReps).slice() };
-    });
-    updateCoach({ plan: { date: first ? first.iso : today, questIds: ids, sets, base }, planBackup: null });
+    // 4.60.6 (Gabin : « personnaliser la séance a changé mes sauts ») : elle part EXACTEMENT de la séance proposée
+    updateCoach({ plan: { date: first ? first.iso : today, questIds: ids, ...keepSession(gameState, ov.session) }, planBackup: null });
   };
   const planAdd = ids => patchPlan(pl => ({ ...pl, questIds: [...pl.questIds, ...ids.filter(i => i && !pl.questIds.includes(i))] }));
   // 4.59 : « id#k » = k-ième passage d'un exercice (plan.repeats) : seul ce passage part ; retirer l'exercice retire aussi ses passages
@@ -363,12 +356,14 @@ export function CoachPanel({
   const doSwap = (oldId, newId) => {
     if (!newId || !shownSession) return;
     const ids = shownSession.exercises.map(e => e.questId);
-    const sets = { ...((plan && plan.sets) || {}) };
+    // séance pas encore personnalisée : tout le reste est gardé tel quel (4.98.1 : l'échange recalculait les autres exercices)
+    const kept = plan ? {} : keepSession(gameState, shownSession);
+    const sets = { ...((plan ? plan.sets : kept.sets) || {}) };
     shownSession.exercises.forEach(e => { if (sets[e.questId] === undefined) sets[e.questId] = e.sets; });
     const old = shownSession.exercises.find(e => e.questId === oldId);
     sets[newId] = old ? old.sets : 3;
     delete sets[oldId];
-    updateCoach({ plan: { ...(plan || {}), date: shownDate, questIds: ids.map(i => (i === oldId ? newId : i)), sets } });
+    updateCoach({ plan: { ...(plan || kept), date: shownDate, questIds: ids.map(i => (i === oldId ? newId : i)), sets } });
     setSwapFor(null);
   };
   // 4.53.2 : test de max : charge de base (kg) ou aide / lest (poids du corps) choisis à la main, gardés jusqu'au test
@@ -454,7 +449,7 @@ export function CoachPanel({
       const from = pl.date;
       if (from === d) return prev;
       const move = obj => { const o = { ...(obj || {}) }; if (o[from] !== undefined) { o[d] = o[from]; delete o[from]; } return o; };
-      return { ...prev, coach: { ...cs, plan: { ...pl, date: d }, dayStyles: move(cs.dayStyles), exStyles: move(cs.exStyles), dayTypes: move(cs.dayTypes) } };
+      return { ...prev, coach: { ...cs, plan: { ...pl, date: d, duo: undefined }, dayStyles: move(cs.dayStyles), exStyles: move(cs.exStyles), dayTypes: move(cs.dayTypes) } };
     });
   };
   const strengthQuests = (gameState.quests || []).filter(q => q.type === 'strength' && q.goalMode !== 'free_mode');

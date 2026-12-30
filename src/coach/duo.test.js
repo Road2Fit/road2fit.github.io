@@ -5,7 +5,9 @@ import { makeQuestFromCatalog } from '../lib/questFactory';
 import { INITIAL_STATE } from '../data/initialState';
 import { addDaysISO } from '../lib/dates';
 import { buildDuoPart, cleanDuoPlan, duoMinutes, duoMissing, duoRest, duoSession, mergeDuoPlan, syncDuos } from './duo';
-import { coachBuildPlanned } from './sessions';
+import { coachBuildCustomSession, coachBuildPlanned, keepSession } from './sessions';
+import { computeExerciseTarget } from './targets';
+import { profileOpts } from './profiles';
 
 const today = '2026-11-22';
 const byId = id => EXERCISE_CATALOG.find(c => c.id === id);
@@ -82,11 +84,13 @@ describe('séance à deux : règles de Gabin (4.98)', () => {
     const s = duoSession(b, { plan, with: 'Ami' }, today);
     expect(s.exercises.find(e => e.catalogId === 'leg_press').reason).toMatch(/ton objectif/);
   });
-  it('objectif de force : cet exercice est lourd pour la personne, pas pour l’autre', () => {
+  it('objectif de force : la séance à deux garde les reps et la charge habituelles (4.98.1)', () => {
     const a = goalOn(person([['squat', 100]]), 'squat');
     const b = person([['squat', 60]], { workProfile: 'hypertrophie' });
     const plan = mergeDuoPlan(b, buildDuoPart(a, today, 30), 'lower', today);
-    expect(Math.max(...duoSession(a, { plan }, today).exercises[0].targetReps)).toBeLessThanOrEqual(5);
+    const e = duoSession(a, { plan }, today).exercises[0];
+    const usual = computeExerciseTarget(a.quests[0], { ...profileOpts(a, today), today });
+    expect([e.targetReps[0], e.load]).toEqual([usual.targetReps[0], usual.load]);
     expect(Math.min(...duoSession(b, { plan }, today).exercises[0].targetReps)).toBeGreaterThanOrEqual(8);
   });
   it('la durée choisie décide du nombre d’exercices, sans maximum', () => {
@@ -186,5 +190,67 @@ describe('séance à deux : plan reçu malveillant', () => {
     const s1 = syncDuos(A, [{ id: 'z', date: '2026-11-27', status: 'accepted', plan: bad }], today, c => makeQuestFromCatalog(c, A, today).quest);
     expect(s1.quests.length - A.quests.length).toBeLessThanOrEqual(30);
     expect(() => syncDuos(A, [{ id: 'y', date: '2026-11-27', status: 'accepted', plan: { ex: [null] } }], today, () => null)).not.toThrow();
+  });
+});
+
+describe('séance à deux modifiée (4.98.1, Gabin : « j’ai changé un exercice et ça m’a changé le squat »)', () => {
+  const P0 = person([['squat', 60], ['leg_press', 100], ['fp_leg_curl_seat', 30], ['fp_hip_thrust_machine', 35], ['fp_calf_seated', 40]], { workProfile: 'auto' });
+  const view = s => Object.fromEntries(s.exercises.map(e => [e.questId, [e.sets, e.targetReps.join('-'), e.load, e.restSec, e.method]]));
+  const setup = (v = 2) => {
+    const plan = v === 2 ? mergeDuoPlan(P0, buildDuoPart(P0, today, 60), 'lower', today)
+      : { v: 1, theme: 'lower', ex: ['squat', 'leg_press', 'fp_leg_curl_seat'].map(c => ({ c, sets: 3, reps: 5, rest: 200 })) };
+    // un ancien réglage de séries sur le squat : la séance à deux l'ignore, l'échange ne doit pas le faire revenir
+    const quests = P0.quests.map(q => (q.catalogId === 'squat' ? { ...q, coachOverride: { sets: 5, entries: q.history.length } } : q));
+    const st = { ...P0, quests, coach: { ...P0.coach, duos: { [today]: { id: 'x', with: 'Ami', plan } } } };
+    return { st, s: coachBuildPlanned(st, { iso: today, templateIdx: 0 }, { iso: today, legsOk: true }) };
+  };
+  const rebuild = (st, p) => coachBuildCustomSession(st, p.questIds, today, { sets: p.sets, base: p.base, duo: p.duo });
+  for (const v of [1, 2]) {
+    it(`plan v${v} : échanger un exercice ne change aucun autre`, () => {
+      const { st, s } = setup(v);
+      const ids = s.exercises.map(e => e.questId);
+      const p = { ...keepSession(st, s), questIds: ids };
+      const same = rebuild(st, p);
+      expect(view(same)).toEqual(view(s));
+      expect(same.duo.with).toBe('Ami');
+      const extra = quest('fp_abductors', 30);
+      const st2 = { ...st, quests: [...st.quests, extra] };
+      const out = rebuild(st2, { ...p, questIds: [...ids.slice(0, -1), extra.id], sets: { ...p.sets, [extra.id]: 3 } });
+      const before = view(s); const after = view(out);
+      for (const id of ids.slice(0, -1)) expect(after[id], id).toEqual(before[id]);
+      expect(after[extra.id][0]).toBe(3);
+      expect(after[extra.id][3]).toBeGreaterThanOrEqual(90);
+    });
+  }
+  it('le crayon ne change que l’exercice touché, et son réglage est appliqué', () => {
+    const { st, s } = setup();
+    const p = { ...keepSession(st, s), questIds: s.exercises.map(e => e.questId) };
+    const hip = st.quests.find(q => q.catalogId === 'fp_hip_thrust_machine');
+    const touch = o => ({ ...st, quests: st.quests.map(q => (q.id === hip.id ? { ...q, coachOverride: { entries: q.history.length, ...o } } : q)) });
+    const a = view(rebuild(touch({ load: 20 }), p)); const b = view(s);
+    expect(a[hip.id]).toEqual([b[hip.id][0], b[hip.id][1], 20, b[hip.id][3], 'straight']);
+    for (const id of Object.keys(b).filter(i => i !== hip.id)) expect(a[id]).toEqual(b[id]);
+    expect(view(rebuild(touch({ reps: [6, 6, 6, 6] }), p))[hip.id].slice(0, 2)).toEqual([4, '6-6-6-6']);
+  });
+  it('invitation annulée : la séance perso n’est plus « à deux »', () => {
+    const { st, s } = setup();
+    const p = { ...keepSession(st, s), questIds: s.exercises.map(e => e.questId) };
+    expect(rebuild({ ...st, coach: { ...st.coach, duos: {} } }, p).duo).toBeUndefined();
+  });
+  it('coach IA : retirer un exercice garde la séance à deux', async () => {
+    const { normalizeActions, applyActions } = await import('../ai/actions');
+    const { nextSessionOf } = await import('./sessionDiff');
+    const { st } = setup();
+    const st1 = { ...st, coach: { ...st.coach, gymExtra: [today] } };
+    const s = nextSessionOf(st1, today);
+    expect(s.duo).toBeTruthy();
+    const keep = s.exercises.slice(0, -1).map(e => ({ questId: e.questId }));
+    const acts = normalizeActions([{ type: 'session', label: '', args: JSON.stringify({ date: today, exercises: keep }) }], st1, today);
+    const r = applyActions(st1, acts, today);
+    const out = nextSessionOf(r.state || r, today);
+    expect(out.duo.with).toBe('Ami');
+    const b = view(s); const a = view(out);
+    expect(Object.keys(a)).toHaveLength(keep.length);
+    for (const id of Object.keys(a)) expect(a[id]).toEqual(b[id]);
   });
 });

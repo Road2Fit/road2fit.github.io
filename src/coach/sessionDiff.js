@@ -19,7 +19,7 @@ export function nextSessionOf(state, today) {
     const w = coachPlanWeek(state, getWeekStart(plan.date), today);
     return coachBuildCustomSession(state, plan.questIds, plan.date, {
       dayStyle: dayStylesOf(coach, plan.date), exStyles: exStylesOf(coach, plan.date), deload: w.deload, matchWeek: w.matchInWeek,
-      sets: plan.sets, repeats: plan.repeats, base: plan.base, targets: plan.targets,
+      sets: plan.sets, repeats: plan.repeats, base: plan.base, duo: plan.duo, targets: plan.targets,
     });
   }
   const ov = coachOverview(state, today);

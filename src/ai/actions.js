@@ -12,7 +12,7 @@ import { GOAL_GUIDES } from '../data/methodSources';
 import { setupGoal, startGesture } from '../coach/goalSetup';
 import { makeQuestFromCatalog } from '../lib/questFactory';
 import { METHODS, methodFits } from '../coach/methods';
-import { MAX_REPEATS, REPEAT_STYLES } from '../coach/sessions';
+import { MAX_REPEATS, REPEAT_STYLES, keepSession } from '../coach/sessions';
 import { GOAL_KINDS } from '../coach/goal';
 import { MAX_EXTRA_GOALS, extraGoals, sameGoal } from '../coach/goals';
 import { COACH_ARENAS } from '../coach/settings';
@@ -413,19 +413,16 @@ export function applyAction(state, a, today) {
       x = { ...x, exercises: exs };
       // séries et reps de la séance proposée gardées (comme « Personnaliser ») : « session » choisit la liste et l'ordre,
       // jamais les séries (Gabin : « il augmente mes séries alors que je ne lui ai rien demandé ») ; séries et reps = adjust
-      const shown = {};
-      try { const cur = nextSessionOf(state, today); ((cur && cur.exercises) || []).forEach(e => { if (!e.repeat) shown[e.questId] = e; }); } catch (err) { /* séance impossible à calculer : sans base */ }
-      const base = {};
-      x.exercises.forEach(e => {
-        const c = shown[e.questId];
-        const reps = c && c.method !== 'max_test' ? (Array.isArray(c.baseReps) && c.baseReps.length ? c.baseReps : c.targetReps || []) : [];
-        if (reps.length) base[e.questId] = { reps: reps.slice() };
-      });
+      let kept = { base: {} };
+      try { kept = keepSession(state, nextSessionOf(state, today)); } catch (err) { /* séance impossible à calculer : sans base */ }
+      const base = Object.fromEntries(x.exercises.filter(e => kept.base[e.questId] && kept.base[e.questId].reps.length).map(e => [e.questId, kept.base[e.questId]]));
+      // séance à deux de ce jour-là : la liste changée reste une séance à deux (4.98.1)
+      const duo = kept.duo && coach.duos && coach.duos[x.date] && coach.duos[x.date].id === kept.duo.id ? { duo: kept.duo } : {};
       // façon de travailler donnée pour le premier passage : comme le crayon (coach.exStyles de ce jour)
       let exStyles = coach.exStyles;
       x.exercises.forEach(e => { if (e.style) exStyles = setExStyle({ ...coach, exStyles }, x.date, e.questId, e.style, today); });
       const repeats = x.repeats || [];
-      return withCoach({ plan: { date: x.date, questIds: x.exercises.map(e => e.questId), sets: {}, base, ...(repeats.length ? { repeats } : {}) }, ...(exStyles !== coach.exStyles ? { exStyles } : {}) });
+      return withCoach({ plan: { date: x.date, questIds: x.exercises.map(e => e.questId), sets: {}, base, ...duo, ...(repeats.length ? { repeats } : {}) }, ...(exStyles !== coach.exStyles ? { exStyles } : {}) });
     }
     case 'adjust':
       return {

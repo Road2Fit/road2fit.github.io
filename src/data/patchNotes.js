@@ -2,6 +2,16 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '4.98.1',
+    date: '2026-12-30',
+    title: 'Changer un exercice ne change plus les autres',
+    items: [
+      'Échanger un exercice dans ta prochaine séance ne recalcule plus les charges et les répétitions des autres.',
+      'Une séance à deux modifiée reste une séance à deux : mêmes séries et même repos.',
+      'À deux, tes répétitions et tes charges sont maintenant exactement celles que le coach te propose d’habitude, même avec un objectif de force.',
+    ],
+  },
+  {
     version: '4.98',
     date: '2026-12-30',
     title: 'Séance à deux : pour vos deux objectifs',

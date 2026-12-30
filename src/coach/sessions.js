@@ -393,7 +393,7 @@ export function coachBuildPlanned(state, slot, di, opts = {}) {
       const first = d.exercises.find(e => e.kind === 'load' && e.load >= 20);
       return {
         templateIdx: -1, templateId: 'Séance à deux', date: di.iso, exercises: d.exercises, estMin: d.estMin, estKcal, fillSuggestions: [], slot: coachSlotFor(getCoachSettings(state), di.iso), target: 0,
-        duo: { with: duo.with || '', theme: (duo.plan && duo.plan.theme) || 'auto' },
+        duo: { id: duo.id || '', v: duo.plan.v === 2 ? 2 : 1, with: duo.with || '', theme: (duo.plan && duo.plan.theme) || 'auto' },
         warmup: first ? `Échauffement conseillé sur « ${first.name} » : 1 × 8 à ${coachRound(first.load * 0.5, coachStep({ catalogId: '', name: first.name }, first.load))} kg, puis 1 × 4-5 à ${coachRound(first.load * 0.75, coachStep({ catalogId: '', name: first.name }, first.load))} kg.` : '',
         notes: [`Séance à deux${duo.with ? ` avec ${duo.with}` : ''} (${duoThemeLabel((duo.plan && duo.plan.theme) || 'auto').toLowerCase()}) : vous faites les mêmes exercices, dans le même ordre, avec les mêmes séries${duo.plan.v === 2 ? ' et le même repos. Chacun a ses répétitions et sa charge, tirées' : ' et répétitions. Chacun a sa charge, tirée'} de ses propres séances : alternez sur le même poste pendant les repos.`, ...(duo.plan.min && d.estMin < duo.plan.min - 10 ? [`Vous vouliez environ ${duo.plan.min} min, mais vos exercices ne remplissent que ${d.estMin} min sur ce thème : ajoutez des exercices à vos listes ou choisissez « Corps entier ».`] : [])],
       };
@@ -482,6 +482,30 @@ export function addRepeats(state, exercises, repeats, iso, { deload = false } = 
 }
 
 // Séance construite à la main par l'utilisateur (liste d'exercices + date choisie)
+// réglage de séries / reps de la personne (pas la charge) : s'il change après coup, il passe avant la séance de départ
+const setsChoice = q => { const o = (q && q.coachOverride) || {}; return JSON.stringify([o.sets || 0, o.reps || 0, o.repsDelta || 0]); };
+const loadChoice = q => { const o = (q && q.coachOverride) || {}; return o.load === undefined ? null : Number(o.load); };
+
+/**
+ * Ce qu'une séance personnalisée garde de la séance affichée (Personnaliser, Échanger) : séries et reps de chaque exercice.
+ * 4.98.1 (Gabin : « j'ai changé un exercice et ça m'a changé le squat ») : une séance à deux garde aussi son repos commun.
+ */
+export function keepSession(state, session) {
+  const sets = {};
+  const base = {};
+  const duo = session && session.duo ? session.duo : null;
+  ((session && session.exercises) || []).forEach(e => {
+    if (e.repeat) return;
+    sets[e.questId] = Number(e.baseSets) || e.sets;
+    if (e.method === 'max_test') return;
+    base[e.questId] = {
+      reps: (Array.isArray(e.baseReps) && e.baseReps.length ? e.baseReps : e.targetReps).slice(),
+      ...(duo ? { rest: e.restSec, choice: setsChoice((state.quests || []).find(q => q.id === e.questId)), ...(duo.v === 1 && e.kind === 'load' ? { load: e.load, loadChoice: loadChoice((state.quests || []).find(q => q.id === e.questId)) } : {}) } : {}),
+    };
+  });
+  return { sets, base, ...(duo ? { duo } : {}) };
+}
+
 export function coachBuildCustomSession(state, questIds, dateIso, opts = {}) {
   const byId = {};
   (state.quests || []).forEach(q => { byId[q.id] = q; });
@@ -504,6 +528,8 @@ export function coachBuildCustomSession(state, questIds, dateIso, opts = {}) {
       return { templateIdx: -1, templateId: 'Test de max', date: dateIso, exercises: t.exercises, notes: ['Ta liste d’exercices, en test de max.', ...t.notes], estMin: Math.round(sessionMinutes(t.exercises) + warmMin), estKcal, warmup: '', custom: true, style: 'max', styles: ['max'], maxTest: t.mode };
     }
   }
+  // séance à deux personnalisée : elle le reste tant que l'invitation n'est pas annulée
+  const duo = opts.duo && Object.values((state.coach && state.coach.duos) || {}).some(d => d && d.id === opts.duo.id) ? opts.duo : null;
   const exercises = quests.map(q => {
     const e = computeExerciseTarget(q, {
       ...profileOpts(state, dateIso),
@@ -530,6 +556,20 @@ export function coachBuildCustomSession(state, questIds, dateIso, opts = {}) {
     }
     // 4.60.6 : séance personnalisée à partir de la séance proposée : mêmes séries et reps (sauf réglage de la personne ensuite)
     const b = opts.base && opts.base[q.id];
+    if (duo) {
+      const same = b && Array.isArray(b.reps) && b.reps.length && !(e.manual && setsChoice(q) !== b.choice);
+      const n = Number(opts.sets && opts.sets[q.id]) || 3;
+      if (same) e.targetReps = b.reps.slice(0, 10).map(r => Math.max(1, Math.round(Number(r)) || 1));
+      else if (!e.manualSets) e.targetReps = Array.from({ length: Math.min(10, n) }, (_, i) => e.targetReps[Math.min(i, e.targetReps.length - 1)]);
+      if (same || !e.manualSets) { e.zones = undefined; e.fromBase = true; }
+      if (same && Number(b.load) > 0 && loadChoice(q) === b.loadChoice) e.load = Number(b.load);
+      e.sets = e.targetReps.length;
+      e.restSec = Number(b && b.rest) || Math.max(90, e.restSec);
+      e.manualSets = true;
+      e.duo = true;
+      if (!e.manual) { e.change = 'duo'; e.reason = `Séance à deux${duo.with ? ` avec ${duo.with}` : ''} : mêmes séries et même repos, ta charge et tes répétitions viennent de tes propres séances.`; }
+      return e;
+    }
     // (un réglage de séries / reps fait ensuite au crayon passe avant : manualSets ; charge ou aide réglées : la base reste)
     if (b && !e.manualSets && Array.isArray(b.reps) && b.reps.length) {
       e.targetReps = b.reps.slice(0, 10).map(r => Math.max(1, Math.round(Number(r)) || 1));
@@ -546,7 +586,11 @@ export function coachBuildCustomSession(state, questIds, dateIso, opts = {}) {
   });
   const maxNotes = [];
   const withTests = applyExMax(state, exercises, dateIso, exSt, maxNotes);
-  const meth = applyMethods(state, withTests, { iso: dateIso, deload: deloadOn, minutes: 0, dayStyle: styles.filter(x => x !== 'max'), exStyles: exSt });
+  const mOpts = { iso: dateIso, deload: deloadOn, minutes: 0, dayStyle: styles.filter(x => x !== 'max'), exStyles: exSt };
+  // à deux : séries simples, comme la séance de départ, sauf une façon de travailler choisie pour un exercice
+  const meth = duo
+    ? { exercises: withTests.flatMap(e => (exSt[e.questId] ? applyMethods(state, [e], mOpts).exercises : [{ ...e, method: 'straight', plan: null }])), notes: [] }
+    : applyMethods(state, withTests, mOpts);
   const exercisesM = addRepeats(state, meth.exercises, opts.repeats, dateIso, { deload: deloadOn });
   const w = Number(state.userWeightKg) || 82;
   const estMin = Math.round(coachEstimateMin(exercisesM) + testWarmMin(exercisesM));
@@ -558,5 +602,5 @@ export function coachBuildCustomSession(state, questIds, dateIso, opts = {}) {
   const warmup = first
     ? `Échauffement conseillé sur « ${first.name} » : 1 × 8 à ${coachRound(first.load * 0.5, coachStep({ catalogId: '', name: first.name }, first.load))} kg, puis 1 × 4-5 à ${coachRound(first.load * 0.75, coachStep({ catalogId: '', name: first.name }, first.load))} kg, avant la première série de travail.`
     : '';
-  return { templateIdx: -1, templateId: 'Perso', date: dateIso, exercises: exercisesM, notes: [...(opts.tired && !opts.deload ? ['Séance allégée (−10 % de charge, une série de moins) parce que tu as indiqué être fatigué aujourd’hui.'] : []), ...maxNotes, ...meth.notes], estMin, estKcal, warmup, custom: true };
+  return { templateIdx: -1, templateId: 'Perso', date: dateIso, exercises: exercisesM, notes: [...(opts.tired && !opts.deload ? ['Séance allégée (−10 % de charge, une série de moins) parce que tu as indiqué être fatigué aujourd’hui.'] : []), ...maxNotes, ...meth.notes], estMin, estKcal, warmup, custom: true, ...(duo ? { duo } : {}) };
 }

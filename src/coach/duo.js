@@ -17,7 +17,7 @@ import { getExperience } from './experience';
 import { computeExerciseTarget } from './targets';
 import { restFor } from './rest';
 import { sessionMinutes } from './methods';
-import { focusQuestIds, goalFor, methodKind, muscleGoalArenas, packQuestIds, powerGoal, sportGoal } from './goals';
+import { focusQuestIds, muscleGoalArenas, packQuestIds, powerGoal, sportGoal } from './goals';
 import { isTimedQuest } from '../lib/quests';
 
 export const DUO_THEMES = [
@@ -85,11 +85,9 @@ function duoQuests(state) {
 }
 export const duoPool = state => duoQuests(state).map(q => q.catalogId);
 
-/** Mon objectif du jour pour un exercice : le calcul habituel ; un objectif de force sur cet exercice = travail lourd. */
+/** Mon objectif du jour pour un exercice : EXACTEMENT le calcul habituel (4.98.1, Gabin : 3 × 3 à 70 kg au lieu de ses 9 reps à 60). */
 function ownTarget(state, q, iso) {
-  const opts = { ...profileOpts(state, iso), today: iso };
-  if (methodKind(goalFor(getCoachSettings(state), q.id)) === 'strength') opts.profile = 'puissance';
-  return computeExerciseTarget(q, opts);
+  return computeExerciseTarget(q, { ...profileOpts(state, iso), today: iso });
 }
 const lowReps = t => Math.max(1, Math.min(...(t.targetReps && t.targetReps.length ? t.targetReps : [8])));
 const ownReps = (state, quests, iso) => Object.fromEntries(quests.map(q => [q.catalogId, lowReps(ownTarget(state, q, iso))]));

@@ -75,4 +75,29 @@ describe('régler un exercice de sauts', () => {
     for (const k of Object.keys(before)) expect(after[k], k).toBe(before[k]);
     expect(h.errors).toEqual([]);
   }, 120000);
+  it('Échanger un exercice ne change pas les autres', async () => {
+    const vert = { ...box, id: 'q_vj', catalogId: 'ply_cmj', name: 'Saut Vertical', history: [{ id: 'v1', date: '2026-10-14', value: 0, sets: 4, reps: 10, setDetails: [10, 10, 10, 10], rpe: 7, note: '' }], goalSets: 4, goalReps: 10, setDetails: [10, 10, 10, 10] };
+    const big = { ...box, goalSets: 4, goalReps: 8, setDetails: [8, 8, 8, 8], history: [{ ...box.history[0], sets: 4, reps: 8, setDetails: [8, 8, 8, 8] }] };
+    const st = { ...DEMO_STATE, quests: [...DEMO_STATE.quests, big, vert], coach: { ...(DEMO_STATE.coach || {}), volleyDays: [], dayStyles: Object.fromEntries(['21', '22', '23', '24', '25', '26', '27'].map(d => [`2026-10-${d}`, 'plyo'])) } };
+    const h = await launch({ openCoach: true, storage: { rondoudou_save_v1: JSON.stringify(st), rondoudou_local_ts: '1' } });
+    open.push(h);
+    await advance(h, 300);
+    const lines = () => Object.fromEntries([...h.doc.querySelectorAll('[data-testid="next-ex"]')].map(x => [x.querySelector('p').textContent.trim(), x.querySelector('[data-testid="ex-line2"]').textContent]));
+    const before = lines();
+    expect(Object.keys(before).some(k => k.includes('Box Jump'))).toBe(true);
+    // échanger le DERNIER exercice sans avoir personnalisé la séance : les autres ne bougent pas (4.98.1)
+    const rows = [...h.doc.querySelectorAll('[data-testid="next-ex"]')];
+    const last = rows[rows.length - 1];
+    const gone = last.querySelector('p').textContent.trim();
+    await clickEl(h, last.querySelector('[data-testid="ex-adjust"]'));
+    await advance(h, 200);
+    await clickEl(h, byTest(h, 'ex-swap'));
+    await advance(h, 200);
+    await clickEl(h, byTest(h, 'swap-pick'));
+    await advance(h, 300);
+    const after = lines();
+    expect(after[gone]).toBeUndefined();
+    for (const k of Object.keys(before).filter(x => x !== gone)) expect(after[k], k).toBe(before[k]);
+    expect(h.errors).toEqual([]);
+  }, 120000);
 });
