@@ -30,6 +30,7 @@ import { SIDE_PLANK, canUnilateral, isPlank, isUnilateral, sideLabel, sideWord, 
 import { ExoPic } from './ExoPic';
 import { RpeGauge } from './RpeGauge';
 import { StepDone } from './StepDone';
+import { MachineSettings } from './MachineSettings';
 import { PlankSetZones, PlankSidesToggle } from './PlankSides';
 
 /** Rappel de la suite en deux morceaux (petit au-dessus, gros dessous) ; mis bout à bout = le texte d'origine. */
@@ -122,7 +123,7 @@ const chevron = deg => (
   </svg>
 );
 
-export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEnabled = true, aiForm = null, onFormFlag = null, heightCm = 0, pains = [], onTogglePain = null, swapChoices = () => [], onSwap = () => {}, onUndoSwap = () => {}, liveCoach = null, onPlankSides = null }) {
+export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEnabled = true, aiForm = null, onFormFlag = null, heightCm = 0, pains = [], onTogglePain = null, swapChoices = () => [], onSwap = () => {}, onUndoSwap = () => {}, liveCoach = null, onPlankSides = null, questOf = null, onMachine = null }) {
   const [now, setNow] = useState(Date.now());
   const [menu, setMenu] = useState(false);
   const [flash, setFlash] = useState(null); // 4.80 : étape franchie
@@ -442,6 +443,12 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
     </div>
   ) : null);
 
+  // 5.2 : réglages de la machine de l'exercice affiché (échauffement, série, repos avant de s'installer)
+  const machineEl = (quiet = true) => {
+    const mq = it && questOf ? questOf(it.baseId || it.questId) : null;
+    return mq && onMachine ? <MachineSettings key={mq.id} quest={mq} onSave={rows => onMachine(mq.id, rows)} quiet={quiet} /> : null;
+  };
+
   const chooseFeel = level => {
     setG(prev => {
       if (level !== 'low') return { ...prev, feel: level };
@@ -703,6 +710,7 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
                   </div>
                 );
               })()}
+              {d && !d.done.some(Boolean) && machineEl()}
               {restPlates && <PlatesDiagram total={restPlates} testId="rest-plates" className="w-full" />}
               {adapt && (
                 <div className="w-full bg-slate-900 border border-amber-500/50 rounded-2xl p-3 space-y-2" data-testid="guided-adapt">
@@ -745,6 +753,7 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
               )}
             </div>
             <div className="space-y-2">
+              {machineEl()}
               <button type="button" onClick={doneWarm} data-hero data-key="warm" className={big.replace('bg-pink-600 active:bg-pink-500', 'bg-amber-600 active:bg-amber-500')} data-testid="warm-done">Échauffement fait</button>
               <button type="button" onClick={() => patch(it.questId, { wskip: true })} className="w-full py-2 text-sm font-bold text-slate-400">Passer l’échauffement</button>
             </div>
@@ -783,6 +792,7 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
               )}
             </div>
             <div className="flex flex-col gap-2.5">
+              {!sw && !d.done.some(Boolean) && machineEl()}
               <div className="flex flex-row-reverse gap-2">
               {it.timed && sw ? (
                 <p className="flex-1 text-center text-7xl font-black text-white" data-testid="timed-chrono">{Math.min(holdStop || Infinity, Math.max(0, Math.floor((now - sw.start) / 1000)))} s{holdTarget > 0 && <span className="block text-xl text-slate-400 mt-1">{openHold ? `record à battre : ${holdTarget} s, tiens tant que tu peux` : `sur ${holdTarget} s`}</span>}</p>
@@ -951,6 +961,7 @@ export function GuidedSession({ g, setG, onFinish, onMinimize, onCancel, soundEn
             {it && screen !== 'summary' && (
               <>
                 <p className="text-sm font-black text-white text-center">{it.name}</p>
+                {machineEl(false)}
                 <div className="grid grid-cols-2 gap-2">
                   <button type="button" onClick={addSet} className="py-3 rounded-xl bg-slate-800 text-slate-100 font-bold text-sm">+ Série</button>
                   <button type="button" onClick={removeSet} className="py-3 rounded-xl bg-slate-800 text-slate-100 font-bold text-sm">− Série</button>

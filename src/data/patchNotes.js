@@ -2,6 +2,18 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '5.2',
+    date: '2026-12-31',
+    title: 'Les réglages de tes machines',
+    items: [
+      'Siège, dossier, coussins… Note les crans de chaque machine la première fois, et retrouve-les en t’installant.',
+      'Pendant la séance, ils s’affichent avant ta première série. Ensuite, ils restent dans le menu « … ».',
+      'Ils sont aussi dans la fiche de l’exercice. Tu peux ajouter un réglage à toi, ou dire « rien à régler ».',
+      'Machines guidées, Smith, poulies, vélo, rameur : chacune propose ses propres réglages.',
+      'Tu peux aussi le dire au coach IA : « mon siège est au cran 4 au leg curl ».',
+    ],
+  },
+  {
     version: '5.1.1',
     date: '2026-12-30',
     title: 'Ajouter un exercice, ce n’est pas l’avoir fait',

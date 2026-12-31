@@ -430,6 +430,10 @@ input[type="checkbox"]:disabled { opacity: 0.45; }
 .qp-track { height: 9px; }
 .qp-set { flex: 1 1 3rem; min-width: 3rem; height: 2.5rem; display: grid; place-items: center; font-size: 1.5rem; line-height: 1; border-radius: 0.7rem; color: #a3a3a3; background: #1d1d1d; border: 2px solid #3a3a3a; }
 .qp-set[data-on] { color: var(--neon, #fff); background: rgb(var(--neon-rgb, 244 114 182) / 0.13); border-color: var(--neon, rgb(var(--pink-500))); }
+.machine-bar { width: 100%; min-height: 2.75rem; display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.8rem; border-radius: 0.9rem; background: #1b1c1e; color: #e5e5e5; text-align: left; }
+.machine-bar[data-set] { background: rgb(var(--neon-rgb, 244 114 182) / 0.1); }
+.machine-list { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 0 0.9rem; font-size: 0.82rem; font-weight: 700; line-height: 1.35; }
+.machine-list b { font-size: 1.3rem; line-height: 1; font-weight: 400; color: var(--neon, #fff); }
 .qp-act { min-height: 3.6rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.2rem; border-radius: 0.9rem; background: #1d1d1d; border: 1px solid #333; color: #e5e5e5; font-size: 0.75rem; font-weight: 800; }
 .qp-act[aria-pressed="true"] { border: 2px solid var(--neon, rgb(var(--pink-500))); color: var(--neon, #fff); }
 
@@ -528,7 +532,7 @@ input[type="checkbox"]:disabled { opacity: 0.45; }
 :root[data-theme="neon"] :is(.poster, .quest-poster, .plan-poster, .plan-mini, .set-tile, .msg-card, .talk-card, .notice) {
   border-color: transparent; background: var(--mat); box-shadow: var(--mat-sh); }
 :root[data-theme="neon"] :is(div, section, article, button, details, li, label)[class*="border-slate-"][class*="bg-slate-95"]:not(.fixed),
-:root[data-theme="neon"] :is(.set-rows, .plan-steps > span, .qp-act, .qp-set:not([data-on]), .set-pill:not(.set-pill-done):not(.set-pill-now), .pose-btn:not([aria-checked="true"]), .cab-thumb:not([aria-pressed="true"])) {
+:root[data-theme="neon"] :is(.set-rows, .plan-steps > span, .machine-bar, .qp-act, .qp-set:not([data-on]), .set-pill:not(.set-pill-done):not(.set-pill-now), .pose-btn:not([aria-checked="true"]), .cab-thumb:not([aria-pressed="true"])) {
   border-color: transparent; background: rgb(0 0 0 / 0.3); box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.55), inset 0 -1px 0 rgb(255 255 255 / 0.05); }
 :root[data-theme="neon"] :is(button, a, label, span, div)[class*="border-slate-"][class*="bg-slate-8"]:not(.fixed) {
   border-color: transparent; background: rgb(255 255 255 / 0.075); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07); }

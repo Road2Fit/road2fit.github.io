@@ -32,6 +32,7 @@ import { useDerivedStats } from './hooks/useDerivedStats';
 import { useLevelCelebration } from './hooks/useLevelCelebration';
 import { useRankTrial } from './hooks/useRankTrial';
 import { useGameState } from './hooks/useGameState';
+import { withMachine } from './data/machines';
 import { useGuidedSession } from './hooks/useGuidedSession';
 import { useLevelUp } from './hooks/useLevelUp';
 import { useLogSession } from './hooks/useLogSession';
@@ -131,6 +132,7 @@ export function App() {
   // Ouvre un onglet depuis un bouton du haut de la page (gros bouton Coach, en-tête…) et fait défiler jusqu'à lui,
   // pour ne pas avoir à descendre à la main.
   const tabsRef = useRef(null);
+  const saveMachine = (id, rows) => setGameState(prev => withMachine(prev, id, rows)); // 5.2 : réglages de la machine
   const goToTab = tab => {
     setActiveTab(tab);
     const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -360,6 +362,8 @@ export function App() {
 {recap && <SessionRecap recap={recap} onClose={() => setRecap(null)} />}
 {guided && guidedOpen && (
 <GuidedSession
+questOf={id => gameState.quests.find(q => q.id === id) || null}
+onMachine={saveMachine}
 g={guided}
 setG={setGuided}
 onFinish={handleFinishGuided}
@@ -453,7 +457,7 @@ setGameState={setGameState}
       </main>
 
       {/* MODALE 1 : NOTER UNE SÉANCE */}
-      {log.logModalQuest && <LogSessionModal {...log} />}
+      {log.logModalQuest && <LogSessionModal {...log} machineQuest={gameState.quests.find(q => q.id === log.logModalQuest.id) || null} onMachine={saveMachine} />}
 
       {levelUp.levelUpModalQuest && <LevelUpModal {...levelUp} />}
 

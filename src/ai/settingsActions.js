@@ -4,6 +4,7 @@
 //  - settings : lieu et matériel, douleurs, séances à la maison, semaines allégées, périodisation, créneaux de salle, niveau,
 //    vrai 1RM même débutant, son, pseudo ;
 //  - exercise : mettre en pause / reprendre un exercice, noter un record réel, régler la charge ou l'aide du test de max.
+import { PARTS, cleanMachine } from '../data/machines';
 import { HOME_EQUIPMENT, PLACES } from '../coach/equipment';
 import { canUnilateral, canZones, zonesOf } from '../lib/unilateral';
 import { PAIN_MUSCLES, PAIN_ZONES, isSided, painLabel } from '../coach/pains';
@@ -120,6 +121,13 @@ export function normalizeExercise(x, state) {
     if (q.unit === 'kg') { const kg = num(x.record.kg, 1, 600); if (kg) o.record = { kg }; }
     else { const e = num(x.record.extraKg, 0, 200); const a = num(x.record.assistKg, 0, 150); if (e !== null) o.record = { extraKg: e }; else if (a !== null) o.record = { assistKg: a }; }
   }
+  // 5.2 : réglages de la machine : { siege: "4", … } ; null = effacer ce réglage ; les autres sont gardés
+  if (x.machine && typeof x.machine === 'object' && !Array.isArray(x.machine)) {
+    const rows = Object.entries(x.machine).slice(0, 12).filter(([, v]) => v === null || ['string', 'number'].includes(typeof v))
+      .map(([k, v]) => { const known = PARTS[k] ? k : Object.keys(PARTS).find(id => PARTS[id].toLowerCase() === k.trim().toLowerCase()); const own = (q.machine || []).find(m => m.label && m.label.toLowerCase() === k.trim().toLowerCase());
+        return { id: known || (own && own.id) || `c_${k.trim().toLowerCase().replace(/[^a-z0-9à-ÿ]+/g, '_').slice(0, 30)}`, label: k.trim().slice(0, 30), value: v === null ? '' : String(v) }; });
+    if (rows.length) o.machine = rows;
+  }
   if (has(x, 'maxTestLoad')) { const v = x.maxTestLoad === null ? null : num(x.maxTestLoad, 1, 600); if (v !== undefined && (v !== null || x.maxTestLoad === null)) o.maxTestLoad = v; }
   if (has(x, 'maxTestReps')) { const v = x.maxTestReps === null ? null : [1, 3, 5].includes(Number(x.maxTestReps)) ? Number(x.maxTestReps) : undefined; if (v !== undefined) o.maxTestReps = v; }
   if (has(x, 'maxTestAssist')) { const v = x.maxTestAssist === null ? null : num(x.maxTestAssist, -150, 150); if (v !== null || x.maxTestAssist === null) o.maxTestAssist = v; }
@@ -137,6 +145,7 @@ export function applyExercise(state, o, today) {
       let n = { ...q };
       if (o.paused !== undefined) n.paused = o.paused;
       if (has(o, 'maxTestLoad')) { if (o.maxTestLoad === null) delete n.maxTestLoad; else n.maxTestLoad = o.maxTestLoad; }
+      if (o.machine) n.machine = cleanMachine([...(q.machine || []).filter(m => !o.machine.some(r => r.id === m.id)), ...o.machine]);
       if (has(o, 'unilateral')) n.unilateral = o.unilateral;
       if (has(o, 'zones')) { if (o.zones === null) delete n.zones; else n.zones = o.zones; }
       if (has(o, 'maxTestReps')) { delete n.maxTestLoad; if (o.maxTestReps === null) delete n.maxTestReps; else n.maxTestReps = o.maxTestReps; }
@@ -152,6 +161,7 @@ export function exerciseLabel(o, state) {
   if (o.paused !== undefined) bits.push(o.paused ? 'en pause' : 'repris');
   if (o.record) bits.push(o.record.kg ? `record ${o.record.kg} kg` : o.record.extraKg !== undefined ? `record lesté +${o.record.extraKg} kg` : `record avec ${o.record.assistKg} kg d’aide`);
   if (has(o, 'maxTestLoad')) bits.push(o.maxTestLoad === null ? 'test de max : charge du coach' : `test de max à ${o.maxTestLoad} kg`);
+  if (o.machine) bits.push(`réglages machine : ${o.machine.map(r => `${(PARTS[r.id] || r.label).toLowerCase()} ${String(r.value).trim() || 'effacé'}`).join(', ')}`);
   if (has(o, 'unilateral')) bits.push(o.unilateral ? 'un côté puis l’autre à chaque série' : 'les deux côtés en même temps');
   if (has(o, 'zones')) bits.push(o.zones ? `séries : ${o.zones.center} au centre, ${o.zones.right} oblique droit, ${o.zones.left} oblique gauche` : 'séries sans répartition par zone');
   if (has(o, 'maxTestReps')) bits.push(o.maxTestReps === null ? 'test de max : type choisi par le coach' : `test de max en ${o.maxTestReps}RM`);

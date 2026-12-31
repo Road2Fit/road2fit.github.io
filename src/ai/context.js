@@ -17,6 +17,7 @@ import { coachDayInfo } from '../coach/planning';
 import { longTermText } from '../coach/longTerm';
 import { coachBuildCustomSession } from '../coach/sessions';
 import { planDuo } from '../coach/duo';
+import { machineText } from '../data/machines';
 import { equipmentLine } from '../coach/equipment';
 import { painsLine } from '../coach/pains';
 import { cardioLine } from '../coach/cardio';
@@ -73,7 +74,7 @@ export function exercisesText(state, { history = 3 } = {}) {
     const mesure = q.type === 'cardio' ? `cardio (${q.unit})` : q.unit === 'kg' ? `charge actuelle ${n1(q.currentValue)} kg` : timed ? 'durée en secondes' : Number(q.currentAssistanceKg) > 0 ? `poids du corps, aide actuelle ${n1(q.currentAssistanceKg)} kg` : Number(q.currentAssistanceKg) < 0 ? `poids du corps lesté, lest actuel ${n1(-q.currentAssistanceKg)} kg` : 'poids du corps (lest possible)';
     const goal = q.type === 'cardio' ? '' : `, objectif ${q.goalSets || 3}x${q.goalReps || 8}${timed ? ' s' : ''}${q.unit === 'kg' && q.goalValue ? ` (cible ${n1(q.goalValue)} kg)` : ''}`;
     const last = history ? coachRealEntries(q).slice(-history).map(e => entryText(q, e)).join(' ; ') : '';
-    return `- ${q.id} | ${q.name} | ${q.type === 'cardio' ? 'cardio' : arenaOf(q)} | ${mesure}${goal}${last ? ` | dernières séances : ${last}` : ''}`;
+    return `- ${q.id} | ${q.name} | ${q.type === 'cardio' ? 'cardio' : arenaOf(q)} | ${mesure}${goal}${machineText(q) ? ` | réglages machine : ${machineText(q)}` : ''}${last ? ` | dernières séances : ${last}` : ''}`;
   }).join('\n');
 }
 

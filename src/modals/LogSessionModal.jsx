@@ -8,6 +8,7 @@ import { X } from '../icons';
 import { isStartEntry, isTimedQuest, repUnit } from '../lib/quests';
 import { fmtCm, perfOf, perfTarget } from '../data/perfMeasure';
 import { isPlank, nextZone, zoneLabel } from '../lib/unilateral';
+import { MachineSettings } from '../components/MachineSettings';
 import { PlankSidesToggle } from '../components/PlankSides';
 
 export function LogSessionModal({
@@ -17,7 +18,7 @@ export function LogSessionModal({
   logUniformSets, logUseAssistance, logValue, setLogAssistanceKg, setLogDate, setLogDurationMin,
   setLogElevationM, logCardioInput, setLogCardioInput, cardioFigures, setLogEntryMode, setLogModalQuest, setLogNote, setLogUseAssistance, setLogValue,
   logRpe, logRpeSet, chooseLogRpe, logPerf = '', setLogPerf = () => {},
-  logZones = null, setLogZones = () => {}, togglePlankSides = () => {},
+  logZones = null, setLogZones = () => {}, togglePlankSides = () => {}, machineQuest = null, onMachine = null,
 }) {
   const perf = logModalQuest && logModalQuest.type === 'strength' ? perfOf(logModalQuest) : null;
   const perfT = perf ? perfTarget(logModalQuest) : null;
@@ -43,6 +44,8 @@ export function LogSessionModal({
             <X className="w-5 h-5" />
           </button>
         </div>
+
+        <MachineSettings quest={machineQuest} onSave={onMachine ? rows => onMachine(machineQuest.id, rows) : null} quiet />
 
         {(() => {
           const hs = (logModalQuest.history || []).filter(h => !isStartEntry(h));

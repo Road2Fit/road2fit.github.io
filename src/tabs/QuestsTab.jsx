@@ -17,6 +17,8 @@ import { assistText } from '../lib/assist';
 import { Plus, Trash2 } from '../icons';
 import { cardioHasElevation, formatPaceAndSpeed } from '../lib/calories';
 import { evaluateQuestProgress } from '../lib/progress';
+import { MachineSettings } from '../components/MachineSettings';
+import { withMachine } from '../data/machines';
 import { doneEntries, getSetDetailsArray, isTimedQuest, repUnit } from '../lib/quests';
 import { cleanText, pick } from '../edition';
 import { arenaLabel, hasArena } from '../data/muscles';
@@ -117,6 +119,8 @@ export function QuestsTab({
                       <span>Objectif atteint ! Passer au niveau {questLevel + 1}</span>
                     </button>
                   )}
+
+                  <MachineSettings key={quest.id} quest={quest} onSave={setGameState ? rows => setGameState(prev => withMachine(prev, quest.id, rows)) : null} className="mt-3" />
 
                   <button onClick={() => { setOpenId(null); openLogModal(quest); }} data-hero data-key className="mt-4 w-full py-3.5 rounded-2xl bg-pink-600 text-white text-xl font-black">Noter la séance</button>
                   <div className="mt-2.5 grid grid-cols-3 gap-2">
