@@ -260,6 +260,7 @@ function legFront(C, L, SHP, h, k, a, f, back, act, hang, evert = 0) {
     if (L.items && L.items.knees) s += circ(k, C.f ? 14.6 : 16.6, L.items.knees.c);
   }
   const kk = C.f ? 0.9 : 1; const T = (t, w) => ft(t, w * kk); const Sn = (t, w) => fs(t, w * kk);
+  if (act.addu) s += muscle([T(0.1, -3), T(0.16, -10), T(0.36, -14.5), T(0.6, -13), T(0.82, -9), T(0.62, -5), T(0.34, -4)], act.addu, [[T(0.18, -6), T(0.42, -9.5), T(0.7, -9)]]);
   if (!back) {
     s += muscle([T(0.14, 8), T(0.3, 16.5), T(0.55, 16), T(0.78, 12), T(0.84, 7), T(0.6, 5), T(0.3, 4)], act.quad, [[T(0.24, 10), T(0.5, 12), T(0.78, 9)]]);
     s += muscle([T(0.08, 3), T(0.2, 5), T(0.5, 5.5), T(0.76, 3.5), T(0.8, 0), T(0.72, -3.5), T(0.45, -6), T(0.2, -5)], act.quad, [[T(0.16, 0), T(0.45, 0), T(0.74, 0)]]);
@@ -344,6 +345,7 @@ export function drawFront({ L, f, pose, back, act, br, hand, noLegs, shorts, noH
   if (!noLegs || shorts) {
     const e = L.bottom === 'joggers' ? 5 : L.bottom === 'shorts' || !L.bottom ? 3 : 1; const W = [[13, -17], [30, -14], [B.hip + e, 4], [B.hip + e * 0.5, 16], [0, 12]];
     s += P(mir(W), C.bot) + S(curve([p(B.hip + 0.6, 15), p(0, 11), p(-B.hip - 0.6, 15)], false), '#fff', 3, 'opacity=".22"') + S(`M${p(0, 7).map(r)}L${p(0, -13).map(r)}`, '#070a18', 2, 'opacity=".4"');
+    if (act.gmed) s += both(d => muscle([p((B.hip2 - 1) * d, 24), p((B.hip + e - 1) * d, 10), p((B.hip + e - 1) * d, -4), p((B.hip - 8) * d, -5), p((B.hip - 13) * d, 8), p((B.hip2 - 9) * d, 21)], act.gmed, [[p((B.hip2 - 4) * d, 19), p((B.hip - 3) * d, 8), p((B.hip - 3) * d, -1)]]));
     if (back) s += both(d => S(curve([p(4 * d, -14), p(16 * d, -19), p((B.hip - 5) * d, -12)], false), '#070a18', 1.8, 'opacity=".35"') + muscle([p(2 * d, 7), p(16 * d, 11), p((B.hip - 1) * d, 2), p((B.hip - 2) * d, -12), p(17 * d, -19), p(3 * d, -14)], act.glute, [[p(5 * d, 4), p(17 * d, -2), p((B.hip - 5) * d, -8)], [p(5 * d, -4), p(15 * d, -10), p(24 * d, -14)]]));
   }
   const g = it.waist;

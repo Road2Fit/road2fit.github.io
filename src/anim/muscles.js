@@ -9,9 +9,10 @@ const RULES = [
   [/dorsa|trapez|rhomboi|lombaire|bas du dos|haut du dos|\bdos\b|erecteur|dentele/, 'back'],
   [/abdo|oblique|transverse|gainage|tronc|sangle|core|psoas|flechisseur/, 'core'],
   [/fessier|glute/, 'glutes'],
+  [/abducteur/, 'abductors'], // 5.2.1 : côté des hanches et fessiers (avant : cuisses, on croyait voir les adducteurs)
+  [/adducteur/, 'adductors'], // intérieur des cuisses
   [/quadriceps|quadri|cuisse/, 'quads'],
   [/ischio|arriere de cuisse|arriere des cuisses/, 'hams'],
-  [/adducteur|abducteur/, 'quads'],
   [/mollet|soleaire|jumeau|tibial/, 'calves'],
 ];
 

@@ -132,16 +132,20 @@ export function legCurl({ lying = false }) {
   };
 }
 
-// ---------------- Adducteurs / abducteurs (vue de face, assis) ----------------
-export function hipMachine({ adduct = true }) {
+// ---------------- Adducteurs / abducteurs (assis ; 5.2.1 : coussins du bon côté du genou, abducteurs vus de dos) ----------------
+export function hipMachine({ adduct = true, back = false }) {
   const c = 160;
   const hy = 150;
-  const open = { c, hipY: hy, hand: [c + 24, hy - 14], handBend: 1, knee: [c + 42, hy + 8] };
-  const closed = { c, hipY: hy, hand: [c + 24, hy - 14], handBend: 1, knee: [c + 12, hy + 8] };
+  const mk = x => ({ c, hipY: hy, hand: [c + 30, hy - 6], handBend: 1, knee: [c + x, hy + 8] });
+  const [open, closed] = [mk(46), mk(adduct ? 15 : 13)];
+  const lat = adduct ? -12 : 12; // intérieur des genoux (on serre) / extérieur (on pousse)
+  const seat = pad([c - 28, hy + 12], [c + 28, hy + 12], 10);
+  const post = line([c, hy + 16], [c, G - 4], 4, '#334155');
   return {
-    view: 'front', keys: adduct ? [open, closed] : [closed, open], trace: 'knee', loop: 'pingpong',
-    equip: [pad([c - 28, hy + 12], [c + 28, hy + 12], 10), pad([c - 14, hy - 62], [c + 14, hy - 62], 9, true), line([c, hy + 16], [c, G - 4], 4, '#334155'), rect(c - 50, G - 6, 100, 6, '#334155', 2), plates(40, 60, 18, 100, 3)],
-    follow: [{ k: 'padAt', at: 'knee', dx: -4, dy: -6, w: 8, h: 22 }],
+    view: 'front', back, keys: adduct ? [open, closed] : [closed, open], trace: 'knee', loop: 'pingpong',
+    // de dos : le dossier est retiré du dessin (il cacherait les fessiers), le siège passe devant les jambes
+    equip: [...(back ? [] : [seat, pad([c - 14, hy - 62], [c + 14, hy - 62], 9, true)]), back ? { ...post, front: true } : post, ...(back ? [{ ...seat, front: true }] : []), rect(c - 50, G - 6, 100, 6, '#334155', 2), plates(40, 60, 18, 100, 3)],
+    follow: [{ k: 'padAt', at: 'knee', lat, dy: -9, w: 9, h: 24 }],
   };
 }
 

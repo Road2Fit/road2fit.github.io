@@ -2,6 +2,16 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '5.2.1',
+    date: '2026-12-31',
+    title: 'Abducteurs : l’animation corrigée',
+    items: [
+      'Machine à abducteurs : l’animation se voit maintenant de dos, avec les fessiers en rouge et les coussins à l’extérieur des genoux. La vue de face reste disponible.',
+      'Tous les exercices d’abducteurs montrent le côté des hanches et les fessiers, plus les cuisses.',
+      'Exercices d’adducteurs vus de face : c’est l’intérieur des cuisses qui s’allume.',
+    ],
+  },
+  {
     version: '5.2',
     date: '2026-12-31',
     title: 'Les réglages de tes machines',

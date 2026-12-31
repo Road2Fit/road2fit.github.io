@@ -107,10 +107,11 @@ const Stage = ({ scene, ghost, label, L, html, bare, fit }) => {
 const groundShadow = (x, w, o = 0.8) => `<ellipse cx="${rNum(x)}" cy="202.5" rx="${rNum(w)}" ry="${rNum(Math.min(6, w * 0.13))}" fill="url(#r2f-sh)" opacity="${rNum(o)}"/>`;
 
 /** Effort de chaque muscle (0 à 1) d'après les zones de la fiche. */
-const ACT = { chest: ['chest'], shoulder: ['delt'], biceps: ['bic'], triceps: ['tri'], forearm: ['farm'], back: ['lat', 'trap'], core: ['core'], glutes: ['glute'], quads: ['quad'], hams: ['ham'], calves: ['calf'] };
-function actsOf(muscles, effort) {
-  const a = { chest: 0, delt: 0, bic: 0, tri: 0, farm: 0, lat: 0, trap: 0, core: 0, glute: 0, quad: 0, ham: 0, calf: 0 };
+const ACT = { chest: ['chest'], shoulder: ['delt'], biceps: ['bic'], triceps: ['tri'], forearm: ['farm'], back: ['lat', 'trap'], core: ['core'], glutes: ['glute'], quads: ['quad'], hams: ['ham'], calves: ['calf'], abductors: ['gmed', 'glute'], adductors: ['addu'] };
+function actsOf(muscles, effort, side = false) {
+  const a = { chest: 0, delt: 0, bic: 0, tri: 0, farm: 0, lat: 0, trap: 0, core: 0, glute: 0, quad: 0, ham: 0, calf: 0, gmed: 0, addu: 0 };
   muscles.forEach(({ z, lvl }) => (ACT[z] || []).forEach(k => { a[k] = Math.max(a[k], Math.min(1, lvl * (0.2 + 0.8 * effort))); }));
+  if (side) a.quad = Math.max(a.quad, a.addu); // de profil, l'intérieur de la cuisse ne se voit pas
   return a;
 }
 
@@ -148,7 +149,7 @@ function sideHtml({ scene, pose, tr, muscles, ghost, L, effort, br }) {
   const farWrist = j.farWrist || (farHand && farHand.end) || j.wrist;
   const farMode = scene.farHands || (j.farElbow || farHand ? (farWrist[1] > 187 ? 'flat' : 'open') : hand);
   const atFist = fol.some(e => e.at === 'fist');
-  const d = drawSide({ L, j, pose, supine: !!scene.supine, act: actsOf(muscles, effort), br, hand: atFist ? 'fist' : hand, fist: j.fist, farHandMode: atFist ? 'none' : farMode, farHand, armSign: armSignOf(scene, j), round: pose.round || 0, shut: false });
+  const d = drawSide({ L, j, pose, supine: !!scene.supine, act: actsOf(muscles, effort, true), br, hand: atFist ? 'fist' : hand, fist: j.fist, farHandMode: atFist ? 'none' : farMode, farHand, armSign: armSignOf(scene, j), round: pose.round || 0, shut: false });
   const low = [j.hip, j.shoulder, j.knee, j.ankle, j.toe, j.farAnkle].filter(Boolean); const x0 = Math.min(...low.map(p => p[0])); const x1 = Math.max(...low.map(p => p[0])); const hgt = 200 - Math.max(...low.map(p => p[1]));
   let s = '';
   if (!ghost) s += (scene.noFloor ? '' : groundShadow((x0 + x1) / 2, Math.max(26, (x1 - x0) / 2 + 12) * (1 - Math.min(0.35, hgt / 300)), Math.max(0.35, 0.95 - hgt / 130))) + (scene.equip || []).filter(e => !e.front).map(fixed).join('');
@@ -175,6 +176,7 @@ function frontHtml({ scene, pose, traces, muscles, ghost, L, effort, br }) {
   const each = (e, fn) => sides.map((sd, k) => {
     if ((e.side === 'R' && k === 0) || (e.side === 'L' && k === 1)) return '';
     const m = x => (k === 0 ? 2 * f.c - x : x); // la gauche est le miroir de la droite
+    if (e.k === 'padAt' && e.lat !== undefined) return fn({ ...e, dx: (k === 0 ? -e.lat : e.lat) - e.w / 2 }, sd); // coussin symétrique : lat > 0 = extérieur du genou
     return fn(e.from ? { ...e, from: unlean([e.fix ? e.from[0] : m(e.from[0]), e.from[1]], f, pose, scene) } : e.pivot ? { ...e, pivot: [m(e.pivot[0]), e.pivot[1]] } : e, sd);
   }).join('');
   const others = fol.filter(e => !bars.includes(e)); const behind = others.filter(e => isBehind(e) && !e.under).map(e => each(e, follow)).join(''); const front = others.filter(e => !isBehind(e));

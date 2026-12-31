@@ -566,7 +566,7 @@ export const FAMILIES = {
     p: ['Rapproche les genoux', 'Reviens en contrôle'],
   },
   abductors: {
-    m: 'Abducteurs, moyen fessier',
+    m: 'Abducteurs (côté des hanches), fessiers',
     s: ['Dos plaqué, coussins sur l’extérieur des genoux.', 'Choisis la charge avec la goupille.'],
     g: ['Écarte les genoux vers l’extérieur sans bouger le bassin.', 'Reviens lentement.'],
     e: ['Balancer le buste.', 'Charge trop lourde.'],
