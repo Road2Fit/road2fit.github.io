@@ -30,4 +30,6 @@ export const packQuestIds = coach => [...new Set(allGoals(coach).filter(g => Arr
 export const powerGoal = coach => allGoals(coach).find(g => g.kind === 'power' || (g.kind === 'health' && g.power)) || null;
 /** 4.65 (Gabin : « 3 répétitions à 100 kg au squat ») : répétitions visées à une charge donnée. Lourd (≤ 6 reps) = travail de force. */
 export const goalLoad = g => (g && g.kind === 'reps' && Number(g.load) > 0 ? Number(g.load) : 0);
+/** 5.7 : exercices avec un objectif de FORCE (max visé, ou ≤ 6 reps à une charge donnée) : travaillés lourd, quel que soit le cycle. */
+export const strengthQuestIds = coach => [...new Set(allGoals(coach).filter(g => g.questId && methodKind(g) === 'strength').map(g => g.questId))];
 export const methodKind = g => (!g ? null : goalLoad(g) && (!Number(g.target) || Number(g.target) <= 6) ? 'strength' : g.kind);

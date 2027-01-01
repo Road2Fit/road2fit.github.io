@@ -108,6 +108,7 @@ function CoachChatBody({ gameState, setGameState, overview, duo = null, ask = ''
   if (status === 'no_service') return null;
   const today = getTodayISODate();
   const memory = getCoachSettings(gameState).memory || [];
+  const insights = getCoachSettings(gameState).insights || []; // 5.7 : conclusions de ses relectures de séance
 
   const card = (children, { hello = '', foot = null, tabs = null } = {}) => (
     <section data-testid="coach-chat" className="talk h-full flex flex-col sm:rounded-2xl" data-swipe="talk">
@@ -134,8 +135,8 @@ function CoachChatBody({ gameState, setGameState, overview, duo = null, ask = ''
   if (status === 'no_consent') {
     return card(
       <div className="space-y-2">
-        <p className="text-xs text-slate-300">Pour te répondre, le coach IA reçoit tes exercices, tes séances récentes et les réglages du coach. Jamais tes photos, ton e-mail, ton mot de passe ni tes notes de pesée. Tu peux le couper quand tu veux.</p>
-        <button type="button" data-testid="ai-consent" onClick={() => setGameState(prev => ({ ...prev, aiConsent: true }))} className="w-full py-3 rounded-xl bg-pink-600 text-white text-sm font-black"><Art name="sparkle" size={18} />Activer le coach intelligent</button>
+        <p className="text-xs text-slate-300">Pour te répondre, et pour relire tout seul tes prochaines séances, le coach IA reçoit tes exercices, tes séances récentes, les réglages du coach, ton âge, ta taille, ton poids et tes douleurs signalées. Jamais tes photos, ton e-mail, ton mot de passe ni tes notes de pesée. Tu peux le couper quand tu veux.</p>
+        <button type="button" data-testid="ai-consent" onClick={() => setGameState(prev => ({ ...prev, aiConsent: true, coach: { ...getCoachSettings(prev), aiReview: getCoachSettings(prev).aiReview !== false } }))} className="w-full py-3 rounded-xl bg-pink-600 text-white text-sm font-black"><Art name="sparkle" size={18} />Activer le coach intelligent</button>
       </div>, { hello: 'Salut ! Tu me parles, je règle ton entraînement.' }
     );
   }
@@ -251,6 +252,7 @@ function CoachChatBody({ gameState, setGameState, overview, duo = null, ask = ''
   };
   const lastApplied = msgs.reduce((k, m, j) => (m.status === 'applied' && m.undo ? j : k), -1);
   const upcoming = (() => { try { return upcomingSessions(gameState, today, overview, 3); } catch { return []; } })();
+  const dropInsight = id => setGameState(prev => ({ ...prev, coach: { ...getCoachSettings(prev), insights: (getCoachSettings(prev).insights || []).filter(x => x.id !== id) } }));
   const forget = id => setGameState(prev => ({ ...prev, coach: { ...getCoachSettings(prev), memory: (getCoachSettings(prev).memory || []).filter(x => x.id !== id) } }));
   const shown = msgs.slice(-8);
   const offset = msgs.length - shown.length;
@@ -336,6 +338,19 @@ function CoachChatBody({ gameState, setGameState, overview, duo = null, ask = ''
           </li>
         ))}
       </ul>
+      {insights.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-sm font-black text-white">Ses conclusions sur ton entraînement</p>
+          <ul className="text-sm space-y-2" data-testid="coach-insights">
+            {insights.map(m => (
+              <li key={m.id} className="flex items-start justify-between gap-2 text-slate-100 rounded-xl border border-slate-700 bg-slate-900 pl-3 py-2">
+                <span>{cleanText(m.text)}</span>
+                <button type="button" onClick={() => dropInsight(m.id)} aria-label="Oublier" className="text-slate-400 font-bold px-3">✕</button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="flex flex-wrap gap-2 text-xs">
         {msgs.length > 0 && <button type="button" onClick={() => setMsgs([])} className="px-3 py-2.5 rounded-xl bg-slate-800 text-slate-200 font-bold">Effacer la discussion</button>}
         <button type="button" onClick={() => { if (window.confirm('Couper le coach intelligent ? Plus rien ne lui sera envoyé.')) setGameState(prev => ({ ...prev, aiConsent: false })); }} className="px-3 py-2.5 rounded-xl bg-slate-800 text-slate-200 font-bold">Couper le coach intelligent</button>

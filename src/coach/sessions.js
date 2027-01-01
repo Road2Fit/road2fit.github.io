@@ -12,6 +12,7 @@ import { composeTemplates, computeExerciseTarget } from './targets';
 import { MATCH_LEG_SETS, MAX_PER_MUSCLE, busiest, chooseExercises, pushPull, sessionLimits, totalSets, weakSide } from './choice';
 
 import { profileOpts } from './profiles';
+import { applyChanges, reviewFor, reviewSig, selfReview } from './review';
 import { applyMethods } from './methodChoice';
 import { restFor } from './rest';
 import { exerciseMinutes, sessionMinutes, setWorkSec } from './methods';
@@ -413,8 +414,47 @@ function coachBuildTypedSession(state, type, di, opts = {}) {
   return { templateIdx: -1, templateId: COACH_TYPES[tp].label, type: tp, typeLabel: COACH_TYPES[tp].label, date: di.iso, ...r };
 }
 
+/** Durée, calories et échauffement d'une séance dont les exercices ont été corrigés. */
+export function refreshSession(state, s) {
+  const w = Number(state.userWeightKg) || 82;
+  const first = s.exercises.find(e => e.kind === 'load' && e.load >= 20 && e.method !== 'max_test');
+  const at = k => coachRound(first.load * k, coachStep({ catalogId: '', name: first.name }, first.load));
+  return {
+    ...s,
+    estMin: Math.round(coachEstimateMin(s.exercises) + testWarmMin(s.exercises)),
+    estKcal: s.exercises.reduce((sum, e) => sum + calculateStrengthCalories({ unit: e.unit, timed: !!e.timed, weightKg: e.kind === 'load' ? e.load : 0, assistanceKg: e.kind === 'assisted' ? e.assist : 0, setDetails: e.targetReps, rpe: 7, userWeightKg: w }), 0),
+    warmup: first ? `Échauffement conseillé sur « ${first.name} » : 1 × 8 à ${at(0.5)} kg, puis 1 × 4-5 à ${at(0.75)} kg, avant la première série de travail.` : '',
+  };
+}
+/** Exercices que la relecture peut proposer ce jour-là : faisables, pas en pause, muscles reposés, jambes permises. */
+export function reviewAllowed(state, iso, di, session) {
+  const arenas = session.type && COACH_TYPES[session.type] ? COACH_TYPES[session.type].arenas : null;
+  const side = session.type && COACH_TYPES[session.type] ? COACH_TYPES[session.type].side : null;
+  const list = coachableQuests(state, iso).filter(q => q.type === 'strength' && q.goalMode !== 'free_mode' && !q.paused && sideOk(side, q)
+    && (!arenas || arenas.includes(arenaOf(q))) && (di.legsOk !== false || !isLegArena(arenaOf(q)) || session.exercises.some(e => isLegArena(e.arena))));
+  return new Set(restMuscles(state, list, iso, []).map(q => q.id));
+}
+// 5.7 : toute séance proposée est relue avant d'être montrée : règles de l'appli, puis relecture du coach IA si elle existe
+function reviewed(state, s, slot, di, opts) {
+  if (!s || !s.exercises || !s.exercises.length || s.duo || s.maxTest) return s;
+  const key = slot.iso || di.iso;
+  const exStyles = exStylesOf(state.coach, key);
+  const light = !!(opts.deload || opts.tired);
+  const ctx = { iso: di.iso, light, deload: light, matchWeek: !!opts.matchWeek, exStyles, allowed: reviewAllowed(state, di.iso, di, s) };
+  const s0 = light ? { ...s, light: true } : s;
+  const own = applyChanges(state, s0, selfReview(state, s0, { exStyles }).changes, ctx);
+  const sig = reviewSig(state, own.session);
+  const ai = reviewFor(state, key, sig);
+  const r = ai && !ai.off ? applyChanges(state, own.session, ai.changes, ctx) : { session: own.session, applied: [] };
+  const out = own.applied.length || r.applied.length ? refreshSession(state, r.session) : r.session;
+  return { ...out, review: { key, sig, own: own.applied, ai: r.applied } };
+}
+
 // Construit la séance prévue (mode A/B ou mode 3 séances)
 export function coachBuildPlanned(state, slot, di, opts = {}) {
+  return reviewed(state, buildPlanned(state, slot, di, opts), slot, di, opts);
+}
+function buildPlanned(state, slot, di, opts = {}) {
   // thème choisi par la personne (4.36) : respecté même un jour où le coach éviterait les jambes, avec un avertissement
   const chosen = dayTypeOf(state.coach, slot.iso || di.iso);
   // façon de travailler (4.42) : jour « Pliométrie » choisi, ou jour de sauts prévu par le coach (coach.plyo.perWeek)
@@ -444,7 +484,7 @@ export function coachBuildPlanned(state, slot, di, opts = {}) {
   if (styles.includes('max') && !opts.noMax) {
     const t = coachBuildMaxTest(state, di, chosen, exStyles);
     if (t) return isHomeDay(state.coach, di.iso) && placeOf(state.coach) !== 'home' ? { ...t, home: true } : t;
-    const s0 = coachBuildPlanned(state, slot, di, { ...opts, noMax: true });
+    const s0 = buildPlanned(state, slot, di, { ...opts, noMax: true });
     return { ...s0, notes: ['Test de max prévu, mais aucun exercice à tester (pas encore pratiqué, ou tous passés à une autre façon de travailler) : séance normale aujourd’hui.', ...(s0.notes || []).filter(n => !/^Test de max prévu/.test(n))] };
   }
   if (plyoDay) opts = { ...opts, plyo: true };
@@ -544,6 +584,8 @@ export function keepSession(state, session) {
       // 5.5.1 (Gabin : « juste en cliquant sur modifier, ça change l'exercice ») : la façon de travailler est gardée aussi
       ...(duo ? {} : { m: e.method || 'straight', why: e.methodWhy || '', ...(e.fast ? { fast: true } : {}), ...(e.superset ? { ss: e.superset } : {}) }),
       reps: (Array.isArray(e.baseReps) && e.baseReps.length ? e.baseReps : e.targetReps).slice(),
+      // 5.7 : corrigé par la relecture : sa charge et sa raison suivent aussi (tant que l'exercice n'est pas refait ou réglé)
+      ...(!duo && e.change === 'review' ? { rv: e.reviewed || '', n: coachRealEntries((state.quests || []).find(q => q.id === e.questId) || {}).length, ...(e.kind === 'load' ? { load: e.load } : {}) } : {}),
       ...(duo ? { rest: e.restSec, choice: setsChoice((state.quests || []).find(q => q.id === e.questId)), ...(duo.v === 1 && e.kind === 'load' ? { load: e.load, loadChoice: loadChoice((state.quests || []).find(q => q.id === e.questId)) } : {}) } : {}),
     };
   });
@@ -615,13 +657,23 @@ export function coachBuildCustomSession(state, questIds, dateIso, opts = {}) {
       if (!e.manual) { e.change = 'duo'; e.reason = `Séance à deux${duo.with ? ` avec ${duo.with}` : ''} : mêmes séries et même repos, ta charge et tes répétitions viennent de tes propres séances.`; }
       return e;
     }
-    if (b && !duo) { if (b.fast) e.fast = true; if (b.m) e.kept = { m: b.m, why: b.why || '', ss: b.ss || null }; }
+    // 5.7 : séance gardée d'avant : 8 à 12 reps n'iraient plus avec la charge lourde d'un objectif de force
+    // (et correction du coach faite avant une nouvelle séance de l'exercice, ou charge réglée depuis : ses répétitions ne vont plus avec)
+    const stale = !!(b && b.rv !== undefined && (b.n !== coachRealEntries(q).length || (e.manual && e.kind === 'load')));
+    const old = stale || !!(b && e.heavy && b.rv === undefined && Array.isArray(b.reps) && Math.min(...b.reps.map(Number)) > 6);
+    if (b && !duo && !old) { if (b.fast) e.fast = true; if (b.m) e.kept = { m: b.m, why: b.why || '', ss: b.ss || null }; }
     // (un réglage de séries / reps fait ensuite au crayon passe avant : manualSets ; charge ou aide réglées : la base reste)
+    if (old) return e;
     if (b && !e.manualSets && Array.isArray(b.reps) && b.reps.length) {
       e.targetReps = b.reps.slice(0, 10).map(r => Math.max(1, Math.round(Number(r)) || 1));
       e.sets = e.targetReps.length;
       e.manualSets = true;
       e.fromBase = true;
+      if (b.rv !== undefined && !e.manual && b.n === coachRealEntries(q).length) {
+        if (Number(b.load) > 0 && e.kind === 'load') e.load = deloadOn ? Math.min(e.load, Number(b.load)) : Number(b.load);
+        e.restSec = restFor({ id: e.catalogId, name: e.name, reps: Math.min(...e.targetReps), timed: e.timed, compound: e.compound, arena: e.arena }).sec;
+        Object.assign(e, { change: 'review', reviewed: b.rv, reason: b.rv || e.reason });
+      }
       return e;
     }
     const want = opts.sets && Number(opts.sets[q.id]);
@@ -648,5 +700,5 @@ export function coachBuildCustomSession(state, questIds, dateIso, opts = {}) {
   const warmup = first
     ? `Échauffement conseillé sur « ${first.name} » : 1 × 8 à ${coachRound(first.load * 0.5, coachStep({ catalogId: '', name: first.name }, first.load))} kg, puis 1 × 4-5 à ${coachRound(first.load * 0.75, coachStep({ catalogId: '', name: first.name }, first.load))} kg, avant la première série de travail.`
     : '';
-  return { templateIdx: -1, templateId: 'Perso', date: dateIso, exercises: exercisesM, notes: [...(opts.tired && !opts.deload ? ['Séance allégée (−10 % de charge, une série de moins) parce que tu as indiqué être fatigué aujourd’hui.'] : []), ...maxNotes, ...meth.notes], estMin, estKcal, warmup, custom: true, ...(duo ? { duo } : {}) };
+  return { templateIdx: -1, templateId: 'Perso', date: dateIso, exercises: exercisesM, notes: [...(opts.tired && !opts.deload ? ['Séance allégée (−10 % de charge, une série de moins) parce que tu as indiqué être fatigué aujourd’hui.'] : []), ...maxNotes, ...meth.notes], estMin, estKcal, warmup, custom: true, ...(deloadOn ? { light: true } : {}), ...(duo ? { duo } : {}) };
 }

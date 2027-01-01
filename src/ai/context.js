@@ -161,6 +161,9 @@ export function coachContext(state, today, { overview } = {}) {
   const mem = Array.isArray(c.memory) ? c.memory : [];
   lines.push(`Ce que tu as retenu de la personne : ${mem.length ? mem.map(m => `[${m.id}] ${m.text}`).join(' ; ') : 'rien pour l’instant'}.`);
 
+  // 5.7 : conclusions tirées des relectures de séance : la discussion et la relecture disent la même chose
+  if ((c.insights || []).length) lines.push(`Tes conclusions d’entraînement, tirées de tes relectures de ses séances : ${c.insights.map(i => `(${i.at}) ${i.text}`).join(' ; ')}.`);
+
   try {
     const ov = overview || coachOverview(state, today);
     // 4.59 : séance personnalisée (coach.plan) : c'est elle que la personne voit et fera, pas la séance prévue d'origine

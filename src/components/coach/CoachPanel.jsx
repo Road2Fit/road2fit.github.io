@@ -8,8 +8,10 @@ import { coachBalance, coachDayAdvice, coachEta, coachMissed, coachMissedSession
 import { sessionFocus } from '../../coach/focus';
 import { coachDayInfo, coachPlanWeek, coachSlotFor } from '../../coach/planning';
 import { coachRateSession } from '../../coach/rating';
+import { applyChanges, selfReview } from '../../coach/review';
+import { useSessionReview } from '../../hooks/useSessionReview';
 import { planDuo } from '../../coach/duo';
-import { coachBuildCustomSession, coachBuildPlanned, keepSession } from '../../coach/sessions';
+import { coachBuildCustomSession, coachBuildPlanned, keepSession, reviewAllowed } from '../../coach/sessions';
 import { dayStylesOf, exStylesOf, setExStyle } from '../../coach/contraction';
 import { COACH_ARENAS, coachDow, coachRealEntries, coachRound, coachStep, getCoachSettings } from '../../coach/settings';
 import { profileOpts } from '../../coach/profiles';
@@ -70,7 +72,7 @@ const COACH_PAGES = [['seance', 'Séance', 'dumbbell'], ['semaine', 'Semaine', '
 
 export function CoachPanel({
   gameState, setGameState, onStartGuided, onOpenLevelUp, onAddExercise, onQuickCardio, onGoTab,
-  guidedActive, onResumeGuided, onClaimWeekly, duo = null,
+  guidedActive, onResumeGuided, onClaimWeekly, duo = null, setGameStateAuto = null, isLoaded = null,
 }) {
   // page du Coach ; une autre partie de l'appli peut en demander une (événement rondoufit-coach-page, ex. « Équilibre » depuis le profil)
   const [page, setPage] = useState(() => { const p = typeof window !== 'undefined' && window.__r2fCoachPage; if (p) window.__r2fCoachPage = null; return p || 'seance'; });
@@ -308,7 +310,7 @@ export function CoachPanel({
   const shownDate = plan ? plan.date : first ? first.iso : today;
   const rating = useMemo(
     () => (shownSession && (plan || ov.hasExercises) ? coachRateSession(gameState, shownSession) : null),
-    [gameState.quests, gameState.coach, shownSession && shownSession.date, shownSession && shownSession.exercises.map(e => e.questId).join(',')]
+    [gameState.quests, gameState.coach, shownSession && shownSession.date, shownSession && shownSession.exercises.map(e => `${e.questId}:${e.sets}:${e.targetReps[0]}:${e.load}`).join(',')]
   );
   // « Non, je continue sans l'appli » : la suite du programme n'est montrée qu'en aperçu
   const coachOff = !plan && programCoachOff(gameState, ov.program);
@@ -324,6 +326,35 @@ export function CoachPanel({
     const early = isHomeDay(coach, first.iso) ? { ...gameState, coach: { ...coach, homeDays: [...homeDaysOf(coach), today] } } : gameState;
     return coachBuildPlanned(early, first, coachDayInfo(today, coach), { deload: w0.deload, matchWeek: w0.matchInWeek, tired: tiredToday, minutes: shortMode ? 40 : undefined });
   })();
+  // 5.7 : relecture critique. Séance du coach : corrigée avant d'être montrée. Séance modifiée par la personne : corrections
+  // seulement PROPOSÉES (règle 5.5.1 : rien ne change tout seul).
+  const reviewCtx = shownSession ? { iso: shownSession.date || shownDate, light: !!shownSession.light, deload: !!shownSession.light, matchWeek: !!(planWeek && planWeek.matchInWeek), exStyles: exStylesOf(coach, shownDate), allowed: reviewAllowed(gameState, shownDate, coachDayInfo(shownDate, coach), shownSession) } : {};
+  // (séance de 40 min ou de fatigue : choix du moment, pas de demande ; la relecture de la séance normale est gardée)
+  const ai = useSessionReview({ gameState, setGameState, setGameStateAuto, isLoaded, ctx: reviewCtx, session: shownSession, plan, today, open: sheet === 'next', busy: guidedActive || coachOff || !!ov.program || shortMode || tiredToday });
+  const reviewUi = useMemo(() => {
+    if (!shownSession || !shownSession.exercises.length || coachOff || shownSession.duo || shownSession.maxTest || (ov.program && !plan)) return null;
+    const exStyles = exStylesOf(coach, shownDate);
+    const own = selfReview(gameState, shownSession, { exStyles });
+    if (!plan) {
+      const r = shownSession.review || { own: [], ai: [] };
+      const off = !!(ai.saved && ai.saved.off);
+      return { proposal: false, off, changes: [...r.own, ...r.ai], toggle: !!(ai.saved && ai.saved.changes.length), after: shownSession.exercises, done: ai.saved || r.own.length ? { n: r.own.length + r.ai.length } : null,
+        review: ai.saved || { points: own.points.filter(p => p.level !== 'warn'), ideas: own.ideas } };
+    }
+    const res = applyChanges(gameState, shownSession, ai.manual ? ai.manual.changes : own.changes, reviewCtx);
+    return { proposal: true, changes: res.applied, after: res.session.exercises, result: res.session, done: null, review: ai.manual || { points: own.points.filter(p => p.level !== 'warn'), ideas: own.ideas } };
+  }, [gameState.quests, gameState.coach, ai.manual, shownSession]);
+  const applyReview = () => setGameState(prev => {
+    const cs = getCoachSettings(prev);
+    if (!cs.plan || !reviewUi || !reviewUi.result) return prev;
+    return { ...prev, coach: { ...cs, plan: { ...cs.plan, questIds: reviewUi.result.exercises.filter(e => !e.repeat).map(e => e.questId), ...keepSession(prev, reviewUi.result) } } };
+  });
+  const toggleReview = () => setGameState(prev => {
+    const cs = getCoachSettings(prev);
+    const k = shownSession.review.key;
+    const r = (cs.reviews || {})[k];
+    return r ? { ...prev, coach: { ...cs, reviews: { ...cs.reviews, [k]: { ...r, off: !r.off } } } } : prev;
+  });
   const muscuToday = !coachOff && !!(shownSession && shownSession.exercises.length > 0 && sessionToStart && sessionToStart.exercises.length > 0 && shownDate === today);
   // Édition du plan personnalisé (mises à jour fonctionnelles pour éviter les écrasements)
   const patchPlan = fn =>
@@ -647,6 +678,10 @@ export function CoachPanel({
         planDate={planDate}
         planDayInfo={planDayInfo}
         planOrder={planOrder}
+        reviewUi={reviewUi}
+        ai={ai}
+        applyReview={applyReview}
+        toggleReview={toggleReview}
         planRemove={planRemove}
         rating={rating}
         sessionToStart={sessionToStart}
@@ -738,6 +773,14 @@ export function CoachPanel({
             })}
           </div>
         </div>
+
+        {/* RELECTURE PAR LE COACH IA (5.7) */}
+        {gameState.aiConsent && (
+          <label className="flex items-start gap-3 bg-slate-900 border border-slate-800 rounded-2xl p-4 text-xs" data-testid="ai-review-setting">
+            <input type="checkbox" checked={coach.aiReview === true} onChange={e => updateCoach({ aiReview: e.target.checked })} className="mt-0.5 w-5 h-5 shrink-0" />
+            <span><span className="block text-sm font-black text-white">Le coach IA relit chaque séance</span><span className="text-slate-400">Il la critique, la corrige et retient ses conclusions. Compte pour une demande par séance.</span></span>
+          </label>
+        )}
 
         {/* PROFIL DE TRAVAIL */}
         <CoachProfile coach={coach} state={gameState} today={today} updateCoach={updateCoach} w0={w0} />

@@ -171,6 +171,33 @@ const num = { type: "number" };
 const int = { type: "integer" };
 const obj = (properties: Record<string, unknown>) => ({ type: "object", properties, required: Object.keys(properties), additionalProperties: false });
 
+const REVIEW = `Tâche : relire avec un œil critique la séance que l'application va proposer, AVANT qu'elle soit faite, et la corriger si ça en vaut la peine. Tu n'es pas là pour féliciter : cherche ce qui cloche, puis décide.
+
+Raisonne dans cet ordre (champ « analysis », une phrase par étape, avec les chiffres fournis) :
+1. Objectifs : pour CHAQUE objectif de la personne, qu'est-ce qui le fait avancer dans cette séance ? Un objectif de force demande des séries lourdes (4 à 6 répétitions, environ 80 % du max ou plus, 1 à 2 répétitions en réserve). Un objectif de muscle demande assez de séries dans la semaine, près de l'échec. Un objectif de détente demande peu de sauts, tous à fond, en début de séance.
+2. Semaine : une petite dose aujourd'hui (2 séries) est-elle un défaut, ou un complément de ce qui a déjà été fait ? Regarde le total sur 7 jours par muscle, jamais la séance seule.
+3. Charge : est-elle cohérente avec les dernières séances (répétitions réussies, ressenti) et le max connu ? Ni trop facile, ni plus de 10 % d'un coup. Un vieux record ne vaut pas les dernières séances.
+4. Fatigue et calendrier : séance d'hier, sport, compétition, semaine allégée.
+5. Équilibre : poussée et tirage, tirage vertical ET horizontal, quadriceps et ischios.
+6. Ordre de priorité : si un seul changement devait être fait, lequel ? Ne propose que ce qui change vraiment le résultat.
+
+Repères vérifiés, les SEULS que tu peux citer : plus de séries par semaine = plus de muscle, effet clair jusqu'à environ 10 (Schoenfeld 2017) ; 12 à 20 chez les entraînés (Baz-Valle 2022) ; par séance, plus de gain détectable au-delà d'environ 2 séries directes pour la force et 11 par muscle pour la masse, à prendre avec prudence (Remmert 2026) ; on gagne le plus de force sur ce qu'on fait en premier (Nunes 2021) ; chaque grand muscle 2 fois par semaine (ACSM 2026). N'invente ni étude ni chiffre : sinon, dis simplement que c'est un repère pratique.
+
+Corrections (« changes », 0 à 4, les plus importantes d'abord ; une bonne séance n'en demande AUCUNE) :
+- set : questId, et seulement ce qui change parmi sets (1 à 6), reps (1 à 30, les mêmes à chaque série), load (kg). Mets 0 pour ce qui ne change pas.
+- swap : questId remplacé par newQuestId ; add : newQuestId ajouté ; drop : questId retiré. newQuestId vient UNIQUEMENT de la liste des exercices possibles ce jour-là.
+- why : une phrase simple, dite à la personne.
+- Un exercice « RÉGLÉ PAR LA PERSONNE » est intouchable : si son réglage te gêne, dis-le dans points. Ne retire jamais l'exercice d'un objectif. Ne change pas une séance allégée exprès, sauf pour l'alléger encore.
+- Ne refais pas une correction déjà faite par l'appli, et ne change pas un détail pour changer.
+- Séance « modifiée par la personne » : tes corrections lui seront proposées, elle choisira.
+
+ideas (0 à 2) : un exercice du catalogue qui manque vraiment à ses exercices (catalogId exact), jamais un exercice qu'elle a déjà. Une idée n'est PAS ajoutée à la séance : écris « je te propose » ou « pense à », jamais « j'ajoute ».
+
+Mémoire (« learn », 0 à 2) : des conclusions d'ENTRAÎNEMENT qui te resserviront aux prochaines relectures, précises et chiffrées (« Squat : lourd à partir de janvier, 3 x 5 ; son max estimé tourne autour de 80 kg malgré un record de 100 »). Jamais ce qui est déjà dans tes conclusions ou dans les données, jamais la santé ni la vie privée. « forget » : identifiants de tes conclusions devenues fausses ou dépassées. Sers-toi de tes conclusions passées : vérifie si ce que tu avais décidé a marché.
+
+verdict : une ou deux phrases pour la personne, franches et concrètes : ce que vaut la séance pour SES objectifs, et ce que tu as changé. points : 1 à 3 phrases courtes, les raisons qui comptent (dont la réponse à « est-ce que 2 séries suffisent ? » si c'est le cas). Écris comme à l'oral, sans identifiant technique, sans jargon, en disant « tu » (jamais « il » ou « elle » pour la personne, même dans learn). Ne dis « j'ai changé », « j'ajoute », « je passe » que pour ce qui est vraiment dans changes. Ne promets jamais que c'est sans risque.
+Douleur déclarée : prudence, jamais plus lourd sur cette zone.`;
+
 const NEW_EXERCISE = obj({
       name: str,
       category: { type: "string", enum: ["Dos", "Pectoraux", "Jambes", "Épaules & Bras", "Abdominaux"] },
@@ -238,6 +265,15 @@ const SCHEMAS: Record<string, unknown> = {
     summary: str, caution: str,
     sources: { type: "array", items: obj({ title: str, url: str, finding: str }) },
   }),
+  review: obj({
+    analysis: { type: "array", items: str },
+    verdict: str,
+    points: { type: "array", items: str },
+    changes: { type: "array", items: obj({ type: { type: "string", enum: ["set", "swap", "add", "drop"] }, questId: str, newQuestId: str, sets: int, reps: int, load: { type: "number" }, why: str }) },
+    ideas: { type: "array", items: obj({ catalogId: str, why: str }) },
+    learn: { type: "array", items: str },
+    forget: { type: "array", items: str },
+  }),
   program: obj({
     name: str,
     weeks: { type: "array", items: obj({ sessions: { type: "array", items: obj({ name: str, dow: int, lines: { type: "array", items: str } }) } }) },
@@ -255,6 +291,8 @@ const TASKS: Record<string, { model: string; prompt: string; effort: string; max
   program: { model: FAST, prompt: PROGRAM, effort: "medium", maxTokens: 16000 },
   history: { model: FAST, prompt: HISTORY, effort: "medium", maxTokens: 10000 },
   exercise: { model: FAST, prompt: EXERCISE, effort: "medium", maxTokens: 4000 },
+  // 5.7 : relecture critique de la prochaine séance (une par séance)
+  review: { model: SMART, prompt: REVIEW, effort: "medium", maxTokens: 8000 },
   research: { model: FAST, prompt: RESEARCH, effort: "medium", maxTokens: 12000 },
 };
 
@@ -264,6 +302,10 @@ function buildMessages(task: string, body: any) {
   const ctx = clip(body.context, 30_000);
   if (task === "form") {
     return [{ role: "user", content: `Série filmée et mesures :\n${clip(body.context, 8000)}` }];
+  }
+  if (task === "review") {
+    if (!String(body.facts || "").trim()) throw new Error("bad_messages");
+    return [{ role: "user", content: `${clip(body.facts, 12_000)}\n\nDonnées de l'utilisateur :\n${ctx}` }];
   }
   if (task === "dictation") {
     return [{ role: "user", content: `Données de l'utilisateur :\n${ctx}\n\nSéance dictée :\n"""${clip(body.text, 4000)}"""` }];

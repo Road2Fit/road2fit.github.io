@@ -1,4 +1,4 @@
-import { profileFor } from './profiles';
+import { STRENGTH_GOAL, profileFor } from './profiles';
 import { hasSides, isPlank, isUnilateral, zoneList, zonesOf } from '../lib/unilateral';
 import { repSchemeOf } from './repScheme';
 import { restFor } from './rest';
@@ -41,7 +41,9 @@ export function computeExerciseTarget(q, opts = {}) {
   // Profil de travail choisi (puissance / hypertrophie / endurance de force) : il fixe la fourchette de répétitions,
   // les séries, le repos et la charge ; sans profil (« automatique »), c'est l'ancien calcul ci-dessous.
   const scheme = repSchemeOf(q);
-  const P = scheme || T ? null : profileFor(opts.profile, compound);
+  // 5.7 : objectif de force sur cet exercice : séries lourdes, sauf si la personne a déjà choisi le profil Puissance
+  const heavy = kind === 'load' && compound && opts.profile !== 'puissance' && (opts.strength || []).includes(q.id);
+  const P = scheme || T ? null : heavy ? STRENGTH_GOAL : profileFor(opts.profile, compound);
   const pr = P
     ? decideProfileTarget({ q, P, kind, last, today, opts, boss, load, assist, compound, goalAssist })
     : null;
@@ -206,8 +208,8 @@ export function computeExerciseTarget(q, opts = {}) {
   return {
     questId: q.id, catalogId: q.catalogId, name: q.name, icon: q.icon, arena, kind, compound, uni: isUnilateral(q), ...(zl ? { zones: zl } : {}),
     // repos calculé pour CET exercice et cette charge (coach/rest.js) ; profil endurance : repos courts voulus (≤ 90 s, ACSM 2009)
-    restSec: restOf(q, arena, reps, T, compound, pr ? opts.profile : null), sets, targetReps: reps, goalReps: pr ? pr.hi : R,
-    profile: pr ? opts.profile : null, scheme: scheme ? scheme.id : null, repRange: pr ? [pr.lo, pr.hi] : null,
+    restSec: restOf(q, arena, reps, T, compound, pr ? P.id : null), sets, targetReps: reps, goalReps: pr ? pr.hi : R,
+    profile: pr ? P.id : null, ...(heavy && pr ? { heavy: true } : {}), scheme: scheme ? scheme.id : null, repRange: pr ? [pr.lo, pr.hi] : null,
     load, assist, change, reason, unit: q.unit, equip: coachEquip(q), timed: T, manual, manualSets: !!zl || !!(manual && (choice.sets || (Array.isArray(choice.reps) && choice.reps.length))), repsFixed: !!(manual && Array.isArray(choice.reps) && choice.reps.length), suggested,
     // sauts mesurés en hauteur ou en distance (4.52) ; 4.60.3 : hauteur de la caisse / de chute choisie par la personne
     perf: manual && Number(choice.perf) > 0 && perfTarget(q) ? { ...perfTarget(q), cm: Number(choice.perf), reason: `Hauteur choisie par toi : ${Number(choice.perf)} cm.` } : perfTarget(q),

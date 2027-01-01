@@ -1,5 +1,5 @@
 import { getWeekStart } from '../lib/dates';
-import { weightGoal } from './goals';
+import { strengthQuestIds, weightGoal } from './goals';
 import { coachDaysBetween, getCoachSettings } from './settings';
 
 // Profils de travail du coach : puissance (force), hypertrophie, endurance de force.
@@ -45,6 +45,12 @@ export const PROFILES = {
     restText: '1 min à 1 min 30',
     summary: 'Charges légères, beaucoup de répétitions, repos courts. Pour tenir l’effort plus longtemps.',
   },
+};
+// 5.7 (Gabin : squat à 2 × 10 à 60 kg avec un objectif de 120 kg) : l'exercice d'un objectif de force se travaille lourd même
+// pendant un cycle « hypertrophie » ; les autres exercices gardent le cycle. 1res séries lourdes à 5 reps, +10 % au plus si la
+// dernière séance était dure. 3 séries : au-delà d'environ 2 séries directes par séance, plus de gain net de force (Remmert 2026).
+export const STRENGTH_GOAL = {
+  ...PROFILES.puissance, goal: true, label: 'Force (ton objectif)', lo: 4, hi: 6, start: 5, sets: 3, setsAccessory: 3, pctStart: 80, pctText: '80 à 88 %',
 };
 const PROFILE_IDS = Object.keys(PROFILES);
 export const PROFILE_CHOICES = [{ id: 'auto', label: 'Automatique (selon ton objectif)' }, ...PROFILE_IDS.map(id => ({ id, label: `${PROFILES[id].icon} ${PROFILES[id].label}` }))];
@@ -140,5 +146,5 @@ export function activeProfile(state, iso) {
 /** Options à passer à computeExerciseTarget pour le jour `iso`. */
 export function profileOpts(state, iso) {
   // 4.60.3 : coach.evenReps = même nombre de reps à chaque série (choix de Gabin : « 11 - 9 - 9 - 9, j'en ai marre »)
-  return { profile: activeProfile(state, iso).id, maxRecords: (state && state.maxRecords) || {}, evenReps: !!(state && state.coach && state.coach.evenReps) };
+  return { profile: activeProfile(state, iso).id, maxRecords: (state && state.maxRecords) || {}, evenReps: !!(state && state.coach && state.coach.evenReps), strength: strengthQuestIds(state && state.coach) };
 }

@@ -5,6 +5,7 @@ import { addDaysISO, getTodayISODate, getWeekStart } from '../lib/dates';
 import { getAllEntries, isStartEntry } from '../lib/quests';
 import { pick } from '../edition';
 import { arenasOf, coreArenas, fineGroupOf, isAbsArena, isLegArena } from '../data/muscles';
+import { strengthQuestIds } from './goals';
 import { MATCH_LEG_SETS, MAX_PER_MUSCLE, isJump, pushPull, sessionLimits, totalSets, weakSide } from './choice';
 
 // Note de 1 à 10 pour une séance (proposée par le coach ou composée par l'utilisateur),
@@ -130,6 +131,11 @@ export function coachRateSession(state, session, today = getTodayISODate()) {
   // les sauts et l'exercice d'un objectif passent en premier exprès : on progresse le plus sur ce qu'on fait frais (Nunes 2021)
   const isoBeforeCompound = ex.some((e, i) => !e.compound && e.method !== 'plyo' && e.method !== 'max_test' && !e.focus && !isAbsArena(e.arena) && ex.slice(i + 1).some(x => x.compound));
   if (firstCompound >= 0 && isoBeforeCompound) add(0.5, 'info', 'Des exercices d’isolation passent avant des exercices polyarticulaires.', 'Commence par les gros mouvements (squat, développé, rowing) quand tu es frais.');
+
+  // 7 bis. objectif de force : des séries lourdes (5.7, Gabin : 2 × 10 à 60 kg notée 10/10 avec un objectif de 120 kg)
+  const heavy = strengthQuestIds(coach);
+  const soft = light || maxDay || session.light ? [] : ex.filter(e => heavy.includes(e.questId) && e.kind === 'load' && e.compound && e.method !== 'max_test' && Math.min(...(e.baseReps || e.targetReps)) > 6);
+  if (soft.length) add(1.5, 'warn', `${soft.map(e => e.name).join(', ')} : trop léger pour ton objectif de force.`, 'Des séries de 4 à 6 répétitions, plus lourdes, font mieux monter ton max.');
 
   // 8. Progression
   const downs = ex.filter(e => e.change === 'down' || e.change === 'resume');

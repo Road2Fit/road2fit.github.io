@@ -394,6 +394,8 @@ onPlankSides={setPlankSides}
           <CoachPanel
             gameState={gameState}
             setGameState={setGameState}
+            setGameStateAuto={setGameStateAuto}
+            isLoaded={sync.isLoaded}
             onStartGuided={startGuided}
             onOpenLevelUp={levelUp.openLevelUpModal}
             onAddExercise={addQuestFromCatalog}

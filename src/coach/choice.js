@@ -95,10 +95,12 @@ export function chooseExercises(list, ctx) {
   const dropped = [];
   const weakest = (from = ex) => from.map((e, i) => ({ e, v: value(e, ex), i })).filter(x => x.v < 500).sort((x, y) => x.v - y.v || y.i - x.i)[0];
   const drop = x => { dropped.push(x.e); ex = ex.filter(e => e !== x.e); };
+  // 5.7 : objectif de force : 3 séries lourdes gardées tant qu'il reste autre chose à alléger
+  const floor = e => (e.heavy && has(ctx.focus, e) && !ctx.light && !(ctx.matchWeek && isLegArena(e.arena)) ? 3 : 2);
   const cutSet = e => { e.sets -= 1; e.targetReps.pop(); };
   /** Une série de moins : d'abord au-dessus de 3, puis sur ce qui compte le moins ; jamais sous 2. */
   const trim = from => {
-    const can = from.filter(e => e.sets > 2 && !fixedSets(e));
+    const can = from.filter(e => e.sets > floor(e) && !fixedSets(e));
     if (!can.length) return false;
     const big = can.filter(e => e.sets > 3);
     cutSet((big.length ? big : can).map(e => ({ e, v: value(e, ex) })).sort((x, y) => y.e.sets - x.e.sets || x.v - y.v)[0].e);

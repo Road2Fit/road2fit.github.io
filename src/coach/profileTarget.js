@@ -111,10 +111,11 @@ export function decideProfileTarget({ q, P, kind, last, today, opts, boss, load,
     // trop léger pour ce profil (par ex. on passe de l'hypertrophie à la puissance) : charge recalculée
     if (kind === 'load') {
       let nl = e1 ? Math.max(coachRound(curLoad + step, step), anchor(P.pctStart)) : coachRound(curLoad * 1.075, step);
-      nl = Math.min(nl, coachRound(curLoad * 1.15, step));
+      const cap = P.goal && rpe >= 8 ? 1.1 : 1.15;
+      nl = Math.min(nl, Math.max(coachRound(curLoad + step, step), coachRound(curLoad * cap, step)));
       return result({
-        load: nl, assist: 0, reps: fill(lo), change: 'profile',
-        reason: `Profil ${P.label} : tu faisais ${Math.round(m)} reps, c’est plus que la fourchette (${range}). Charge relevée de ${coachRound(curLoad, 0.5)} à ${coachRound(nl, 0.5)} kg${e1 ? ` (≈ ${P.pctStart} % de ton max estimé ${coachRound(e1, 0.5)} kg)` : ''}, par prudence pas plus de 15 % d’un coup.`,
+        load: nl, assist: 0, reps: fill(P.start || lo), change: 'profile',
+        reason: `Profil ${P.label} : tu faisais ${Math.round(m)} reps, c’est plus que la fourchette (${range}). Charge relevée de ${coachRound(curLoad, 0.5)} à ${coachRound(nl, 0.5)} kg${e1 ? ` (≈ ${P.pctStart} % de ton max estimé ${coachRound(e1, 0.5)} kg)` : ''}, par prudence pas plus de ${Math.round((cap - 1) * 100)} % d’un coup.`,
       });
     }
     if (kind === 'assisted') {

@@ -26,10 +26,11 @@ import { sportInfo } from '../../data/sports';
 import { hasArena } from '../../data/muscles';
 import { perfOf } from '../../data/perfMeasure';
 import { moveTo, startDrag } from '../../lib/dragSort';
+import { ReviewDetails, ReviewLine } from './SessionReview';
 
 export function CoachNextSession({
   duo = null, setMethod, setCustom, addSel, adjustTarget, adjustMaxTest = null, pickExStyle = null, availQuests, coach, doSwap, first, gameState, onAddExercise, onGoTab, onOpenLevelUp,
-  onStartGuided, ov, plan, planAdd, planDate, planDayInfo, planOrder, planRemove, rating,
+  onStartGuided, ov, plan, planAdd, planDate, planDayInfo, planOrder, planRemove, rating, reviewUi = null, ai = {}, applyReview, toggleReview,
   sessionToStart, setAddSel, setShortMode, setSwapFor, shortMode, shownDate, shownSession,
   startCustom, strengthQuests, swapFor, tiredToday, today, todayInfo, updateCoach, preview = false, onTakeOver, setGameState,
 }) {
@@ -425,9 +426,23 @@ export function CoachNextSession({
               <span className="flex-1 min-w-0">
                 <span className="block text-xs font-bold text-slate-400">Avis du coach</span>
                 <span className="block text-lg font-black text-white leading-tight">{rating.label}</span>
+                {reviewUi && <ReviewLine loading={ai.loading} done={reviewUi.done} proposed={reviewUi.proposal ? reviewUi.changes.length : 0} />}
               </span>
               <span className="text-slate-400 font-black">{showRating ? '▾' : `▸ ${rating.items.length}`}</span>
             </button>
+            {reviewUi && ai.asking && (
+              <div className="notice space-y-2 text-xs" data-testid="ai-review-notice">
+                <p><b className="text-white">Le coach IA peut relire chaque séance tout seul.</b> Il la critique, la corrige et te dit pourquoi. Il reçoit pour ça le même résumé que quand tu lui parles.</p>
+                <div className="flex gap-2">
+                  <button type="button" data-testid="ai-review-yes" onClick={() => ai.choose(true)} className="px-3 py-2 rounded-xl font-black bg-pink-600 text-white">D’accord</button>
+                  <button type="button" data-testid="ai-review-no" onClick={() => ai.choose(false)} className="px-3 py-2 rounded-xl font-black bg-slate-800 text-slate-100">Non merci</button>
+                </div>
+              </div>
+            )}
+            {showRating && reviewUi && (
+              <ReviewDetails review={reviewUi.review} quests={gameState.quests} after={reviewUi.after} changes={reviewUi.changes} proposal={reviewUi.proposal} off={reviewUi.off} loading={ai.loading} error={ai.error}
+                onApply={applyReview} onToggle={reviewUi.toggle ? toggleReview : null} onAsk={plan && ai.ask && !ai.manual ? ai.ask : null} onAddExercise={onAddExercise} />
+            )}
             {showRating && shownSession && !preview && shownSession.notes.map((n, i) => (
               <p key={`n${i}`} className="text-xs text-slate-300" data-testid="session-note">{n}</p>
             ))}

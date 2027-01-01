@@ -2,6 +2,17 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '5.7',
+    date: '2027-01-01',
+    title: 'Le coach relit ses séances et les corrige',
+    items: [
+      'Objectif de force sur un exercice : le coach te prévoit des séries lourdes sur cet exercice, même pendant un cycle « hypertrophie ». La note de la séance en tient compte.',
+      'Avant de te montrer une séance, le coach la critique : charge, séries de la semaine par muscle, sauts, exercice qui manque. Il corrige et t’explique pourquoi dans « Avis du coach ».',
+      'Si tu l’acceptes, le coach IA la relit aussi et retient ses conclusions pour les séances suivantes. Tu peux annuler ses corrections, effacer ses conclusions ou couper la relecture.',
+      'Séance que tu as modifiée : le coach propose ses corrections, rien ne change sans ton accord.',
+    ],
+  },
+  {
     version: '5.6',
     date: '2027-01-01',
     title: 'Glisse tes exercices pour changer l’ordre',
