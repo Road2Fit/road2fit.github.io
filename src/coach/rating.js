@@ -5,7 +5,7 @@ import { addDaysISO, getTodayISODate, getWeekStart } from '../lib/dates';
 import { getAllEntries, isStartEntry } from '../lib/quests';
 import { pick } from '../edition';
 import { arenasOf, coreArenas, fineGroupOf, isAbsArena, isLegArena } from '../data/muscles';
-import { MAX_PER_MUSCLE, isJump, totalSets } from './choice';
+import { MATCH_LEG_SETS, MAX_PER_MUSCLE, isJump, pushPull, sessionLimits, totalSets, weakSide } from './choice';
 
 // Note de 1 à 10 pour une séance (proposée par le coach ou composée par l'utilisateur),
 // avec des remarques écrites. Ce sont des règles de bon sens appuyées sur les repères ACSM 2009 /
@@ -41,7 +41,7 @@ export function coachRateSession(state, session, today = getTodayISODate()) {
   else ok(`Le jour choisi est libre ${di.sport.de} et de match.`);
   if (legSets > 0 && !di.legsOk) add(3, 'bad', `Il y a des jambes (${legSets} séries) alors que ce n’est pas le bon moment (${di.legsWhy}).`, `Retire les exercices de jambes ou déplace la séance : des jambes fatiguées gênent ${di.sport.poss} et augmentent le risque de blessure.`);
   else if (legSets > 0) ok(`Les jambes sont compatibles avec ton calendrier ${di.sport.de} et de match.`);
-  if (wk.matchInWeek && legSets > 6) add(1, 'warn', 'Semaine de match : beaucoup de séries de jambes.', 'Limite-toi à environ 6 séries de jambes cette semaine-là.');
+  if (wk.matchInWeek && totalSets(ex.filter(e => isLegArena(e.arena))) > MATCH_LEG_SETS) add(1, 'warn', 'Semaine de match : beaucoup de séries de jambes.', 'Limite-toi à environ 6 séries de jambes cette semaine-là.');
 
   // 2. Récupération
   const before = entries.map(e => e.date).filter(d => d < iso).sort();
@@ -97,9 +97,9 @@ export function coachRateSession(state, session, today = getTodayISODate()) {
   if (oneSide) { /* rien à équilibrer dans cette séance */ }
   else if (pecs > 0 && back === 0 && !recentArenas.has('Dos')) add(1, 'warn', 'Tu pousses (pectoraux) sans aucun exercice de tirage.', 'Ajoute un exercice de dos (tirage, rowing) : ' + pick('le volley sollicite déjà beaucoup les épaules', 'la vie de tous les jours sollicite déjà beaucoup les épaules') + ', l’équilibre protège l’articulation (pratique courante, preuves limitées).');
   else if (pecs > 0 && back > 0) {
-    const r = back / pecs;
-    if (r < 0.5) add(0.5, 'warn', 'Beaucoup plus de poussée que de tirage.', 'Ajoute une série ou deux de dos.');
-    else if (r > 2) add(0.5, 'info', 'Beaucoup plus de tirage que de poussée.', 'Ajoute un peu de pectoraux ou d’épaules.');
+    const weak = weakSide(pushPull(ex, questOf)); // épaules comprises (5.3.1)
+    if (weak === 'pull') add(0.5, 'warn', 'Beaucoup plus de poussée que de tirage.', 'Ajoute une série ou deux de dos.');
+    else if (weak === 'push') add(0.5, 'info', 'Beaucoup plus de tirage que de poussée.', 'Ajoute un peu de pectoraux ou d’épaules.');
     else ok('Poussée et tirage équilibrés.');
   }
 
@@ -107,7 +107,7 @@ export function coachRateSession(state, session, today = getTodayISODate()) {
   if ((light || maxDay) && total <= 18) ok(maxDay ? `Peu de séries (${total}) : normal pour un test de max.` : `Séance allégée (${total} séries) : c’est voulu.`);
   else if (total < 6) add(1.5, 'warn', `Séance très courte (${total} séries).`, 'Vise au moins 8 à 12 séries au total pour que la séance compte.');
   else if (total > 24) add(1.5, 'warn', `Séance très longue (${total} séries).`, 'Au-delà d’environ 20 séries, la qualité baisse : retire les exercices les moins utiles.');
-  else if (total > 20) add(0.5, 'info', `Séance chargée (${total} séries).`, 'Surveille ta fatigue et ta durée.');
+  else if (total > Math.max(20, sessionLimits(coach.sessionMinutes).maxSets)) add(0.5, 'info', `Séance chargée (${total} séries).`, 'Surveille ta fatigue et ta durée.');
   else ok(`Volume raisonnable (${total} séries).`);
   // par muscle précis, même en mode simple (« Jambes » = quadriceps, ischios, fessiers, mollets) ; les sauts ne comptent pas
   const perMuscle = {};

@@ -9,7 +9,7 @@ import { allGoals, focusQuestIds, muscleGoalArenas, packQuestIds } from './goals
 import { sportArmIds, sportPerf } from '../data/sportPerf';
 import { sportCovered } from './sportLoad';
 import { composeTemplates, computeExerciseTarget } from './targets';
-import { chooseExercises, sessionLimits, totalSets } from './choice';
+import { MATCH_LEG_SETS, MAX_PER_MUSCLE, busiest, chooseExercises, pushPull, sessionLimits, totalSets, weakSide } from './choice';
 
 import { profileOpts } from './profiles';
 import { applyMethods } from './methodChoice';
@@ -105,7 +105,7 @@ function coachFitDuration(state, exercises, di, opts, targetMin, notes) {
   if (endSets > startSets || added.length) {
     notes.push(`Séance complétée pour tenir environ ${targetMin} min : ${added.length ? `${added.length} exercice(s) ajouté(s) (${added.map(e => e.name).join(', ')})` : ''}${added.length && endSets - startSets - added.reduce((s, e) => s + e.sets, 0) > 0 ? ' et ' : ''}${endSets - startSets - added.reduce((s, e) => s + e.sets, 0) > 0 ? `${endSets - startSets - added.reduce((s, e) => s + e.sets, 0)} série(s) en plus` : ''}.`);
   } else if (endMin < startMin) {
-    notes.push(`Séance allégée pour tenir environ ${targetMin} min.`);
+    notes.push(`Séance ajustée à ta durée voulue : environ ${targetMin} min.`);
   }
   if (endMin < targetMin - 8 && endSets < lim.maxSets - 2) {
     notes.push(`Avec tes exercices actuels, la séance dure environ ${endMin} min (objectif ${targetMin}). Ajoute un ou deux exercices (surtout pour les groupes les moins travaillés) pour la compléter.`);
@@ -263,9 +263,11 @@ function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
   if (cutNames.size) notes.push(`Ton sport et ton cardio font déjà bien travailler ${[...cutNames].join(', ')} (comptés dans l’équilibre des muscles) : une série de moins sur ${cutNames.size > 1 ? 'ces groupes' : 'ce groupe'} aujourd’hui.`);
   const slot = coachSlotFor(coach, di.iso);
   const target = coachTargetMinutes(coach, di.iso, opts);
-  if (slot && slot.min > 0) notes.push(`Créneau de salle : ${slot.start}–${slot.end} (${slot.min} min)${target && target < (Number(coach.sessionMinutes) || 0) ? ` : séance adaptée à ${target} min.` : '.'}`);
+  if (slot && slot.min > 0) notes.push(`Créneau de salle : ${slot.start}–${slot.end} (${slot.min} min)${target && target < (Number(coach.sessionMinutes) || 0) ? ` : séance adaptée à ${target} min.` : target && target <= slot.min - 10 ? `. Ta durée de séance voulue est réglée sur ${target} min : pour utiliser tout ton créneau, change-la dans les réglages du coach.` : '.'}`);
   const lancer = throwQ ? capPlyoBlock([computeExerciseTarget(throwQ, { ...profileOpts(state, di.iso), today: di.iso, deload: eff.deload })], 40)[0] : null;
   exercises = coachFitDuration(state, exercises, di, { ...eff, focus, keep: armSet, extraMin: lancer ? exerciseMinutes(lancer) : 0 }, target, notes);
+  const short = notes.findIndex(n => /^Séance ajustée à ta durée/.test(n));
+  if (short >= 0 && notes.some(n => /durée de séance voulue est réglée/.test(n))) notes.splice(short, 1); // déjà dit avec le créneau
   let room = 99;
   if (opts.plyo) {
     // pliométrie : en début de séance, frais, après l'échauffement ; nombre de contacts au sol limité
@@ -293,15 +295,25 @@ function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
   const all = exercises;
   let meth = null;
   let choice = null;
-  for (let less = 0, k = 0; k < 6; k++) {
+  const qById = Object.fromEntries((state.quests || []).map(q => [q.id, q]));
+  let boost = null;
+  let muscleLess = 0;
+  let legsLess = 0;
+  for (let less = 0, k = 0; k < 14; k++) {
     choice = chooseExercises(all, {
-      state, iso: di.iso, maxEx: Math.min(lim.maxEx, room), maxSets: lim.maxSets - less, minutes: target, estimate: coachEstimateMin, focus, goalArenas: [...goalArenas], matchWeek: !!opts.matchWeek, light: !!eff.deload,
+      boost, muscleLess, legsLess, state, iso: di.iso, maxEx: Math.min(lim.maxEx, room), maxSets: lim.maxSets - less, minutes: target, estimate: coachEstimateMin, focus, goalArenas: [...goalArenas], matchWeek: !!opts.matchWeek, light: !!eff.deload,
       arm: new Set([...armSet, ...(lancer ? [lancer.questId] : [])]), throws: new Set(lancer ? [lancer.questId] : []), jumps: jumpIds, locked: new Set(Object.keys(opts.exStyles || {})),
     });
     meth = applyMethods(state, choice.exercises, { iso: di.iso, deload: eff.deload, minutes: target || 0, dayStyle: opts.dayStyle, exStyles: opts.exStyles || {} });
     const over = totalSets(meth.exercises) - lim.maxSets;
-    if (over <= 0) break;
-    less += over;
+    if (over > 0) { less += over; continue; }
+    const questOf = e => qById[e.questId] || e;
+    if (busiest(meth.exercises, questOf) > MAX_PER_MUSCLE && muscleLess < 4) { muscleLess += 1; continue; }
+    if (opts.matchWeek && totalSets(meth.exercises.filter(e => isLegArena(e.arena))) > MATCH_LEG_SETS && legsLess < 3) { legsLess += 1; continue; }
+    // équilibre mesuré sur la séance FINALE : le repos-pause peut faire passer les tractions de 3 à 5 séries
+    const weak = weakSide(pushPull(meth.exercises, questOf));
+    if (!weak || (boost && boost.side !== weak)) break;
+    boost = { side: weak, n: (boost ? boost.n : 0) + 1 };
   }
   exercises = meth.exercises;
   const kept = new Set(exercises.map(e => e.questId));

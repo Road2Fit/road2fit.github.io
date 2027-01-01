@@ -19,13 +19,34 @@ export const MATCH_LEG_SETS = 6;
 /** Place disponible dans une séance selon la durée voulue (0 = pas de durée : comme 75 min). */
 export function sessionLimits(minutes) {
   const m = Number(minutes) || 75;
-  return { maxEx: m <= 35 ? 5 : m <= 50 ? 6 : m <= 65 ? 7 : 8, maxSets: m >= 100 ? 24 : 20 };
+  return { maxEx: m <= 35 ? 5 : m <= 50 ? 6 : m <= 65 ? 7 : m < 85 ? 8 : 9, maxSets: m >= 100 ? 24 : m >= 85 ? 22 : 20 };
 }
 export const isJump = e => e.method === 'plyo' || /^ply_/.test(e.catalogId || '');
 /** Séries qui comptent pour la fatigue : un saut ou un lancer (quelques répétitions, repos complet, loin de l'épuisement) compte pour moitié. */
 export const totalSets = list => list.reduce((n, e) => n + (isJump(e) ? e.sets / 2 : e.sets), 0);
 
-const region = (e, q) => (isLegArena(e.arena) ? 'legs' : isAbsArena(e.arena) ? 'abs' : pushPullSide(e.arena, (q && q.name) || e.name) || 'other');
+/** Côté d'un exercice du haut du corps pour l'équilibre : pectoraux et développés d'épaules / dos. Petits exercices (bras seuls,
+ *  élévations, face pull, rotations) : aucun. */
+export function sideOf(e, q) {
+  const g = fineGroupOf(q || e);
+  if (isJump(e)) return null;
+  return g === 'Pectoraux' ? 'push' : g === 'Dos' ? 'pull' : g === 'Épaules' && e.compound && pushPullSide(g, e.name) === 'push' ? 'push' : null;
+}
+export function pushPull(list, questOf) {
+  const n = { push: 0, pull: 0 };
+  list.forEach(e => { const s = sideOf(e, questOf(e)); if (s) n[s] += e.sets; });
+  return n;
+}
+/** Côté nettement en retard (plus de 2 fois moins de séries), ou null. */
+/** Séries du muscle le plus chargé (sauts non comptés). */
+export function busiest(list, questOf) {
+  const n = {};
+  list.filter(e => !isJump(e)).forEach(e => { const g = fineGroupOf(questOf(e)); n[g] = (n[g] || 0) + e.sets; });
+  return Math.max(0, ...Object.values(n));
+}
+export const weakSide = ({ push, pull }) => (push && pull ? (pull > 2 * push ? 'push' : push > 2 * pull ? 'pull' : null) : null);
+
+const region = (e, q) => (isLegArena(e.arena) ? 'legs' : isAbsArena(e.arena) ? 'abs' : sideOf(e, q) || 'other');
 const fixedSets = e => !!(e.manualSets || e.repsFixed || e.zones || e.method === 'max_test' || (Array.isArray(e.plan) && e.plan.length));
 
 /**
@@ -91,10 +112,10 @@ export function chooseExercises(list, ctx) {
     if (totalSets(ex) > ctx.maxSets) return ex;
     const per = {};
     ex.filter(e => jumpRank(e) < 0).forEach(e => { const g = fineGroupOf(Q(e)); (per[g] = per[g] || []).push(e); });
-    const big = Object.values(per).find(l => totalSets(l) > MAX_PER_MUSCLE);
+    const big = Object.values(per).find(l => totalSets(l) > MAX_PER_MUSCLE - (ctx.muscleLess || 0));
     if (big) return big;
     const legs = ex.filter(e => isLegArena(e.arena));
-    if (ctx.matchWeek && totalSets(legs) > MATCH_LEG_SETS) return legs;
+    if (ctx.matchWeek && totalSets(legs) > MATCH_LEG_SETS - (ctx.legsLess || 0)) return legs;
     return ctx.minutes && ctx.estimate(ex) > ctx.minutes + 8 ? ex : null;
   };
   let guard = 0;
@@ -112,6 +133,36 @@ export function chooseExercises(list, ctx) {
     if (!can) break;
     can.e.sets += 1; can.e.targetReps.push(can.e.targetReps[can.e.targetReps.length - 1]);
     if (ctx.estimate(ex) > ctx.minutes + 2) { cutSet(can.e); break; }
+  }
+  // 3 bis. tirage et poussée (5.3.1, Gabin : « s'il pense que c'est une bonne idée, qu'il le fasse ») : `boost` = { side, n } séries à
+  // donner au côté en retard, reprises ailleurs si la séance est pleine (objectifs en dernier)
+  const { side, n: more } = ctx.boost || { n: 0 };
+  const sideIs = e => sideOf(e, Q(e));
+  for (let k = 0; k < more; k++) {
+    const up = ex.filter(e => sideIs(e) === side && e.sets < 4 && !fixedSets(e)).sort((x, y) => x.sets - y.sets || value(y, ex) - value(x, ex))[0];
+    if (up) { up.sets += 1; up.targetReps.push(up.targetReps[up.targetReps.length - 1]); } else {
+      // plus rien à augmenter : un exercice de ce côté, laissé de côté, prend la place d'un autre
+      const back = dropped.find(e => sideIs(e) === side);
+      const out = back && ex.map(e => ({ e, v: value(e, ex) })).filter(x => x.v < 500 && sideIs(x.e) !== side && !has(ctx.arm, x.e) && (x.e.arena === back.arena || ex.some(o => o !== x.e && o.arena === x.e.arena))).sort((x, y) => x.v - y.v)[0];
+      if (back && (ex.length < ctx.maxEx || out)) {
+        dropped.splice(dropped.indexOf(back), 1);
+        if (ex.length >= ctx.maxEx) drop(out);
+        ex.push(back);
+      } else {
+        // sinon, un peu moins de l'autre côté : une série, ou un exercice s'il en reste un autre
+        const strong = ex.filter(e => sideIs(e) && sideIs(e) !== side && !fixedSets(e));
+        const less = strong.filter(e => e.sets > 2 && !has(ctx.focus, e)).map(e => ({ e, v: value(e, ex) })).sort((x, y) => x.v - y.v)[0];
+        if (less) { cutSet(less.e); continue; }
+        const gone = strong.length > 1 && ex.length > 3 && strong.map(e => ({ e, v: value(e, ex) })).filter(x => x.v < 500 && !has(ctx.arm, x.e)).sort((x, y) => x.v - y.v)[0];
+        if (!gone) break;
+        drop(gone);
+      }
+    }
+    for (let g = 0; g < 8 && (totalSets(ex) > ctx.maxSets || (ctx.minutes && ctx.estimate(ex) > ctx.minutes + 8)); g++) {
+      const cut = ex.filter(e => e.sets > 2 && !fixedSets(e) && sideIs(e) !== side).map(e => ({ e, f: has(ctx.focus, e) ? 1 : 0, s: sideIs(e) ? 0 : 1, v: value(e, ex) })).sort((x, y) => x.f - y.f || x.s - y.s || x.v - y.v)[0];
+      if (!cut) break;
+      cutSet(cut.e);
+    }
   }
   // 4. ordre : test de max, lancer et sauts (frais), objectif, gros exercices, geste du sport, isolation, abdos
   const rank = e => (e.method === 'max_test' ? 0 : has(ctx.throws, e) ? 1 : jumpRank(e) >= 0 ? 2 : has(ctx.focus, e) ? 3 : e.compound ? 4 : isAbsArena(e.arena) ? 7 : has(ctx.arm, e) ? 5 : 6);

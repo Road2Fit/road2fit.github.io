@@ -2,6 +2,16 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '5.3.1',
+    date: '2027-01-01',
+    title: 'Tirage et poussée équilibrés d’office',
+    items: [
+      'Le coach équilibre lui-même tirage (dos) et poussée (pectoraux, épaules), au lieu de te demander de le faire.',
+      'Si ta durée voulue est plus courte que ton créneau de salle, il te le dit clairement. Il ne parle plus de séance « allégée » dans ce cas.',
+      'Séances de 90 min : un peu plus de contenu, jusqu’à 9 exercices.',
+    ],
+  },
+  {
     version: '5.3',
     date: '2027-01-01',
     title: 'Le coach fait des choix',
