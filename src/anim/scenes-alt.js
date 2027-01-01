@@ -83,7 +83,29 @@ export function pulldownFront({ grip = 38, levers = false }) {
   };
 }
 
+/** Tirage vertical à la poulie, vu de dos (5.4) : la machine est devant la personne, on voit le dos travailler et l'écart des mains. */
+export function pulldownBack({ grip = 38, single = false }) {
+  const hy = 150; const top = [C, -14];
+  const mk = (x, y) => F(hy, { hand: [C + x, y], handBend: 1, knee: [C + 22, hy], ...(single ? { freeL: true, handL: [C - 27, 148] } : {}) });
+  const sx = single ? C + grip : C;
+  return {
+    view: 'front', back: true, hands: 'grip', trace: 'wrist', loop: 'pingpong', keys: [mk(grip, 46), mk(single ? grip + 4 : Math.max(12, grip - 6), 112)],
+    equip: [plates(C - 15, 4, 30, 120, 4), line([C - 40, -14], [C + 40, -14], 3), pulley([sx, top[1]], 6), ...seat(hy).map((e, i) => (i ? e : { ...e, front: true }))],
+    follow: single ? [{ k: 'cable', from: [sx, top[1]], at: 'wrist', side: 'R', under: true }, { k: 'handle', at: 'wrist', side: 'R' }] : [bar('wrist', { ext: 10, plates: false, cable: top })],
+  };
+}
+
 // ---------------- Rowings (de dos / de face) ----------------
+/** Rowing assis à la poulie basse, vu de dos (5.4) : la machine est devant la personne ; les coudes reculent près du corps ou s'ouvrent. */
+export function seatedRowBack({ wide = false }) {
+  const hy = 150;
+  const mk = (x, y) => F(hy, { hand: [C + x, y], handBend: -1, knee: [C + 22, hy] });
+  return {
+    view: 'front', back: true, hands: 'grip', trace: 'wrist', loop: 'pingpong', keys: wide ? [mk(30, 112), mk(34, 120)] : [mk(8, 112), mk(24, 126)],
+    equip: [plates(C - 15, 20, 30, 120, 4), rect(C - 19, 12, 38, 6, '#334155', 2), ...seat(hy).map((e, i) => (i ? e : { ...e, front: true }))],
+    follow: wide ? [bar('wrist', { ext: 9, plates: false })] : [{ k: 'handle', at: 'wrist' }],
+  };
+}
 export function rowBack({ tool = 'barbell' }) {
   const mk = (x, y) => F(112, { bend: 1, hand: [C + x, y], handBend: -1, foot: [C + 16, 194] });
   const keys = [mk(24, 158), mk(32, 116)];
@@ -134,13 +156,13 @@ export function facePullFront() {
   };
 }
 
-export function uprightRowFront() {
+export function uprightRowFront({ cable = false } = {}) {
   const hy = 112;
   // mains serrées sur la barre ; leur hauteur et celle des coudes viennent de la vue de profil (coudes qui montent sur les côtés)
-  const mk = y => F(hy, { hand: [C + 10, y], handBend: 1, foot: [C + 14, 194] });
+  const mk = y => F(hy, { hand: [C + 20, y], handBend: 1, foot: [C + 14, 194] });
   return {
     view: 'front', trace: 'wrist', loop: 'pingpong', keys: [mk(116), mk(64)],
-    equip: [floorRect(80)], follow: [bar('wrist', { ext: 10, r: 8 })],
+    equip: [floorRect(80)], follow: [bar('wrist', cable ? { ext: 10, plates: false, cable: [C, 192] } : { ext: 10, r: 8 })],
   };
 }
 
@@ -280,17 +302,49 @@ export function rotaryTop() {
 export function woodchopTop() {
   const mk = th => topPose(th, rotOf(th, 3, -44), rotOf(th, -3, -44));
   return {
-    view: 'top', box: [70, 24, 180, 135], legs: 'standing', hands: 'grip', trace: 'wrist', loop: 'pingpong', keys: [mk(-60), mk(0), mk(60)],
-    equip: [pulley([C - 84, TOPY - 30], 7)],
-    follow: [{ k: 'handle', at: 'wrist' }, { k: 'cable', from: [C - 84, TOPY - 30], at: 'wrist', dash: '2 3' }],
+    view: 'top', box: [48, 34, 196, 122], legs: 'standing', hands: 'grip', trace: 'wrist', loop: 'pingpong', keys: [mk(-60), mk(0), mk(60)],
+    equip: towerTop(C - 76, TOPY - 30, -1),
+    follow: [{ k: 'cable', from: [C - 76, TOPY - 30], at: 'wrist' }, { k: 'handle', at: 'wrist' }],
   };
 }
 
+/** Machine à poulie vue de dessus : pile, montant et poulie. s = 1 : à droite, -1 : à gauche. */
+export const towerTop = (x, y, s = 1) => [rect(s > 0 ? x + 7 : x - 29, y - 15, 22, 30, '#334155', 3), ...[0, 1, 2].map(i => rect((s > 0 ? x + 11 : x - 25) + i * 5, y - 11, 3, 22, '#5d6677', 1)), pulley([x, y], 6)];
 export function pallofTop() {
   const mk = reach => topPose(0, [C + 3, TOPY - 4 - reach], [C - 3, TOPY - 4 - reach]);
   return {
-    view: 'top', box: [70, 24, 180, 135], legs: 'standing', trace: 'wrist', loop: 'pingpong', keys: [mk(16), mk(46)],
-    equip: [pulley([C + 84, TOPY - 16], 7)],
-    follow: [{ k: 'handle', at: 'wrist' }, { k: 'cable', from: [C + 84, TOPY - 16], at: 'wrist', dash: '2 3' }],
+    view: 'top', box: [76, 34, 196, 122], legs: 'standing', hands: 'grip', trace: 'wrist', loop: 'pingpong', keys: [mk(16), mk(46)],
+    equip: towerTop(C + 76, TOPY - 20),
+    follow: [{ k: 'cable', from: [C + 76, TOPY - 20], at: 'wrist' }, { k: 'handle', at: 'wrist' }],
+  };
+}
+/** De face : la machine est sur le côté ; les mains partent de la poitrine et viennent vers nous. */
+export function pallofFront() {
+  const mk = (y, dy, lat) => F(112, { hand: [C + 4, y], elbowDy: dy, elbowLat: lat, handBend: 1, foot: [C + 20, 194] });
+  const at = [C + 84, 78];
+  return {
+    view: 'front', hands: 'grip', trace: false, loop: 'pingpong', keys: [mk(82, 23, 9), mk(74, 13, 0)],
+    equip: [floorRect(90), line([at[0], -14], [at[0], G], 4), pulley(at, 6), plates(at[0] + 8, 50, 18, 120, 3), rect(at[0] - 14, G - 6, 48, 6, '#334155', 2)],
+    follow: [{ k: 'cable', from: at, at: 'wrist', side: 'R' }, { k: 'handle', at: 'wrist' }],
+  };
+}
+/** Développé à la poulie vu de dessus (5.4) : les poulies sont derrière la personne, les mains partent des côtés de la poitrine et se rapprochent devant. */
+export function cablePressTop({ single = false, seated = false } = {}) {
+  const y = 100; const P0 = [C + 46, y + 54];
+  const mk = (x, r) => ({ c: C, hipY: y, twist: 0, hand: [C + x, y - 4 - r], ...(single ? { handL: [C - 30, y + 8] } : {}), handBend: 1 });
+  const side = single ? {} : { both: true };
+  return {
+    view: 'top', box: [76, 34, 168, 136], legs: seated ? 'seated' : 'standing', hands: 'grip', trace: 'wrist', loop: 'pingpong', keys: [mk(30, 10), mk(single ? 14 : 7, 50)],
+    equip: [pulley(P0, 6), rect(P0[0] - 11, P0[1] + 5, 22, 9, '#334155', 2), ...(single ? [] : [pulley([2 * C - P0[0], P0[1]], 6), rect(2 * C - P0[0] - 11, P0[1] + 5, 22, 9, '#334155', 2)])],
+    follow: [{ k: 'cable', from: P0, at: 'wrist', ...side }, { k: 'handle', at: 'wrist', ...side }],
+  };
+}
+/** Rotation externe coude au corps, vue de dessus (5.4) : le coude reste contre les côtes, l'avant-bras s'ouvre comme une porte. */
+export function extRotationTop() {
+  const E = [C + 27, 118]; const keys = Array.from({ length: 7 }, (_, i) => { const a = ((-158 + 23 * i) * Math.PI) / 180; return { c: C, hipY: 118, twist: 0, elbowAt: E, hand: [E[0] + Math.cos(a) * 30, E[1] + Math.sin(a) * 30], handL: [C - 31, 128], handBend: 1 }; });
+  keys.smooth = true;
+  return {
+    view: 'top', box: [48, 44, 196, 122], legs: 'standing', hands: 'grip', trace: 'wrist', loop: 'pingpong', keys,
+    equip: towerTop(C - 76, 104, -1), follow: [{ k: 'cable', from: [C - 76, 104], at: 'wrist', side: 'R' }, { k: 'handle', at: 'wrist', side: 'R' }],
   };
 }

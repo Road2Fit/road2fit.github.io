@@ -1,6 +1,7 @@
 // Bibliothèque : épaules.
 import { overheadPress, lateralRaise, rearFly, frontRaise, facePull, uprightRow, externalRotation } from '../scenes-shoulders';
 import { handstand } from '../scenes-oly';
+import { facePullFront, uprightRowFront } from '../scenes-alt';
 import { ball, cable, db, handle, line, mat, pad, plate, plates, pt, pulley, rect, shoulderOf } from '../kit';
 import { ANKLE_Y, BENT, F, FL, FOOT, G, HIP, P, S, TBF, TFF, back, band, chain, col, cyc, each, wallAt, footBand, front, fwd, gear, halfKneel, hbar, kb, landmine, plus, post, prone, rad, side, smooth, still, stoolF, to, trx } from './base';
 
@@ -59,6 +60,7 @@ const Q = halfKneel({}, [150, 152], -90); const Qs = shoulderOf(Q.hip, -90);
 const facePullK = () => side([[50, -16], [12, -12]].map(h => ({ ...Q, hand: pt(Qs, ...h), handBend: 1 })), { equip: [...col(262, 60), mat(92, 40)], follow: [cable([262, 60], 'wrist'), handle('wrist')] });
 const facePullS = () => { const hip = [130, 150]; const sh = shoulderOf(hip, -92); const c = { foot: [168, A], footBend: -1, handBend: 1 }; return side([P(hip, -92, { ...c, hand: pt(sh, 53, -6) }), P(hip, -92, { ...c, hand: pt(sh, 12, -12) })], { equip: [...col(262, 80), pad([114, 158], [160, 158], 9), line([124, 163], [124, G], 3), line([150, 163], [150, G], 3)], follow: [cable([262, 80], 'wrist'), handle('wrist')] }); };
 const rotation = (keys, follow, equip) => ({ ...externalRotation(), keys: keys.map(k => ({ ...externalRotation().keys[0], ...k })), equip, follow });
+const FP_FRONT = [{ key: 'front', label: 'Vue de face', scene: { ...facePullFront(), noLegs: true, box: [90, 10, 140, 107], equip: [], elbows: [3, 26] } }]; // buste seul : coudes hauts et ouverts
 const rearCable = () => front([f({ hand: [156, 58], flat: true }), f({ hand: [227, 60], flat: true })], { back: true, equip: [FL(100), line([64, -10], [64, G], 4), line([256, -10], [256, G], 4), pulley([64, 40], 6), pulley([256, 40], 6)], follow: [{ k: 'cable', from: [64, 40], at: 'wrist' }, handle('wrist')] });
 // ---- sangles ----
 const tb = (a1, h1, a2, h2, o1 = {}, o2 = {}) => side([back(a1, h1, o1), back(a2, h2, o2)], { follow: [TBF] });
@@ -71,16 +73,15 @@ function bradford() {
 const pr = prone(-38);
 // ---- geste d'attaque du volley (4.73) ----
 /**
- * Bras levé à 90/90 (4.77, signalé par Gabin : de profil strict le bras disparaissait). Vue principale de trois quarts : la personne est tournée
- * vers la droite, le bras levé sur le côté se voit en entier, le coude reste fixe et l'avant-bras passe de l'avant (vers l'accroche) au haut.
+ * Bras levé à 90/90 (5.4, Gabin : « je comprends pas l'exercice en le voyant »). Vue principale de côté, du côté du bras qui travaille : le bras est levé
+ * vers nous (raccourci, coude légèrement derrière l'épaule), l'avant-bras passe de l'horizontale vers l'accroche à la verticale autour du coude fixe.
+ * 2e vue de dos (ou de face si l'accroche est derrière) : bras à l'horizontale sur le côté, accroche en face de la main.
  */
-const ELB = [206, 65];
-const FORE = [[9, 15], [15, -2], [9, -20], [-2, -26]]; // coude plié à 90° dès le départ : l'avant-bras vient aussi vers nous
-const q34 = (fore, equip, follow) => ({ label: 'Vue de trois quarts', ...front(smooth(fore.map(([x, y]) => F(160, 112, { hand: [ELB[0] + x, ELB[1] + y], twist: 20, elbowDy: 1, elbowLat: 24, freeL: true, handL: [135, 116], handBend: 1 }))), { hands: 'grip', equip: [FL(100), ...equip], follow: follow.map(e => ({ ...e, side: R })) }) });
-/** De profil : le coude, un peu en avant de l'épaule, ne bouge pas ; l'avant-bras tourne de l'horizontale à la verticale. */
-const PROF = [[40, 3], [33, -16], [16, -25], [8, -24]];
-const rot90 = pts => smooth(pts.map(([x, y]) => st({ hand: pt(SH, x, y), elbowAt: pt(SH, 14, 1), farHand: pt(SH, 6, 52) })));
-const rot9090 = (inv, note, f34, prof) => { const o = a => (inv ? [...a].reverse() : a); return S(q34(o(FORE), ...f34), note, { alts: [{ key: 'side', label: 'Vue de côté', scene: side(rot90(o(PROF)), { equip: prof[0], follow: prof[1] }) }] }); };
+const ELB90 = pt(SH, -15, 5);
+const turn90 = (inv, fn) => { const k = Array.from({ length: 9 }, (_, i) => fn(rad(-3 + 12 * (inv ? 8 - i : i)))); k.smooth = true; return k; };
+const prof90 = inv => turn90(inv, a => st({ elbowAt: ELB90, hand: pt(ELB90, Math.cos(a) * 23, Math.cos(a) * 3 - Math.sin(a) * 25), farHand: pt(SH, 8, 50) }));
+const wide90 = (inv, fy) => turn90(inv, a => { const y = Math.cos(a) * fy - Math.sin(a); return F(160, 112, { arm: [5, -90], foreK: Math.abs(y) < 0.12 ? -0.12 * Math.sign(y || -1) : -y, freeL: true, handL: [133, 116], handBend: 1 }); });
+const rot9090 = (inv, note, equip, follow, equip2, from2) => S(side(prof90(inv), { label: 'Vue de côté', hands: 'grip', box: inv ? [40, 8, 176, 134] : [84, 8, 176, 134], equip, follow }), note, { alts: [{ key: inv ? 'front' : 'back', label: inv ? 'Vue de face' : 'Vue de dos', scene: front(wide90(inv, inv ? 0.5 : -0.3), { elbows: 28, back: !inv, hands: 'grip', box: [84, -14, 160, 122], equip: equip2, follow: follow.map(e => ({ ...e, side: R, ...(e.from ? { from: from2, under: true } : {}) })) }) }] });
 /** Lancers à un bras : coude et main par rapport à l'épaule (bras écarté = raccourci), angles du bras libre, position du ballon (nulle = dans la main). */
 const ARMS = { up: [[22, -14], [26, -39]], cock: [[-4, -7], [-10, -32]], back: [[-3, -9], [-26, -20]], high: [[10, -25], [18, -49]], hit: [[24, -13], [47, -24]], low: [[22, 16], [43, 31]], down: [[12, 25], [24, 48]], catch: [[22, 8], [46, 0]] };
 const throwPose = (torso, arm, farArm, at = null) => { const sh = shoulderOf(HIP, torso); const [e, w] = ARMS[arm].map(q => pt(sh, ...q)); return P(HIP, torso, { foot: [130, A], farFoot: [171, A], footBend: -1, handBend: 1, hand: w, elbowAt: e, farArm, raw: true, barX: at ? at[0] - w[0] : 0, barY: at ? at[1] - w[1] : 0 }); };
@@ -101,9 +102,9 @@ export const SHOULDERS = {
   x_band_d2: S(front([f({ hand: [154, 109], ...oneL }), f({ hand: [202, 20], ...oneL })], { equip: [FL(100), ...post(84, 150)], follow: [band([84, 176], { side: R })] }), null),
   x_band_ext_rotation: S(rotation([{ hand: [166, 93], handL: undefined }, { hand: [205, 91], handL: undefined }], [band([160, 93])], []), 'Élastique tenu à deux mains, coudes collés au corps : écarte les mains.'),
   x_band_int_rotation: S(rotation([{ hand: [205, 91] }, { hand: [161, 93] }], [band([262, 93], { side: R })], post(262, 80)), 'Élastique accroché à hauteur de coude, du côté du bras qui travaille.'),
-  x_band_ext_rotation_90: rot9090(false, 'Élastique accroché devant toi, à hauteur d’épaule. Le coude ne bouge pas.', [post(284, 50), [band([284, 74])]], [post(262, 14), [band([262, 62])]]),
-  x_cable_ext_rotation_90: rot9090(false, 'Poulie réglée à hauteur d’épaule, poignée simple, face à la machine. Commence très léger. Le coude ne bouge pas.', [col(284, 74), [cable([284, 74], 'wrist'), handle('wrist')]], [col(262, 62), [cable([262, 62], 'wrist'), handle('wrist')]]),
-  x_band_int_rotation_90: rot9090(true, 'Élastique accroché derrière toi, à hauteur d’épaule. Le coude ne bouge pas.', [post(60, 14), [band([60, 56], { under: true })]], [post(46, 14), [band([46, 40])]]),
+  x_band_ext_rotation_90: rot9090(false, 'Élastique accroché devant toi, à hauteur d’épaule. Le coude ne bouge pas.', post(232, 14), [band([232, 62])], [line([213, 2], [213, 110], 4)], [213, 16]),
+  x_cable_ext_rotation_90: rot9090(false, 'Face à la machine, poulie à hauteur d’épaule, poignée simple. Commence très léger. Le coude ne bouge pas.', col(232, 62), [cable([232, 62], 'wrist'), handle('wrist')], [line([213, 2], [213, 110], 3), pulley([213, 16], 5), plates(220, 26, 12, 66, 2)], [213, 16]),
+  x_band_int_rotation_90: rot9090(true, 'Élastique accroché derrière toi, à hauteur d’épaule. Le coude ne bouge pas.', post(56, 14), [band([56, 62])], [line([213, 2], [213, 110], 4)], [213, 16]),
   ply_x_spike_throw: S(spikeThrow(), 'Le geste de l’attaque, avec un ballon très léger lancé à pleine vitesse.'),
   ply_x_reverse_throw: S(reverseThrow(), 'Le geste inverse de l’attaque : il apprend à l’épaule à freiner le bras.'),
   x_band_face_pull: S(gear(facePull(), [band([262, 30])], { equip: post(262, 14) }), 'Élastique accroché en hauteur, devant toi.'),
@@ -122,12 +123,12 @@ export const SHOULDERS = {
   x_reverse_pec_single: S({ ...rearFly({ machine: true }), keys: rearFly({ machine: true }).keys.map(k => ({ ...k, handL: [136, 146] })), follow: [{ ...handle('wrist'), side: R }] }, 'Un seul bras à la fois, buste bien face au dossier.'),
   x_cable_rear_fly: S(rearCable(), 'Poulies à hauteur d’épaules, câbles croisés : chaque main tient la poulie d’en face.'),
   x_cable_rear_row: S(each(gear(facePull(), [cable([262, 70], 'wrist'), handle('wrist')], { equip: col(262, 70) }), (p, i) => farHip({ ...p, hand: pt(SH, ...(i ? [8, 2] : [53, 4])), armFlat: i ? 0.7 : 0 })), 'Un bras à la fois, coude levé à hauteur d’épaule : tire vers l’extérieur, pas vers la hanche.'),
-  x_half_kneeling_face_pull: S(facePullK(), 'Un genou au sol, poulie un peu au-dessus de la tête.'),
-  x_seated_face_pull: S(facePullS(), 'Assis face à la poulie, dos droit.'),
+  x_half_kneeling_face_pull: S(facePullK(), 'Un genou au sol, poulie un peu au-dessus de la tête.', { alts: FP_FRONT }),
+  x_seated_face_pull: S(facePullS(), 'Assis face à la poulie, dos droit.', { alts: FP_FRONT }),
   x_behind_neck_press: S(press([plate('wrist', 12)], [-12, -14], [-2, -54]), 'La barre descend derrière la tête : seulement si tes épaules sont très souples et sans douleur.'),
   x_bradford_press: S(bradford(), null),
   x_cable_ohp: S(pressF([[34, 56], [12, 8]], [{ k: 'cable', from: [256, 186], at: 'wrist' }, handle('wrist')], { equip: [FL(100), line([64, -10], [64, G], 4), line([256, -10], [256, G], 4), pulley([64, 186], 6), pulley([256, 186], 6)] }), 'Debout entre deux poulies basses, une poignée dans chaque main.'),
-  x_cable_upright_row: S(gear(uprightRow(), [cable([206, 190], 'wrist'), handle('wrist')], { equip: col(206, 190) }), 'Face à la poulie basse, barre ou corde. Coudes jamais plus hauts que les épaules.'),
+  x_cable_upright_row: S(gear(uprightRow(), [cable([206, 190], 'wrist'), handle('wrist')], { equip: col(206, 190) }), 'Face à la poulie basse, barre ou corde. Coudes jamais plus hauts que les épaules.', { alts: [{ key: 'front', label: 'Vue de face', scene: { ...uprightRowFront({ cable: true }), elbows: 'frontal' } }] }),
   x_db_upright_row: S(raiseF([[[78, 104]], [[4, 122]]], [db('wrist', 8)]), 'Un haltère dans chaque main. Coudes jamais plus hauts que les épaules.'),
   x_db_upright_row_single: S(raiseF([[[78, 104], oneL], [[4, 122], oneL]], [{ ...db('wrist', 8), side: R }]), 'Un seul bras à la fois, l’autre main sur la hanche.'),
   x_cuban_press: S({ ...raiseF([[[80, 90]], [[4, 90]], [[4, -88]], [[-70, -88]]], [db('wrist', 7)]), keys: smooth([[80, 90], [4, 90], [4, -88], [-70, -88]].map(arm => f({ arm }))) }, null),

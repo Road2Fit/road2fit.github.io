@@ -26,9 +26,20 @@ describe('gestes corrigés en 4.77', () => {
     J.forEach(j => expect(j.bar[1]).toBeLessThanOrEqual(191));
   });
   it.each(['x_band_ext_rotation_90', 'x_cable_ext_rotation_90', 'x_band_int_rotation_90'])('%s : coude levé et immobile, seul l’avant-bras tourne', id => {
-    const F = steps.map(u => solveFront(poseAt(scene(id).scene.keys, u)).R);
-    F.forEach(r => { expect(Math.abs(r.elbow[1] - r.shoulder[1])).toBeLessThan(3); expect(Math.hypot(r.elbow[0] - F[0].elbow[0], r.elbow[1] - F[0].elbow[1])).toBeLessThan(0.5); });
-    const up = id.includes('int') ? F[0] : F.at(-1);
-    expect(up.wrist[1]).toBeLessThan(up.elbow[1] - 22);
+    const e = scene(id); const inv = id.includes('int');
+    const views = [[e.scene, solvePose], [e.alts[0].scene, p => solveFront(p).R]];
+    for (const [sc, solve] of views) {
+      const J = steps.map(u => solve(poseAt(sc.keys, u)));
+      J.forEach(r => { expect(Math.abs(r.elbow[1] - r.shoulder[1])).toBeLessThan(7); expect(Math.hypot(r.elbow[0] - J[0].elbow[0], r.elbow[1] - J[0].elbow[1])).toBeLessThan(0.5); });
+      const up = inv ? J[0] : J.at(-1);
+      expect(up.wrist[1]).toBeLessThan(up.elbow[1] - 22); // avant-bras à la verticale
+    }
+    // de profil, l'avant-bras part à l'horizontale vers l'avant (vers la machine, ou dos à l'accroche pour la rotation interne)
+    const J = steps.map(u => solvePose(poseAt(e.scene.keys, u))); const low = inv ? J.at(-1) : J[0];
+    expect(low.wrist[0] - low.elbow[0]).toBeGreaterThan(20);
+    expect(Math.abs(low.wrist[1] - low.elbow[1])).toBeLessThan(6);
+    const from = e.scene.follow[0].from;
+    expect(inv ? J[0].hip[0] - from[0] : from[0] - J[0].hip[0]).toBeGreaterThan(50);
+    expect(Math.abs(from[1] - J[0].shoulder[1])).toBeLessThan(10); // accroche à hauteur d'épaule
   });
 });

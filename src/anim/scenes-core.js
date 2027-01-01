@@ -86,7 +86,7 @@ export function cableCrunch() {
   };
   return {
     keys: [mk(-84), mk(-22)], trace: 'shoulder', loop: 'pingpong',
-    equip: [pulley([176, -14], 6), line([176, -14], [176, -14], 2), line([110, -14], [190, -14], 3), plates(86, 0, 18, 140, 4), mat(100, 100)],
+    equip: [pulley([176, -14], 6), line([176, -14], [176, -14], 2), line([170, -14], [249, -14], 3), line([249, -14], [249, G], 4), plates(240, 0, 18, 140, 4), rect(228, G - 6, 42, 6, '#334155', 2), mat(100, 100)],
     follow: [cable([176, -14], 'wrist'), handle('wrist')],
   };
 }

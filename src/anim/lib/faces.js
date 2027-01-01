@@ -73,4 +73,5 @@ export const FACES = {
 };
 
 /** Ces exercices avaient déjà la bonne vue, mais en second : elle passe devant. */
-export const FACE_FIRST = ['fp_db_fly', 'fp_incline_fly', 'fp_pec_deck', 'fp_cable_fly', 'x_russian_twist', 'x_russian_twist_db'];
+export const FACE_FIRST = ['fp_db_fly', 'fp_incline_fly', 'fp_pec_deck', 'fp_cable_fly', 'x_russian_twist', 'x_russian_twist_db',
+  'fp_pallof', 'x_cable_upright_row', 'x_row_seated_wide', 'x_pulldown_wide']; // 5.4 : poulie

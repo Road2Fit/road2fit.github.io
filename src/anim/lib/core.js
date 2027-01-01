@@ -1,6 +1,7 @@
 // Bibliothèque : abdominaux, obliques, gainage.
 import { abWheel, crunch, hangingRaise, plankHold } from '../scenes-core';
 import { farmersCarry } from '../scenes-oly';
+import { towerTop } from '../scenes-alt';
 import { plank, shoulderXFor } from '../scenes-pull';
 import { cable, db, handle, line, mat, pad, plate, pt, pulley, rect, shoulderOf } from '../kit';
 import { ANKLE_Y, F, FL, G, P, S, band, chain, chainF, cyc, dbH, each, front, gear, hipFor, kb, post, side, still, to, trx } from './base';
@@ -127,7 +128,7 @@ void pallofB;
 
 export const CORE = {
   x_band_chop: S(chop(...HORI, post(256, 40), [band([256, 72], { side: 'R' })]), 'Élastique accroché à hauteur de poitrine, sur le côté : les bras restent tendus, c’est le buste qui tourne.', { alts: [{ key: 'top', label: 'Vue de dessus', scene: twistTop('standing', 46, [band([C + 84, 60])]) }] }),
-  x_cable_chop_horizontal: S(chop(...HORI, ...cR(72)), 'Poulie à hauteur de poitrine, sur le côté : les bras restent tendus, c’est le buste qui tourne.', { alts: [{ key: 'top', label: 'Vue de dessus', scene: twistTop('standing', 46, [handle('wrist'), { k: 'cable', from: [C + 84, 60], at: 'wrist', dash: '2 3' }]) }] }),
+  x_cable_chop_horizontal: S(chop(...HORI, ...cR(72)), 'Poulie à hauteur de poitrine, sur le côté : les bras restent tendus, c’est le buste qui tourne.', { alts: [{ key: 'top', label: 'Vue de dessus', scene: { ...twistTop('standing', 46, [{ k: 'cable', from: [C + 70, 74], at: 'wrist' }, handle('wrist')], towerTop(C + 70, 74)), box: [76, 30, 190, 124] } }] }),
   x_cable_chop_low: S(chop([32, 112, 30, 20, 114], [-26, 36, -30, -42, 32], ...cR(186)), 'Poulie basse : monte en diagonale, de la hanche vers l’épaule opposée.'),
   x_trx_rotation: S(front(chainF([[F(C, 112, { lean: -12, twist: 20, foot: [172, A], hand: [C + 28, 52], handL: [C + 16, 54], handBend: 1, freeL: true, flat: true }), 0], [F(C, 112, { lean: -2, twist: -30, foot: [172, A], hand: [C - 30, 60], handL: [C - 44, 62], handBend: 1, freeL: true, flat: true }), 1], [F(C, 112, { lean: -2, twist: -30, foot: [172, A], hand: [C - 30, 60], handL: [C - 44, 62], handBend: 1, freeL: true, flat: true }), 0.2], [F(C, 112, { lean: -12, twist: 20, foot: [172, A], hand: [C + 28, 52], handL: [C + 16, 54], handBend: 1, freeL: true, flat: true }), 1.2]]), { loop: 'cycle', leans: true, trace: false, follow: [trx([262, -40], { fix: true, side: 'R' })] }), null),
   x_bear_crawl: S(bearCrawl(), null),

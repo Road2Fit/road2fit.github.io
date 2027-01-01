@@ -170,7 +170,9 @@ describe('animations réalistes', () => {
   const framesOf = (s, solve) => Array.from({ length: FRAMES + 1 }, (_, i) => solve(poseAt(s.keys, i / FRAMES)));
   // Tirage menton : le coude passe au-dessus de la main par rotation de l'épaule, ce n'est pas un coude à l'envers
   // Snatch balance : barre sur la nuque, coudes derrière ; rotation à quatre pattes : main sur la nuque, le coude s'ouvre vers le plafond
-  const ELBOW_OK = new Set(['fp_upright_row', 'wl_snatch_balance', 'x_cable_upright_row', 'x_mob_quad_rotation']);
+  // bras levé à 90/90 (5.4) : le bras vient vers nous, le coude est dessiné un peu derrière l'épaule
+  const EXT90 = ['x_band_ext_rotation_90', 'x_cable_ext_rotation_90', 'x_band_int_rotation_90'];
+  const ELBOW_OK = new Set(['fp_upright_row', 'wl_snatch_balance', 'x_cable_upright_row', 'x_mob_quad_rotation', ...EXT90]);
 
   const KNEE_OK = new Set(['x_hip_thrust_fig4']); // cheville sur l'autre genou : la cuisse s'ouvre vers nous
   const SLIDES = new Set(['x_slider_leg_curl', 'x_towel_leg_curl', 'x_body_saw']); // les pieds glissent exprès (disques, serviette)

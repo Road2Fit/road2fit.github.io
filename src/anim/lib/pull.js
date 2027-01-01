@@ -1,6 +1,6 @@
 // Bibliothèque : dos, trapèzes, lombaires.
 import { backExtension, barbellRow, dbRow, plank, pulldown, pullUp, seatedRow, shoulderXFor, shrugs } from '../scenes-pull';
-import { pulldownFront, pullUpBack } from '../scenes-alt';
+import { pulldownBack, pullUpBack, seatedRowBack } from '../scenes-alt';
 import { pullover } from '../scenes-push';
 import { deadlift } from '../scenes-legs';
 import { cable, db, flatBench, handle, line, mat, pad, plate, pt, pulley, rect, shoulderOf } from '../kit';
@@ -87,14 +87,14 @@ export const BACK = {
   x_row_cable_single: S(each(standRow(TROLLEY, col(262, 104)), farHip), 'Une seule poignée, paume vers l’intérieur ; le buste ne tourne pas.'),
   x_row_cable_seated_single: S(each(seatedRow({}), farHip), 'Assis à la poulie basse, une seule poignée.'),
   x_row_cable_high_single: S(highRowBench(), 'Poitrine contre un banc incliné, poulie haute, un bras à la fois.'),
-  x_row_seated_wide: S(each(seatedRow({}), (p, i) => (i ? { ...p, armFlat: 0.55, hand: pt(shoulderOf(p.hip, p.torso), 10, 22) } : p)), 'Barre large : tire vers le bas de la poitrine, coudes ouverts.'),
+  x_row_seated_wide: S(each(seatedRow({}), (p, i) => (i ? { ...p, armFlat: 0.55, hand: pt(shoulderOf(p.hip, p.torso), 10, 22) } : p)), 'Barre large : tire vers le bas de la poitrine, coudes ouverts.', { alts: [{ key: 'back', label: 'Vue de dos', scene: { ...seatedRowBack({ wide: true }), elbows: 'frontal' } }] }),
   x_row_machine_under: S(seatedRow({ machine: true }), 'Paumes vers le haut, coudes le long du corps.'),
   x_row_band: S(standRow([band([262, 92])], post(262, 74)), 'Élastique accroché à hauteur du ventre, un ou deux pas en arrière pour le tendre.'),
   x_row_towel: S(side([back(-116, [51, 14]), back(-101, [16, 30])], { equip: [rect(262, 0, 10, 200, '#4b5563', 2), { k: 'circle', c: [260, 104], r: 4, fill: '#94a3b8' }], follow: [{ k: 'towel', from: [260, 104], at: 'wrist' }] }), 'Une serviette passée autour des deux poignées d’une porte solide et FERMÉE (elle doit s’ouvrir de l’autre côté).'),
   // tirages
-  x_pulldown_wide: S(pulldownFront({ grip: 41 }), 'Mains nettement plus larges que les épaules.'),
-  x_pulldown_neutral: S(pulldown({ close: true }), 'Barre à poignées parallèles, mains à largeur d’épaules, paumes face à face.'),
-  x_pulldown_single: S(each(pulldown({ close: true }), p => ({ ...p, farHand: [206, 138] })), 'Une seule poignée, un bras puis l’autre.'),
+  x_pulldown_wide: S(pulldown({}), 'Mains nettement plus larges que les épaules.', { alts: [{ key: 'back', label: 'Vue de dos', scene: { ...pulldownBack({ grip: 41 }), elbows: 'frontal' } }] }),
+  x_pulldown_neutral: S(pulldown({ close: true }), 'Barre à poignées parallèles, mains à largeur d’épaules, paumes face à face.', { alts: [{ key: 'back', label: 'Vue de dos', scene: { ...pulldownBack({ grip: 20 }), elbows: 6 } }] }),
+  x_pulldown_single: S(each(pulldown({ close: true }), p => ({ ...p, farHand: [206, 138] })), 'Une seule poignée, un bras puis l’autre.', { alts: [{ key: 'back', label: 'Vue de dos', scene: { ...pulldownBack({ grip: 22, single: true }), elbows: 6 } }] }),
   x_band_pulldown_kneel: S(side([kneel([10, -52]), kneel([17, 6])], { equip: [...highBar(166, -20), mat(100, 100)], follow: [band([166, -20])] }), 'À genoux, élastique accroché en hauteur.'),
   x_band_straight_arm: S(straightDown([146, 112], -78, -22, 78, [band([254, 10])], post(254, -8)), 'Élastique accroché en hauteur devant toi, bras presque tendus.'),
   x_band_pullover: S(straightDown([124, 117], -40, -28, 100, [band([254, 6])], post(254, -12)), 'Buste penché, élastique accroché en hauteur : ramène les bras tendus jusqu’aux hanches.'),

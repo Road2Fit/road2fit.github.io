@@ -119,7 +119,8 @@ export function uprightRow() {
   const sh = shoulderOf(HIP, -90);
   const c = standPose({ handBend: -1 });
   return {
-    keys: [P(HIP, -90, { ...c, hand: pt(sh, 8, 52) }), P(HIP, -90, { ...c, hand: pt(sh, 14, 6) })],
+    // 5.4 : les coudes s'ouvrent sur les côtés (bras raccourci de profil) et s'arrêtent à hauteur d'épaule, mains en haut de la poitrine
+    keys: [P(HIP, -90, { ...c, hand: pt(sh, 8, 52), elbowAt: pt(sh, 1, 27) }), P(HIP, -90, { ...c, hand: pt(sh, 15, 12), elbowAt: pt(sh, 3, 1) })],
     trace: 'wrist', loop: 'pingpong', equip: [], follow: [plate('wrist', 10)],
   };
 }

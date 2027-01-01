@@ -9,7 +9,7 @@ const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 describe('gestes 4.78', () => {
   it('geste qui s’ouvre, croise ou tourne : jamais de profil en premier, le profil reste en 2e vue', () => {
-    for (const id of [...Object.keys(FACES), ...FACE_FIRST, 'x_band_ext_rotation_90', 'x_cable_ext_rotation_90']) {
+    for (const id of [...Object.keys(FACES), ...FACE_FIRST]) {
       expect(['front', 'top'], id).toContain(E(id).scene.view);
       expect(E(id).alts.some(a => !a.scene.view), id).toBe(true);
     }

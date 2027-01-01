@@ -63,13 +63,13 @@ export function pulldown({ close = false, hammer = false, machine = false }) {
     rect(hip[0] - 30, G - 6, 100, 6, '#334155', 2),
   ];
   const fol = [];
-  if (!hammer) eq.push(plates(90, -4, 18, 120, 4));
+  if (!hammer) eq.push(machine ? plates(90, -4, 18, 120, 4) : plates(244, 2, 18, 120, 4)); // à la poulie (5.4) : on s'assoit FACE à la pile, le câble descend devant soi
   if (hammer) eq.push(...horn(hip[0] + 66, -6));
   if (machine || hammer) {
     eq.push(line([100, -12], [hip[0] + 60, -12], 3));
     fol.push(lever([hip[0] + 56, -6], 'wrist', hammer ? 8 : 6), handle('wrist'));
   } else {
-    eq.push(line([100, -12], [hip[0] - 4, -12], 3), pulley([hip[0] - 4, -12], 6));
+    eq.push(line([hip[0] - 4, -12], [253, -12], 3), line([253, -12], [253, 2], 3), line([253, 122], [253, G], 4), rect(236, G - 6, 34, 6, '#334155', 2), pulley([hip[0] - 4, -12], 6));
     fol.push(cable([hip[0] - 4, -12], 'wrist'), handle('wrist'));
   }
   return { keys, trace: 'wrist', loop: 'pingpong', equip: eq, follow: fol };

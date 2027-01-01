@@ -2,6 +2,7 @@
 import { benchPress, fly, machinePress, pullover, pushUp } from '../scenes-push';
 import { plank, shoulderXFor } from '../scenes-pull';
 import { overheadExtension, kickback, pushdown, skullCrusher } from '../scenes-arms';
+import { cablePressTop } from '../scenes-alt';
 import { ball, cable, db, flatBench, handle, inclineBench, line, mat, pad, plate, plates, pt, pulley, rect, shoulderOf, wood } from '../kit';
 import { ANKLE_Y, B, F, FL, FOOT, G, HIP, P, S, TBF, TFF, back, band, benchAt, benchSeat, chain, col, each, front, fwd, gear, hbar, highBar, kb, kneelUp, move, plus, side, smooth, still, swiss, to, trx, wallAt } from './base';
 
@@ -91,10 +92,10 @@ export const CHEST = {
   ply_x_push_kb: S(kbPlyo(), 'Une main sur une kettlebell : pousse assez fort pour décoller et changer de côté.'),
   ply_x_ball_overhead: S(null, 'Face à un mur solide, à 2 ou 3 m, un pied devant l’autre.'),
   // poulies
-  x_cable_press_stand: S(cabStand([64, 66], [16, 6], [54, 4]), 'Dos aux poulies réglées à hauteur de poitrine, un pied devant, un pied derrière.'),
-  x_cable_press_single: S(each(cabStand([64, 66], [16, 6], [54, 4]), farRest), 'Une seule poignée : le buste ne tourne pas pendant la poussée.'),
+  x_cable_press_stand: S(cabStand([64, 66], [16, 6], [54, 4]), 'Dos aux poulies réglées à hauteur de poitrine, un pied devant, un pied derrière.', { alts: [{ key: 'top', label: 'Vue de dessus', scene: cablePressTop() }] }),
+  x_cable_press_single: S(each(cabStand([64, 66], [16, 6], [54, 4]), farRest), 'Une seule poignée : le buste ne tourne pas pendant la poussée.', { alts: [{ key: 'top', label: 'Vue de dessus', scene: cablePressTop({ single: true }) }] }),
   x_chest_press_stand: S(standPress(), 'Debout, dos à la machine, poignées à hauteur du milieu de la poitrine. Un pied devant, un pied derrière pour être stable.'),
-  x_cable_press_seated: S(cabSeat([64, 96], [16, 4], [54, 2]), 'Banc à dossier droit entre les poulies, réglées à hauteur de poitrine.'),
+  x_cable_press_seated: S(cabSeat([64, 96], [16, 4], [54, 2]), 'Banc à dossier droit entre les poulies, réglées à hauteur de poitrine.', { alts: [{ key: 'top', label: 'Vue de dessus', scene: cablePressTop({ seated: true }) }] }),
   x_cable_press_incline: S(cabSeat([64, 176], [14, 0], [36, -40], -112), 'Dossier incliné, poulies basses : pousse vers le haut et l’avant.'),
   x_cable_press_decline: S(cabSeat([64, 20], [16, 10], [42, 34]), 'Poulies hautes : pousse vers le bas et l’avant.'),
   x_cable_fly_mid: S(cabFront([[66, 66], [50, 66, { flat: true }], [8, 68, { flat: true }]].map(k => [k[0], k[1], { flat: true }]), 66), 'Poulies à hauteur de poitrine : les mains se rejoignent devant toi.'),

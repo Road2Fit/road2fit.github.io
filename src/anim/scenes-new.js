@@ -120,7 +120,7 @@ export function pallof() {
   const c = { torso: -90, foot: [150, ANKLE_Y], footBend: -1, handBend: 1 };
   return {
     keys: [P(hip, -90, { ...c, hand: pt(sh, 16, 22) }), P(hip, -90, { ...c, hand: pt(sh, 54, 8) })], trace: 'wrist', loop: 'pingpong', hold: false,
-    equip: [rect(120, G - 6, 70, 6, '#334155', 2), line([150, sh[1] + 14], [150, sh[1] + 14], 2)],
+    equip: [line([150, -14], [150, G - 6], 4), plates(132, -4, 18, 120, 3), rect(116, G - 6, 74, 6, '#334155', 2)], // la machine est de l'autre côté de la personne
     follow: [handle('wrist'), { k: 'cable', from: [150, sh[1] + 14], at: 'wrist', dash: '2 3' }],
   };
 }

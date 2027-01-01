@@ -203,12 +203,13 @@ function frontHtml({ scene, pose, traces, muscles, ghost, L, effort, br }) {
 
 function topHtml({ scene, pose, traces, muscles, ghost, L, effort, br }) {
   const t = solveTop(pose); const tw = pose.twist || 0; const th = (tw * Math.PI) / 180; const axis = 56; const fol = ghost ? [] : scene.follow || [];
+  const two = e => follow(e, t) + (e.both ? follow({ ...e, ...(e.from ? { from: [2 * t.c - e.from[0], e.from[1]] } : {}) }, { ...t.L, c: t.c }) : ''); // both (5.4) : une poignée dans chaque main
   let s = ghost ? '' : (scene.equip || []).map(fixed).join('');
   // deux axes : gris = bassin (fixe), bleu = épaules (elles tournent)
   if (!ghost) s += `<path d="M${t.c - 52} ${t.s0[1]}H${t.c + 52}" stroke="#7b8494" stroke-width="1" stroke-dasharray="3 3"/><path d="M${rNum(t.s0[0] - Math.cos(th) * axis)} ${rNum(t.s0[1] - Math.sin(th) * axis)}L${rNum(t.s0[0] + Math.cos(th) * axis)} ${rNum(t.s0[1] + Math.sin(th) * axis)}" stroke="#38bdf8" stroke-width="1.6"/>`;
-  s += traces.map(traceSvg).join('') + (ghost ? '' : aura(L, [t.c, t.y], 52)) + fol.filter(isBehind).map(e => follow(e, t)).join('');
+  s += traces.map(traceSvg).join('') + (ghost ? '' : aura(L, [t.c, t.y], 52)) + fol.filter(isBehind).map(two).join('');
   s += drawTop({ L, t, th: tw, legs: scene.legs, act: actsOf(muscles, effort), br, hand: handOf(scene, null) });
-  return s + fol.filter(e => !isBehind(e)).map(e => follow(e, t)).join('');
+  return s + fol.filter(e => !isBehind(e)).map(two).join('');
 }
 
 /** bare : sans fond ni sol ; fit : remplit son cadre (preserveAspectRatio) ; muscles : zones imposées [{ z, lvl }].

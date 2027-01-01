@@ -272,7 +272,7 @@ export function solveTop(p) {
   const handR = p.hand;
   const handL = p.handL || [2 * p.c - p.hand[0], p.hand[1]];
   const b = p.handBend === undefined ? 1 : p.handBend;
-  const aR = ik(shR, handR, SEG.uarm, SEG.farm, b);
+  const aR = p.elbowAt ? { mid: p.elbowAt, end: handR } : ik(shR, handR, SEG.uarm, SEG.farm, b); // elbowAt (5.4) : bras le long du corps ou levé, vu de dessus
   const aL = ik(shL, handL, SEG.uarm, SEG.farm, -b);
   return {
     c: p.c, y: p.hipY, s0, head: [s0[0] + Math.sin(th) * 5, s0[1] - Math.cos(th) * 5],

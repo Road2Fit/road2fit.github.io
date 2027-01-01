@@ -1,4 +1,4 @@
-import { calfBack, lungeFront, overheadExtBack, cableFlyFront, chestMachineFront, dipsFront, facePullFront, lyingFlyFront, lyingPressFront, multiHipFront, overheadFront, pecDeckFront, pullUpBack, pulldownFront, pushUpFront, rowBack, seatedRowFront, squatFrontView, uprightRowFront , curlFront, deadliftFront, pallofTop, rotaryTop, shrugFront, woodchopTop } from './scenes-alt';
+import { calfBack, lungeFront, overheadExtBack, cableFlyFront, chestMachineFront, dipsFront, facePullFront, lyingFlyFront, lyingPressFront, multiHipFront, overheadFront, pecDeckFront, pullUpBack, pulldownFront, pushUpFront, rowBack, seatedRowFront, squatFrontView, uprightRowFront , curlFront, deadliftFront, pallofTop, pallofFront, extRotationTop, pulldownBack, seatedRowBack, rotaryTop, shrugFront, woodchopTop } from './scenes-alt';
 import { archerPullUp, backExtension, barbellRow, dbRow, invertedRow, pullUp, pulldown, seatedRow, shrugs } from './scenes-pull';
 import { curl, kickback, overheadExtension, pushdown, skullCrusher, tricepsMachine, wristCurl } from './scenes-arms';
 import { externalRotation, facePull, frontRaise, lateralRaise, overheadPress, rearFly, uprightRow } from './scenes-shoulders';
@@ -239,13 +239,14 @@ alt('pullups', 'back', 'Vue de dos', { ...pullUpBack({}), elbows: 'frontal' });
 alt('chinups', 'back', 'Vue de dos', { ...pullUpBack({ grip: 20 }), elbows: 8 });
 alt('fp_assisted_pullup', 'back', 'Vue de dos', { ...pullUpBack({ assisted: true }), elbows: 'frontal' });
 alt('fp_dead_hang', 'back', 'Vue de dos', { ...pullUpBack({ hang: true }), elbows: 'frontal' });
-alt('lat_pulldown', 'front', 'Vue de face', { ...pulldownFront({}), elbows: 'frontal' });
+alt('lat_pulldown', 'back', 'Vue de dos', { ...pulldownBack({}), elbows: 'frontal' });
 alt(['fp_hammer_pulldown', 'fp_vertical_traction'], 'front', 'Vue de face', { ...pulldownFront({ levers: true }), elbows: 'frontal' });
-alt('fp_close_pulldown', 'front', 'Vue de face', { ...pulldownFront({ grip: 16 }), elbows: 6 });
+alt('fp_close_pulldown', 'back', 'Vue de dos', { ...pulldownBack({ grip: 16 }), elbows: 6 });
 alt('barbell_row', 'back', 'Vue de dos', { ...rowBack({}), elbows: 10 });
 alt('fp_tbar_row', 'back', 'Vue de dos', { ...rowBack({ tool: 'tbar' }), elbows: 8 });
 alt('fp_db_row', 'back', 'Vue de dos', { ...rowBack({ tool: 'db' }), elbows: 4 });
-alt(['fp_seated_row', 'fp_low_row_machine'], 'front', 'Vue de face', { ...seatedRowFront({}), elbows: 4 });
+alt('fp_seated_row', 'back', 'Vue de dos', { ...seatedRowBack({}), elbows: 4 });
+alt('fp_low_row_machine', 'front', 'Vue de face', { ...seatedRowFront({}), elbows: 4 });
 alt('fp_hammer_row', 'front', 'Vue de face', { ...seatedRowFront({ hammer: true }), elbows: 6 });
 alt(['overhead_press', 'fp_smith_shoulder'], 'front', 'Vue de face', { ...overheadFront({}), elbows: 10 });
 alt('fp_db_shoulder', 'front', 'Vue de face', { ...overheadFront({ tool: 'db' }), elbows: 10 });
@@ -281,6 +282,8 @@ alt('fp_assisted_dip', 'front', 'Vue de face', { ...dipsFront(), elbows: 4 });
 alt('fp_rotary_torso', 'top', 'Vue de dessus', rotaryTop());
 alt('fp_woodchop', 'top', 'Vue de dessus', woodchopTop());
 alt('fp_pallof', 'top', 'Vue de dessus', pallofTop());
+alt('fp_pallof', 'front', 'Vue de face', pallofFront());
+alt('fp_ext_rotation', 'top', 'Vue de dessus', extRotationTop());
 
 // ---- bibliothèque de mouvements (4.69) : src/anim/lib/*.js, noms et réglages dans src/data/moveLibrary.js ----
 for (const [id, m] of Object.entries(LIBRARY)) {

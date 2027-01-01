@@ -2,6 +2,18 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '5.4',
+    date: '2027-01-01',
+    title: 'Exercices à la poulie redessinés',
+    items: [
+      'Rotation externe bras levé, à la poulie et à l’élastique : animation refaite. Le coude reste fixe à hauteur d’épaule, l’avant-bras part vers la machine et monte à la verticale. Une vue de dos est ajoutée.',
+      'Tirages verticaux et crunch à la poulie : la personne est maintenant face à la machine, comme en salle. Les tirages ont une vue de dos.',
+      'Pallof press : on voit la machine sur le côté, de dessus et de face.',
+      'Nouvelles vues de dessus pour les développés à la poulie et la rotation externe coude au corps, vue de face pour les face pulls assis et à genou.',
+      'Tirage menton : les coudes s’arrêtent à hauteur d’épaule.',
+    ],
+  },
+  {
     version: '5.3.2',
     date: '2027-01-01',
     title: '« Compétition » au lieu de « match »',
