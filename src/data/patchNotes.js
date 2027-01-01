@@ -2,6 +2,16 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '5.5.1',
+    date: '2027-01-01',
+    title: '« Modifier les exercices » ne change plus rien tout seul',
+    items: [
+      'Toucher « Modifier les exercices » garde la séance telle quelle : mêmes séries, mêmes charges et même façon de travailler. Avant, le pull-over rapide redevenait un exercice normal, plus lourd.',
+      'Les supersets des séances courtes sont gardés aussi.',
+      'Pull-over rapide : les boutons du crayon (charge, séries, reps) changent exactement ce qui est affiché.',
+    ],
+  },
+  {
     version: '5.5',
     date: '2027-01-01',
     title: 'Lancers de ballon : oui ou non',

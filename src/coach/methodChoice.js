@@ -18,11 +18,12 @@ import { getCoachSettings } from './settings';
 import { focusQuestIds, goalFor, methodKind, muscleGoalArenas, powerGoal } from './goals';
 import { coachRound } from './settings';
 
-/** Pull-over rapide : 3 séries au moins, 7 reps (la forme explosive enlève 3 reps et 10 % de charge), environ 70 % de la charge habituelle. */
-const fastPull = e => {
-  if (e.manualSets || e.repsFixed) return e;
-  const sets = Math.max(3, Math.min(4, e.sets));
-  return { ...e, sets, targetReps: Array(sets).fill(10), load: e.load > 0 ? coachRound(e.load * 0.78, 2.5) : e.load };
+/** Pull-over rapide : 3 séries au moins, 7 reps (la forme explosive enlève 3 reps et 10 % de charge), environ 65 % de la charge habituelle. */
+const fastPull = (e, q) => {
+  const o = (e.manual && q.coachOverride) || {}; // ce que la personne a réglé au crayon reste tel quel
+  const sets = e.manualSets ? e.sets : Math.max(3, Math.min(4, e.sets));
+  const targetReps = e.repsFixed || e.fromBase ? e.targetReps : Array(sets).fill(Math.max(1, 10 + (Number(o.repsDelta) || 0)));
+  return { ...e, sets, targetReps, load: o.load === undefined && e.load > 0 ? Math.max(1, coachRound(e.load * 0.65, e.load < 15 ? 1 : 2.5)) : e.load };
 };
 
 export const METHOD_WHY = {
@@ -104,6 +105,12 @@ export function applyMethods(state, exercises, { iso, deload = false, minutes = 
   let out = exercises.map(e => {
     if (e.method === 'max_test') return e; // test de max choisi pour cet exercice : déjà construit (maxTest.js)
     const mine = own(e.questId);
+    // 5.5 : pull-over qui remplace le lancer : léger et rapide (séries, reps et charge réglées au crayon gardées)
+    const q0 = byId[e.questId] || {};
+    if (e.fast && !e.dictated && !mine && (!q0.coachMethod || q0.coachMethod === 'auto') && methodFits('explosive', e)) {
+      const f = withMethod(fastPull(e, q0), 'explosive', METHOD_WHY.fast);
+      return { ...f, plan: f.plan.map(p => ({ ...p, load: f.load })) }; // la charge affichée au crayon = celle de la séance
+    }
     if ((e.dictated || e.repsFixed) && !mine) return e; // séance dictée ou séries imposées (4.59) : forme de séries telle quelle
     if (e.zones) return withMethod(e, 'straight', 'Séries réparties centre / oblique droit / oblique gauche : la façon que tu as choisie.'); // 4.60.6
     const q = byId[e.questId] || {};
@@ -128,8 +135,6 @@ export function applyMethods(state, exercises, { iso, deload = false, minutes = 
     if (q.coachMethod === 'custom') {
       if (Array.isArray(q.coachCustom) && q.coachCustom.length) return withMethod({ ...ex, custom: q.coachCustom }, 'custom', 'Ta forme personnalisée : le coach la reprend à chaque séance, avec des charges qui suivent ta progression.');
     } else if (q.coachMethod && q.coachMethod !== 'auto') return withMethod(ex, q.coachMethod, 'Forme de séries choisie par toi (Ajuster).');
-    // 5.5 : pull-over qui remplace le lancer : léger et rapide (séries et reps choisies par la personne gardées)
-    if (e.fast && methodFits('explosive', ex)) return withMethod(fastPull(ex), 'explosive', METHOD_WHY.fast);
     // sauts et lancers : toujours en pliométrie (peu de reps, repos complet)
     if (isPlyo(q) || isPlyo(e)) return withMethod(ex, 'plyo', METHOD_WHY.plyo);
     // haltérophilie, épreuves HYROX, figures, condition physique : séries simples, la forme propre de l'exercice (repScheme.js)
@@ -144,6 +149,8 @@ export function applyMethods(state, exercises, { iso, deload = false, minutes = 
         return withMethod(ex, m, `${head} ${METHOD_WHY[m] || ''}`);
       }
     }
+    // 5.5.1 : séance personnalisée : même façon de travailler que dans la séance de départ
+    if (e.kept && !deload) return withMethod(ex, e.kept.m, e.kept.why);
     // 4.65 : objectif d'explosivité (ou santé après 60 ans) : le premier gros exercice de la séance en version explosive
     if (power && !powerUsed && !deload && ex.compound && !ex.timed && knowsExercise(state, q) && methodFits('explosive', ex)) {
       powerUsed = true;
@@ -185,7 +192,14 @@ export function applyMethods(state, exercises, { iso, deload = false, minutes = 
 
   // supersets : séance courte (gain de temps documenté) ; en mode varié aussi profil endurance ou une période sur deux
   const supers = style === 'evidence' ? !!(minutes && minutes <= 50) : style === 'variety' && ((minutes && minutes <= 50) || prof === 'endurance' || blk % 2 === 1);
-  if (supers && !deload) {
+  // 5.5.1 : séance personnalisée : mêmes supersets que dans la séance de départ (si les deux exercices sont toujours là)
+  const isKept = exercises.some(e => e.kept);
+  if (isKept && !deload) {
+    const ok = e => e && e.kept && e.kept.ss && ['straight', 'amrap'].includes(e.method);
+    const at = id => out.find(e => e.questId === id);
+    out = out.map(e => (ok(e) && ok(at(e.kept.ss.partner)) ? { ...e, superset: e.kept.ss } : e));
+  }
+  if (supers && !deload && !isKept) {
     const focus = focusQuestIds(coach); // 4.60 : l'exercice d'un objectif se fait seul, en premier
     const r = pairSupersets(out, e => knowsExercise(state, byId[e.questId]) && !focus.includes(e.questId)); // pas pendant l'apprentissage du geste
     out = r.exercises;

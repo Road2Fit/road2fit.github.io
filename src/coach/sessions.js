@@ -541,6 +541,8 @@ export function keepSession(state, session) {
     sets[e.questId] = Number(e.baseSets) || e.sets;
     if (e.method === 'max_test') return;
     base[e.questId] = {
+      // 5.5.1 (Gabin : « juste en cliquant sur modifier, ça change l'exercice ») : la façon de travailler est gardée aussi
+      ...(duo ? {} : { m: e.method || 'straight', why: e.methodWhy || '', ...(e.fast ? { fast: true } : {}), ...(e.superset ? { ss: e.superset } : {}) }),
       reps: (Array.isArray(e.baseReps) && e.baseReps.length ? e.baseReps : e.targetReps).slice(),
       ...(duo ? { rest: e.restSec, choice: setsChoice((state.quests || []).find(q => q.id === e.questId)), ...(duo.v === 1 && e.kind === 'load' ? { load: e.load, loadChoice: loadChoice((state.quests || []).find(q => q.id === e.questId)) } : {}) } : {}),
     };
@@ -613,6 +615,7 @@ export function coachBuildCustomSession(state, questIds, dateIso, opts = {}) {
       if (!e.manual) { e.change = 'duo'; e.reason = `Séance à deux${duo.with ? ` avec ${duo.with}` : ''} : mêmes séries et même repos, ta charge et tes répétitions viennent de tes propres séances.`; }
       return e;
     }
+    if (b && !duo) { if (b.fast) e.fast = true; if (b.m) e.kept = { m: b.m, why: b.why || '', ss: b.ss || null }; }
     // (un réglage de séries / reps fait ensuite au crayon passe avant : manualSets ; charge ou aide réglées : la base reste)
     if (b && !e.manualSets && Array.isArray(b.reps) && b.reps.length) {
       e.targetReps = b.reps.slice(0, 10).map(r => Math.max(1, Math.round(Number(r)) || 1));
