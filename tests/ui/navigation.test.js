@@ -72,7 +72,8 @@ describe('navigation', () => {
     await clickEl(h, h.doc.querySelector('[data-testid="coach-page-reglages"]'));
     expect(pageText(h)).toContain('Cycle d’entraînement');
     expect(pageText(h)).toContain('Sources scientifiques');
-    expect(pageText(h)).not.toContain('Ma semaine');
+    expect(h.doc.querySelector('[data-testid="cset-semaine"]')).toBeTruthy();
+    expect(h.doc.querySelector('[data-testid="cset-sheet"]').className).toBe('hidden'); // 5.9 : des tuiles, aucune fenêtre ouverte
     expect(h.errors).toEqual([]);
   }, TIMEOUT);
 });

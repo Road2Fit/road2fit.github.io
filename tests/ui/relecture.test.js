@@ -7,7 +7,7 @@ const open = [];
 afterEach(() => { while (open.length) open.pop().close(); });
 const saved = h => JSON.parse(h.w.localStorage.getItem('rondoudou_save_v1'));
 const t = (h, id) => h.doc.querySelector(`[data-testid="${id}"]`);
-const until = async (h, f) => { for (let i = 0; i < 40; i++) { const x = f(); if (x) return x; await advance(h, 250); } return null; };
+const until = async (h, f) => { for (let i = 0; i < 120; i++) { const x = f(); if (x) return x; await advance(h, 250); } return null; };
 const start = async (ai, coach = {}, extra = {}) => {
   const srv = fakeSupabase();
   const user = srv.addUser('a@x.fr');

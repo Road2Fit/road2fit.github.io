@@ -2,6 +2,18 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '5.9',
+    date: '2027-01-01',
+    title: 'Réglages en tuiles et nouvel accueil',
+    items: [
+      'Coach → Réglages tient presque sur un écran : une tuile par réglage, avec ta valeur actuelle. Touche-la pour la changer.',
+      'Ma semaine : touche un jour, puis choisis salle, sport ou repos. La durée et le nombre de séances sont juste en dessous.',
+      'Rien n’a disparu : les calories sont dans « Mon corps », les exercices pour ton sport avec les sauts, les sources dans « Coach IA ».',
+      'Corrigé : le pull-over à la poulie ne passe plus en premier. Le coach met les gros exercices d’abord et regroupe ceux à la poulie.',
+      'La page de connexion a un nouveau décor : une route néon qui file vers l’horizon.',
+    ],
+  },
+  {
     version: '5.8',
     date: '2027-01-01',
     title: 'L’appli apprend du coach IA',

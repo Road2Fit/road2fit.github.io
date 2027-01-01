@@ -127,7 +127,7 @@ export function CoachLongTerm({ gameState, setGameState, overview }) {
   return (
     <section className={card} data-testid="coach-longterm" aria-label="Mon plan sur plusieurs semaines">
       {/* 4.87 « La grande affiche » (choix de Gabin) : un objectif en grand, les autres dessous (les toucher les met en grand) */}
-      {plans.length === 0 && <p className="text-sm text-slate-300">Donne un objectif au coach (Réglages → Mon objectif) pour voir où tu en es et quand tu y arriveras.</p>}
+      {plans.length === 0 && <p className="text-sm text-slate-300">Donne un objectif au coach (Réglages → Objectif) pour voir où tu en es et quand tu y arriveras.</p>}
       {top && <PlanPoster p={top} state={gameState} today={today} />}
       {plans.length > 1 && (
         <div className="space-y-2">

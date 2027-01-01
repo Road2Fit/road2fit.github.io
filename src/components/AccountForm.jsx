@@ -11,9 +11,10 @@ const btn = 'px-4 py-2.5 rounded-xl text-sm font-black disabled:bg-slate-800 dis
 
 /**
  * Compte de l'application : créer un compte, se connecter, mot de passe oublié, se déconnecter.
+ * `tabs` = false : pas d'onglets Créer / Me connecter (première page : on a déjà choisi, « ‹ » revient en arrière).
  * `sync` = retour de useCloudSync (signUp, signIn, signOut, user, status…). `recovery` = jeton temporaire issu du lien « mot de passe oublié ».
  */
-export function AccountForm({ sync, recovery = null, start = 'signup', onDone }) {
+export function AccountForm({ sync, recovery = null, start = 'signup', onDone, tabs = true }) {
   const [mode, setMode] = useState(recovery ? 'reset-new' : start);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -90,11 +91,11 @@ export function AccountForm({ sync, recovery = null, start = 'signup', onDone })
     });
   };
   return (
-    <form className="space-y-3" onSubmit={submit} data-testid={signup ? 'account-signup' : 'account-signin'} data-swipe="account">
-      <div className="flex gap-2" data-swipe-tabs="account">
+    <form className="space-y-3" onSubmit={submit} data-testid={signup ? 'account-signup' : 'account-signin'} data-swipe={tabs ? 'account' : undefined}>
+      {tabs && <div className="flex gap-2" data-swipe-tabs="account">
         <button type="button" onClick={() => { setMode('signup'); setMsg(null); }} aria-pressed={signup} data-testid="tab-signup" className={`flex-1 px-3 py-2 rounded-xl border text-sm font-bold ${signup ? 'bg-sky-600 border-sky-400 text-white' : 'bg-slate-950 border-slate-700 text-slate-300'}`}>Créer un compte</button>
         <button type="button" onClick={() => { setMode('signin'); setMsg(null); }} aria-pressed={!signup} data-testid="tab-signin" className={`flex-1 px-3 py-2 rounded-xl border text-sm font-bold ${!signup ? 'bg-sky-600 border-sky-400 text-white' : 'bg-slate-950 border-slate-700 text-slate-300'}`}>J’ai déjà un compte</button>
-      </div>
+      </div>}
       <div><label className={label} htmlFor="acc-email">E-mail</label><input id="acc-email" type="email" autoComplete="email" autoCapitalize="none" value={email} onChange={e => setEmail(e.target.value)} className={field} placeholder="toi@exemple.fr" data-testid="acc-email" /></div>
       <div><label className={label} htmlFor="acc-pw">Mot de passe {signup && <span className="font-normal text-slate-500">(8 caractères minimum, mieux : une phrase)</span>}</label><input id="acc-pw" type="password" autoComplete={signup ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} className={field} data-testid="acc-password" /></div>
       {signup && <div><label className={label} htmlFor="acc-invite">Code d’invitation (donné par Gabin)</label><input id="acc-invite" value={invite} onChange={e => setInvite(e.target.value)} autoCapitalize="none" autoCorrect="off" className={field} data-testid="acc-invite" /></div>}

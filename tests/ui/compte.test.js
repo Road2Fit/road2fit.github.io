@@ -56,7 +56,7 @@ describe('compte dans l’application', () => {
     const srv = fakeSupabase();
     const h = await start(srv);
     expect(byTest(h, 'account-gate')).toBeTruthy();
-    expect(byTest(h, 'gate-signin').textContent).toBe('J’ai un compte, me connecter');
+    expect(byTest(h, 'gate-signin').textContent).toBe('J’ai un compte');
     expect(byTest(h, 'gate-signup').textContent).toBe('Créer un compte');
     expect(byTest(h, 'onboarding')).toBeNull();
     expect(byTest(h, 'gate-later')).toBeNull(); // téléphone neuf : le compte est la première chose à faire

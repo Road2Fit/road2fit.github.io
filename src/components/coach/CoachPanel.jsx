@@ -41,7 +41,9 @@ import { CoachPast } from './CoachPast';
 import { programSession, programCoachOff } from '../../coach/program';
 import { CoachLongTerm } from './CoachLongTerm';
 import { CoachObjectives } from './CoachObjectives';
-import { CoachSettings } from './CoachSettings';
+import { AiSettings, CoachSettingsPage, MethodStyle } from './CoachSettingsPage';
+import { MatchSettings } from './MatchSettings';
+import { WeekSettings } from './WeekSettings';
 import { CoachSources } from './CoachSources';
 import { ArmInvite, CoachVolley } from './CoachVolley';
 import { CoachWeek } from './CoachWeek';
@@ -755,86 +757,70 @@ export function CoachPanel({
       {page === 'objectifs' && <div className="page-in space-y-4" key="objectifs"><CoachLongTerm gameState={gameState} setGameState={setGameState} overview={ov} /><CoachObjectives gameState={gameState} onAddExercise={onAddExercise} questRows={questRows} /></div>}
 
       {page === 'reglages' && (
-      <div className="space-y-4 page-in" data-testid="coach-settings-page" key="reglages">
-        <CoachBody gameState={gameState} setGameState={setGameState} />
-        <CoachGoal gameState={gameState} setGameState={setGameState} />
-        <CoachProgram gameState={gameState} setGameState={setGameState} inSettings={!!coach.noCoach && !coach.program} />
-        <CoachPlace gameState={gameState} setGameState={setGameState} />
-        <CoachPains gameState={gameState} setGameState={setGameState} />
-        <CoachReminders gameState={gameState} setGameState={setGameState} />
-        <CoachCardio gameState={gameState} setGameState={setGameState} />
-        <CoachPlyo gameState={gameState} setGameState={setGameState} />
-        <CoachExperience gameState={gameState} setGameState={setGameState} onOpenMaxima={onGoTab ? () => onGoTab('quests') : null} />
-        <CoachPast gameState={gameState} setGameState={setGameState} />
-        {/* FORME DES SÉRIES : variée (pyramides, dégressives, supersets…) ou classique */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2 text-xs" data-testid="method-style">
-          <h3 className="text-sm font-black text-white"><Art name="sparkle" />Forme des séries</h3>
-          <div className="flex flex-wrap gap-2">
-            {[['evidence', 'Selon les études'], ['variety', 'Variée'], ['classic', 'Classique']].map(([id, lab]) => {
-              const cur = ['variety', 'classic'].includes(coach.methodStyle) ? coach.methodStyle : 'evidence';
-              return <button key={id} type="button" data-testid={`method-style-${id}`} onClick={() => updateCoach({ methodStyle: id })} aria-pressed={cur === id} className={`px-3 py-1.5 rounded-lg font-black border ${cur === id ? 'bg-pink-600 border-pink-400 text-white' : 'bg-slate-900 border-slate-700 text-slate-300'}`}>{lab}</button>;
-            })}
-          </div>
-        </div>
-
-        {/* RELECTURE PAR LE COACH IA (5.7) */}
-        {gameState.aiConsent && (
-          <label className="flex items-start gap-3 bg-slate-900 border border-slate-800 rounded-2xl p-4 text-xs" data-testid="ai-review-setting">
-            <input type="checkbox" checked={coach.aiReview === true} onChange={e => updateCoach({ aiReview: e.target.checked })} className="mt-0.5 w-5 h-5 shrink-0" />
-            <span><span className="block text-sm font-black text-white">Le coach IA relit tes séances</span><span className="text-slate-400">Surtout au début : ensuite l’appli applique seule ce qu’elle a appris. Il revient quand tes objectifs changent, ou toutes les 6 semaines.</span></span>
-          </label>
-        )}
-
-        {/* PROFIL DE TRAVAIL */}
-        <CoachProfile coach={coach} state={gameState} today={today} updateCoach={updateCoach} w0={w0} />
-
-        <CoachCycle updateCoach={updateCoach} w0={w0} weekStart0={weekStart0} />
-
-        {/* CALENDRIER & RÉGLAGES */}
-        <CoachSettings
-          addMatches={addMatches}
-          addSeries={addSeries}
-          coach={coach}
-          dayShort={dayShort}
-          extraVolleyInput={extraVolleyInput}
-          matchInput={matchInput}
-          matchList={matchList}
-          serie={serie}
-          setExtraVolleyInput={setExtraVolleyInput}
-          setMatchInput={setMatchInput}
-          setSerie={setSerie}
-          today={today}
-          toggleGymSkip={toggleGymSkip}
-          toggleMatch={toggleMatch}
-          toggleVolleyDay={toggleVolleyDay}
-          toggleVolleySkip={toggleVolleySkip}
-          upcomingGym={upcomingGym}
-          upcomingVolley={upcomingVolley}
-          updateCoach={updateCoach}
-        />
-
-        {/* POIDS & SANTÉ */}
-        <CoachWeightHealth
-          activity={activity}
-          coach={coach}
-          gameState={gameState}
-          nutrition={nutrition}
-          onQuickCardio={onQuickCardio}
-          pace={pace}
-          protein={protein}
-          setGameState={setGameState}
-          strengthTrend={strengthTrend}
-          updateCoach={updateCoach}
-        />
-
-        {/* VOLLEY */}
-        {(coach.volleyDays || []).length > 0 && (
-          <CoachVolley gameState={gameState} setGameState={setGameState} onAddExercise={onAddExercise} sport={sportInfo(coach.sport)} />
-        )}
-
-        {/* SOURCES */}
-        <CoachSources setShowSources={setShowSources} showSources={showSources} />
-      </div>
+        <CoachSettingsPage gameState={gameState} coach={coach} today={today} w0={w0} weight={pace.current} key="reglages" panels={close => ({
+          semaine: <WeekSettings
+            coach={coach}
+            extraVolleyInput={extraVolleyInput}
+            setExtraVolleyInput={setExtraVolleyInput}
+            today={today}
+            toggleGymSkip={toggleGymSkip}
+            toggleVolleyDay={toggleVolleyDay}
+            toggleVolleySkip={toggleVolleySkip}
+            upcomingGym={upcomingGym}
+            upcomingVolley={upcomingVolley}
+            updateCoach={updateCoach}
+          />,
+          objectif: <CoachGoal gameState={gameState} setGameState={setGameState} />,
+          corps: <>
+            <CoachBody gameState={gameState} setGameState={setGameState} />
+            <CoachWeightHealth
+              activity={activity}
+              coach={coach}
+              gameState={gameState}
+              nutrition={nutrition}
+              onQuickCardio={() => { close(); onQuickCardio(); }}
+              pace={pace}
+              protein={protein}
+              setGameState={setGameState}
+              strengthTrend={strengthTrend}
+            />
+          </>,
+          douleurs: <CoachPains gameState={gameState} setGameState={setGameState} />,
+          niveau: <>
+            <CoachExperience gameState={gameState} setGameState={setGameState} onOpenMaxima={onGoTab ? () => onGoTab('quests') : null} />
+            <CoachPast gameState={gameState} setGameState={setGameState} />
+          </>,
+          lieu: <CoachPlace gameState={gameState} setGameState={setGameState} />,
+          style: <>
+            <CoachProfile coach={coach} state={gameState} today={today} updateCoach={updateCoach} w0={w0} />
+            <MethodStyle coach={coach} updateCoach={updateCoach} />
+            <CoachCycle updateCoach={updateCoach} w0={w0} weekStart0={weekStart0} />
+          </>,
+          sauts: <>
+            <CoachPlyo gameState={gameState} setGameState={setGameState} />
+            {(coach.volleyDays || []).length > 0 && <CoachVolley gameState={gameState} setGameState={setGameState} onAddExercise={onAddExercise} sport={sportInfo(coach.sport)} />}
+          </>,
+          cardio: <CoachCardio gameState={gameState} setGameState={setGameState} />,
+          competitions: <MatchSettings
+            addMatches={addMatches}
+            addSeries={addSeries}
+            coach={coach}
+            matchInput={matchInput}
+            matchList={matchList}
+            serie={serie}
+            setMatchInput={setMatchInput}
+            setSerie={setSerie}
+            today={today}
+            toggleMatch={toggleMatch}
+            updateCoach={updateCoach}
+          />,
+          rappels: <CoachReminders gameState={gameState} setGameState={setGameState} />,
+          ia: <>
+            <AiSettings coach={coach} consent={!!gameState.aiConsent} updateCoach={updateCoach} />
+            <CoachSources setShowSources={setShowSources} showSources={showSources} />
+          </>,
+          programme: <CoachProgram gameState={gameState} setGameState={setGameState} inSettings={!!coach.noCoach && !coach.program} />,
+        })} />
       )}
     </div>
   );

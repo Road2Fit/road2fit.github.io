@@ -12,6 +12,7 @@
 import { addDaysISO } from '../lib/dates';
 import { doneEntries } from '../lib/quests';
 import { arenaBand, arenaOf, arenaTier, arenasOf, fineGroupOf, isAbsArena, isLegArena, pushPullSide } from '../data/muscles';
+import { isCable } from './equipment';
 import { coachDaysBetween } from './settings';
 
 export const MAX_PER_MUSCLE = 10;
@@ -166,8 +167,15 @@ export function chooseExercises(list, ctx) {
       cutSet(cut.e);
     }
   }
-  // 4. ordre : test de max, lancer et sauts (frais), objectif, gros exercices, geste du sport, isolation, abdos
-  const rank = e => (e.method === 'max_test' ? 0 : has(ctx.throws, e) ? 1 : jumpRank(e) >= 0 ? 2 : has(ctx.focus, e) ? 3 : e.compound ? 4 : isAbsArena(e.arena) ? 7 : has(ctx.arm, e) ? 5 : 6);
+  // 4. ordre : test de max, lancer et sauts (frais), objectif, gros exercices, geste du sport, isolation, abdos.
+  // 5.9 (Gabin) : les exercices à la poulie se suivent ; le pull-over rapide (`fast`, à la place du lancer) n'est PAS un lancer :
+  // c'est de l'isolation, à la fin du bloc poulie. Bloc juste après les tirages à la poulie s'il y en a, sinon après le reste.
+  const cable = e => isCable(Q(e));
+  const top = e => e.method === 'max_test' || (has(ctx.throws, e) && !e.fast) || jumpRank(e) >= 0 || has(ctx.focus, e);
+  const block = ex.some(e => e.compound && cable(e) && !top(e)) ? 5 : 7;
+  const small = e => (isAbsArena(e.arena) ? 0.4 : e.fast ? 0.3 : has(ctx.arm, e) ? 0.1 : 0.2);
+  const rank = e => (e.method === 'max_test' ? 0 : has(ctx.throws, e) && !e.fast ? 1 : jumpRank(e) >= 0 ? 2 : has(ctx.focus, e) ? 3
+    : e.compound ? (cable(e) ? 4.5 : 4) : cable(e) ? block + small(e) : isAbsArena(e.arena) ? 8 : 6 + small(e));
   ex = ex.map((e, i) => [e, i]).sort((x, y) => rank(x[0]) - rank(y[0]) || x[1] - y[1]).map(x => (has(ctx.focus, x[0]) ? { ...x[0], focus: true } : x[0]));
   return { exercises: ex, dropped };
 }

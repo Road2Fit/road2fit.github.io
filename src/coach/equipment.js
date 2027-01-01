@@ -74,6 +74,12 @@ export const equipmentOf = coach => ((coach && Array.isArray(coach.equipment) ? 
 const THROWS = new Set(['ply_mb_slam', 'ply_mb_chest_pass', 'ply_x_ball_overhead', 'ply_x_spike_throw', 'ply_x_reverse_throw', 'fp_wall_ball']);
 /** Exercice qui remplace le lancer au-dessus de la tête : même geste, bras tendus, fait vite avec une charge légère. */
 export const FAST_PULL = 'fp_straight_arm_pd';
+/** Exercice à la poulie (5.9 : regroupés dans la séance, pour ne pas changer de poste à chaque exercice). */
+export const isCable = item => {
+  if (!item) return false;
+  const c = (item.catalogId && EXERCISE_CATALOG.find(x => x.id === item.catalogId)) || item;
+  return c.equip === 'Poulie' || /poulie/.test(norm(c.name));
+};
 export const isThrow = id => THROWS.has(id);
 export const throwsOff = coach => !!coach && coach.throwsOk === false;
 export const throwBlocked = (id, coach) => throwsOff(coach) && isThrow(id);

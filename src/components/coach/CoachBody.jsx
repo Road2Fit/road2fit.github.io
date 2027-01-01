@@ -18,7 +18,6 @@ export function CoachBody({ gameState, setGameState }) {
   return (
     <section className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3" data-testid="coach-body">
       <div>
-        <h3 className="font-black text-white">Mon corps</h3>
         <p className="text-xs text-slate-400">Ta taille sert à mesurer la hauteur de tes sauts en vidéo et à estimer tes calories.</p>
       </div>
       <div className="flex flex-wrap items-end gap-3">

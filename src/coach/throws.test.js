@@ -5,7 +5,7 @@ import { coachContext } from '../ai/context';
 import { EXERCISE_CATALOG } from '../data/catalog';
 import { setMuscleMode } from '../data/muscles';
 import { missingPlyo, plyoQuests } from './contraction';
-import { FAST_PULL, doable, isThrow } from './equipment';
+import { FAST_PULL, doable, isCable, isThrow } from './equipment';
 import { armOn, setThrows, startArm } from './goalSetup';
 import { coachDayInfo } from './planning';
 import { coachRateSession } from './rating';
@@ -23,21 +23,34 @@ const cid = (st, e) => st.quests.find(x => x.id === e.questId).catalogId;
 afterEach(() => setMuscleMode('simple'));
 
 describe('lancers possibles : non', () => {
-  for (const mode of ['simple', 'optimized']) for (const type of ['UPPER', 'FB']) for (const plyo of [0, 2]) it(`${type} (${mode}, sauts ${plyo}) : aucun lancer, pull-over léger et rapide en premier, note d’au moins 8`, () => {
+  for (const mode of ['simple', 'optimized']) for (const type of ['UPPER', 'FB']) for (const plyo of [0, 2]) it(`${type} (${mode}, sauts ${plyo}) : aucun lancer, pull-over léger et rapide après les gros exercices, note d’au moins 8`, () => {
     setMuscleMode(mode);
     const st = setThrows(startArm(base({ plyo: { perWeek: plyo } }), 'volley', DAY), false, DAY);
     const s = build(st, type);
     const ids = s.exercises.map(e => cid(st, e));
     expect(ids.some(isThrow)).toBe(false);
-    expect(ids[0]).toBe(FAST_PULL);
     expect(ids.filter(x => x === FAST_PULL).length).toBe(1);
-    const e = s.exercises[0];
+    const at = ids.indexOf(FAST_PULL);
+    const e = s.exercises[at];
+    // 5.9 (Gabin : « il me le propose toujours en premier ») : jamais avant un gros exercice, et collé aux autres exercices à la poulie
+    expect(s.exercises.slice(at + 1).some(x => x.compound)).toBe(false);
+    const cab = s.exercises.map((x, i) => (isCable(st.quests.find(y => y.id === x.questId)) ? i : -1)).filter(i => i >= 0);
+    expect(cab[cab.length - 1] - cab[0]).toBe(cab.length - 1);
     expect(e.method).toBe('explosive');
     expect(e.plan.length).toBeGreaterThanOrEqual(3);
     e.plan.forEach(p => { expect(p.reps).toBeGreaterThanOrEqual(6); expect(p.reps).toBeLessThanOrEqual(8); });
     expect(s.notes.join(' ')).toMatch(/Pull-over/);
     const r = coachRateSession({ ...st, coach: { ...st.coach, dayTypes: { [DAY]: type } } }, s, DAY);
     expect(r.score, JSON.stringify(r).slice(0, 400)).toBeGreaterThanOrEqual(8);
+  });
+  it('5.9 : exercices à la poulie ensemble, tirage d’abord, pull-over en fin de bloc', () => {
+    const st = setThrows(startArm(base({ sessionMinutes: 90 }), 'volley', DAY), false, DAY);
+    st.quests.push(q('pd', 'Extension Triceps Poulie Haute (Corde)', 'Épaules & Bras', 'fp_pushdown'), q('cu', 'Curl Haltères', 'Épaules & Bras', 'dumbbell_curl'));
+    const s = build(st, 'UPPER');
+    const cab = s.exercises.map(x => isCable(st.quests.find(y => y.id === x.questId)));
+    expect(cab.filter(Boolean).length).toBeGreaterThanOrEqual(2);
+    expect(cab.lastIndexOf(true) - cab.indexOf(true)).toBe(cab.filter(Boolean).length - 1);
+    expect(isCable({ name: 'Développé Couché Barre', catalogId: 'bench_press' })).toBe(false);
   });
   it('rien ne change sur « oui » ou sans réponse', () => {
     const st = startArm(base(), 'volley', DAY);

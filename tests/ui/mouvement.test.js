@@ -30,6 +30,7 @@ describe('voir le mouvement', () => {
     const h = await start();
     await openQuestSheet(h);
     await openMove(h);
+    for (let i = 0; i < 40 && !pageText(h).includes('Pause'); i++) await advance(h, 50); // fenêtre chargée à la demande : machine occupée
     const svgBefore = dialog(h).querySelector('svg').innerHTML;
     await advance(h, 1500);
     await new Promise(r => setTimeout(r, 120));

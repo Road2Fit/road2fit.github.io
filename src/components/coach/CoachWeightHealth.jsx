@@ -5,7 +5,6 @@ import { sportInfo } from '../../data/sports';
 
 export function CoachWeightHealth({
   activity, coach, gameState, nutrition, onQuickCardio, pace, protein, setGameState, strengthTrend,
-  updateCoach,
 }) {
   return (
     <section className={card}>
@@ -47,15 +46,8 @@ export function CoachWeightHealth({
       )}
       <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2 text-xs">
         <p className="font-bold text-slate-200"><Art name="flame" />Calories (estimation)</p>
-        <div className="flex flex-wrap items-center gap-2">
-          <input type="number" placeholder="Taille (cm)" value={(coach.profile || {}).heightCm} onChange={e => updateCoach({ profile: { ...(coach.profile || {}), heightCm: e.target.value } })} className="w-28 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white" />
-          <input type="number" placeholder="Âge" value={(coach.profile || {}).age} onChange={e => updateCoach({ profile: { ...(coach.profile || {}), age: e.target.value } })} className="w-20 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white" />
-          {[['m', 'Homme'], ['f', 'Femme']].map(([v, l]) => (
-            <button key={v} onClick={() => updateCoach({ profile: { ...(coach.profile || {}), sex: v } })} className={`px-2.5 py-1.5 rounded-lg border font-bold ${((coach.profile || {}).sex || 'm') === v ? 'bg-pink-600 border-pink-400 text-white' : 'bg-slate-900 border-slate-700 text-slate-300'}`}>{l}</button>
-          ))}
-        </div>
         {nutrition.needsProfile ? (
-          <p className="text-slate-400">Renseigne ta taille, ton âge et ton sexe pour obtenir une estimation de tes besoins. Ces données restent dans ta sauvegarde.</p>
+          <p className="text-slate-400">Renseigne ta taille et ton âge plus haut pour obtenir une estimation de tes besoins. Ces données restent dans ta sauvegarde.</p>
         ) : (
           <div className="space-y-1 text-slate-300">
             <p>Métabolisme de base ≈ <b>{nutrition.bmr} kcal</b> · dépense totale ≈ <b>{nutrition.tdee} kcal/jour</b> (dont ≈ {nutrition.exKcal} kcal d’activité par jour sur 4 semaines).</p>

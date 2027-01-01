@@ -204,7 +204,7 @@ function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
     .map(p => ({ ...p, strength: p.strength.filter(armOk), throws: p.throws.filter(q => (p.custom ? armHere(q) : true)) }))
     .filter(p => p.strength.length || p.throws.length);
   const matchNext = (coach.matchDates || []).some(d => coachDaysBetween(di.iso, d) === 1);
-  // 5.5 : pas de lancer possible dans la salle → le pull-over poulie bras tendus, léger et rapide, prend sa place (en premier, frais)
+  // 5.5 : pas de lancer possible dans la salle → le pull-over poulie bras tendus, léger et rapide, prend sa place (5.9, Gabin : pas en premier, avec les autres exercices à la poulie : choice.js)
   const fastQ = throwsOff(coach) && !matchNext && !eff.deload
     ? programs.filter(p => !p.custom).flatMap(p => p.strength).find(q => q.catalogId === FAST_PULL && !focusQ.includes(q)) || null : null;
   if (fastQ) { programs.forEach(p => { p.strength = p.strength.filter(q => q.id !== fastQ.id); p.throws = p.custom ? p.throws : [fastQ]; }); quests = quests.filter(q => q.id !== fastQ.id); }
@@ -292,7 +292,7 @@ function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
       const others = exercises.filter(e => !block.some(b => b.questId === e.questId));
       exercises = [...block, ...others];
       room = Math.max(others.length, 3 + block.length) + (lancer ? 1 : 0);
-    } else notes.push('Séance avec pliométrie prévue, mais tu ne suis encore aucun exercice de sauts : ajoute-les depuis Coach → Réglages → Pliométrie.');
+    } else notes.push('Séance avec pliométrie prévue, mais tu ne suis encore aucun exercice de sauts : ajoute-les depuis Coach → Réglages → Sauts.');
   }
   if (lancer && !exercises.some(e => e.questId === lancer.questId)) exercises = [lancer, ...exercises];
   exercises = applyExMax(state, exercises, di.iso, opts.exStyles, notes);

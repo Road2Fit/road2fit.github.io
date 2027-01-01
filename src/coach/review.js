@@ -10,6 +10,7 @@ import { addDaysISO } from '../lib/dates';
 import { stripAccents } from '../lib/text';
 import { estimateQuestMax } from '../lib/maxima';
 import { MATCH_LEG_SETS, MAX_PER_MUSCLE, busiest, isJump, sessionLimits, totalSets } from './choice';
+import { isCable } from './equipment';
 import { focusQuestIds, strengthQuestIds } from './goals';
 import { goalsKey, lessonChanges, lessonsFrom } from './lessons';
 import { applyMethods } from './methodChoice';
@@ -181,16 +182,23 @@ export function applyChanges(state, session, changes, ctx = {}) {
     return applyMethods(state, [e], { iso, deload: light, minutes: 0, dayStyle: [], exStyles: {} }).exercises[0];
   };
   const canAdd = (id, list) => !!(ctx.allowed && ctx.allowed.has(id)) && !list.some(e => e.questId === id);
+  const cable = e => isCable(Q(e));
+  // 5.9 : même ordre que choice.js : gros exercices d'abord, exercices à la poulie ensemble, abdos à la fin
+  const place = (list, x) => {
+    const last = list.map(cable).lastIndexOf(true);
+    const at = x.compound ? list.findIndex(e => (!e.compound || (!cable(x) && cable(e))) && !isJump(e) && e.method !== 'max_test' && !focus.has(e.questId))
+      : cable(x) && last >= 0 ? last + 1
+        : list.findIndex(e => isAbsArena(e.arena) && !cable(e));
+    const out = list.slice();
+    out.splice(at < 0 ? out.length : at, 0, x);
+    return out;
+  };
   const step = (list, c) => {
     const i = list.findIndex(e => e.questId === c.questId);
     if (c.type === 'add') {
       if (!canAdd(c.newQuestId, list) || list.length >= lim.maxEx) return null;
       const x = { ...fresh(Q({ questId: c.newQuestId })), change: 'review', reviewed: c.why || '', reason: c.why || '' };
-      const abs = list.findIndex(e => isAbsArena(e.arena));
-      const at = x.compound ? list.findIndex(e => !e.compound && !isJump(e) && !focus.has(e.questId) && !e.fast) : abs;
-      const out = list.slice();
-      out.splice(at < 0 ? out.length : at, 0, x);
-      return out;
+      return place(list, x);
     }
     if (i < 0 || isOwnChoice(state, list[i], exSt)) return null;
     if (c.n !== undefined && c.n !== entriesOf(state, c.questId)) return null; // exercice refait depuis la relecture
@@ -201,7 +209,12 @@ export function applyChanges(state, session, changes, ctx = {}) {
     if (focus.has(c.questId)) return null; // l'exercice d'un objectif reste
     const free = list.map(x => (x.superset && x.superset.partner === c.questId ? { ...x, superset: null } : x));
     if (c.type === 'drop') return list.length > 3 ? free.filter((_, j) => j !== i) : null;
-    if (c.type === 'swap') return canAdd(c.newQuestId, list) ? free.map((x, j) => (j === i ? { ...fresh(Q({ questId: c.newQuestId })), change: 'review', reviewed: c.why || '', reason: c.why || '' } : x)) : null;
+    if (c.type === 'swap') {
+      if (!canAdd(c.newQuestId, list)) return null;
+      const x = { ...fresh(Q({ questId: c.newQuestId })), change: 'review', reviewed: c.why || '', reason: c.why || '' };
+      const same = cable(x) === cable(list[i]) && !!x.compound === !!list[i].compound;
+      return same ? free.map((e, j) => (j === i ? x : e)) : place(free.filter((_, j) => j !== i), x);
+    }
     return null;
   };
   const fits = list => totalSets(list) <= Math.max(totalSets(before), lim.maxSets)
