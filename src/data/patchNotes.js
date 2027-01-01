@@ -2,6 +2,18 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '5.3',
+    date: '2027-01-01',
+    title: 'Le coach fait des choix',
+    items: [
+      'Les séances que le coach compose seul visent au moins 8 sur 10. Avant, il empilait tout et se mettait lui-même 6,5.',
+      '8 exercices au maximum, selon tes objectifs et ce que tu as le moins travaillé. Ce qui attend passe en priorité les fois suivantes.',
+      'Si tu changes la séance ou imposes un thème, il le fait, et te prévient si c’est moins bien.',
+      'La note est plus juste : commencer par les sauts ou ton objectif n’est plus compté comme une erreur.',
+      'Les études utilisées sont dans la liste des sources du coach.',
+    ],
+  },
+  {
     version: '5.2.1',
     date: '2026-12-31',
     title: 'Abducteurs : l’animation corrigée',

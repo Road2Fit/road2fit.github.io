@@ -9,6 +9,7 @@ import { allGoals, focusQuestIds, muscleGoalArenas, packQuestIds } from './goals
 import { sportArmIds, sportPerf } from '../data/sportPerf';
 import { sportCovered } from './sportLoad';
 import { composeTemplates, computeExerciseTarget } from './targets';
+import { chooseExercises, sessionLimits, totalSets } from './choice';
 
 import { profileOpts } from './profiles';
 import { applyMethods } from './methodChoice';
@@ -51,8 +52,9 @@ function coachFitDuration(state, exercises, di, opts, targetMin, notes) {
       return arenaCount(a) < (arenaTier(a) === 1 ? 2 : 1);
     });
   const addSet = e => { e.sets += 1; e.targetReps.push(e.targetReps[e.targetReps.length - 1]); };
+  const lim = sessionLimits(targetMin); // 5.3 : on ne remplit plus la durée au-delà de ce qui est utile
   let guard = 0;
-  while (est(ex) < targetMin - 3 && guard++ < 40) {
+  while (est(ex) < targetMin - 3 && totalSets(ex) < lim.maxSets && guard++ < 40) {
     const cands = pool().sort((x, y) => {
       const ax = arenaOf(x), ay = arenaOf(y);
       const d = arenaSets(ax) - arenaSets(ay);
@@ -63,12 +65,12 @@ function coachFitDuration(state, exercises, di, opts, targetMin, notes) {
     const canSet = ex
       .filter(e => e.sets < 4 && !e.manualSets && !e.repsFixed && !e.sportCut && !(opts.matchWeek && isLegArena(e.arena))) // 4.60.6 : séries choisies par la personne : jamais retouchées
       .sort((a, b) => a.sets - b.sets || (b.compound ? 1 : 0) - (a.compound ? 1 : 0));
-    if (allThree && cands.length && ex.length < 8) {
+    if (allThree && cands.length && ex.length < lim.maxEx) {
       const q = cands[0];
       ex.push(computeExerciseTarget(q, { ...profileOpts(state, di.iso), today: di.iso, deload: false, reduceSets: false }));
     } else if (canSet.length) {
       addSet(canSet[0]);
-    } else if (cands.length && ex.length < 8) {
+    } else if (cands.length && ex.length < lim.maxEx) {
       ex.push(computeExerciseTarget(cands[0], { ...profileOpts(state, di.iso), today: di.iso, deload: false, reduceSets: false }));
     } else break;
   }
@@ -105,7 +107,7 @@ function coachFitDuration(state, exercises, di, opts, targetMin, notes) {
   } else if (endMin < startMin) {
     notes.push(`Séance allégée pour tenir environ ${targetMin} min.`);
   }
-  if (endMin < targetMin - 8) {
+  if (endMin < targetMin - 8 && endSets < lim.maxSets - 2) {
     notes.push(`Avec tes exercices actuels, la séance dure environ ${endMin} min (objectif ${targetMin}). Ajoute un ou deux exercices (surtout pour les groupes les moins travaillés) pour la compléter.`);
   }
   return ex;
@@ -182,6 +184,7 @@ function armPrograms(state, coach, iso) {
 function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
   const coach = getCoachSettings(state);
   const eff = { ...opts, deload: !!opts.deload || !!opts.tired, allowedArenas };
+  const later = []; // notes écrites une fois le choix final fait (5.3) : keep(id) = exercice gardé
   if (opts.tired && !opts.deload) notes.push('Séance allégée (−10 % de charge, une série de moins) parce que tu as indiqué être fatigué aujourd’hui.');
   // 4.60 : exercices visés par un objectif (principal ou en plus) : dans chaque séance où ils ont leur place (groupe du
   // jour, jambes permises, faisables là où on s'entraîne), EN PREMIER (frais), jamais retirés pour tenir la durée
@@ -226,11 +229,11 @@ function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
   const packAdd = packQ.filter(q => !quests.some(x => x.id === q.id)).sort((a, b) => lastDone(a).localeCompare(lastDone(b))).slice(0, Math.max(0, 2 - packIn - armIn.length));
   if (packAdd.length) {
     quests = [...quests, ...packAdd];
-    notes.push(`Pour ton objectif : ${packAdd.map(q => q.name).join(' et ')} dans cette séance.`);
+    later.push(keep => packAdd.some(q => keep(q.id)) && `Pour ton objectif : ${packAdd.filter(q => keep(q.id)).map(q => q.name).join(' et ')} dans cette séance.`);
   }
   quests = restMuscles(state, quests, di.iso, notes);
-  const armNames = [...(throwQ ? [throwQ] : []), ...quests.filter(q => armSet.has(q.id))].map(q => q.name);
-  if (armNames.length) notes.push(`Priorité à ton objectif (${programs.filter(p => [...p.strength, ...p.throws].some(q => armSet.has(q.id) || (throwQ && q.id === throwQ.id))).map(p => p.label).join(', ')}) : ${armNames.join(', ')}.`);
+  const armQ = [...(throwQ ? [throwQ] : []), ...quests.filter(q => armSet.has(q.id))];
+  later.push(keep => armQ.some(q => keep(q.id)) && `Priorité à ton objectif (${programs.filter(p => [...p.strength, ...p.throws].some(q => armSet.has(q.id) || (throwQ && q.id === throwQ.id))).map(p => p.label).join(', ')}) : ${armQ.filter(q => keep(q.id)).map(q => q.name).join(', ')}.`);
   const focus = new Set(focusQ.filter(q => quests.some(x => x.id === q.id)).map(q => q.id));
   if (focus.size) {
     quests = [...quests.filter(q => focus.has(q.id)), ...quests.filter(q => !focus.has(q.id))];
@@ -263,29 +266,50 @@ function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
   if (slot && slot.min > 0) notes.push(`Créneau de salle : ${slot.start}–${slot.end} (${slot.min} min)${target && target < (Number(coach.sessionMinutes) || 0) ? ` : séance adaptée à ${target} min.` : '.'}`);
   const lancer = throwQ ? capPlyoBlock([computeExerciseTarget(throwQ, { ...profileOpts(state, di.iso), today: di.iso, deload: eff.deload })], 40)[0] : null;
   exercises = coachFitDuration(state, exercises, di, { ...eff, focus, keep: armSet, extraMin: lancer ? exerciseMinutes(lancer) : 0 }, target, notes);
+  let room = 99;
   if (opts.plyo) {
     // pliométrie : en début de séance, frais, après l'échauffement ; nombre de contacts au sol limité
     const last = q => doneEntries(q).map(h => h.date).sort().pop() || '';
-    const pq = plyoQuests(state, di.legsOk).filter(q => !throwQ || q.id !== throwQ.id && !programs.some(p => !p.custom && p.throws.includes(q))).sort((a, b) => (last(a) < last(b) ? -1 : last(a) > last(b) ? 1 : 0));
+    const pq = plyoQuests(state, di.legsOk).filter(q => !throwQ || q.id !== throwQ.id && !programs.some(p => !p.custom && p.throws.includes(q)))
+      .filter((q, i, l) => upperDay || isLegPlyo(q) || !l.some(isLegPlyo)) // jour de jambes : des sauts, pas des lancers
+      .sort((a, b) => (last(a) < last(b) ? -1 : last(a) > last(b) ? 1 : 0));
     if (pq.length) {
       const exp = getExperience(state);
       const contacts = plyoContacts(exp && exp.level);
       const block = capPlyoBlock(pq.map(q => computeExerciseTarget(q, { ...profileOpts(state, di.iso), today: di.iso, deload: eff.deload })), eff.deload ? Math.round(contacts * 0.6) : contacts);
-      // les sauts REMPLACENT un ou deux exercices (la séance garde sa durée) : d'abord l'isolation de la même région
+      // les sauts REMPLACENT autant d'exercices (au moins 3 autres gardés). 5.3 : lesquels ? choice.js décide, et alterne
+      // (avant : toujours l'isolation des jambes, leg curl et mollets ne revenaient jamais)
       const others = exercises.filter(e => !block.some(b => b.questId === e.questId));
-      const legs = block.some(b => isLegPlyo(pq.find(q => q.id === b.questId)));
-      const nDrop = Math.min(block.length, Math.max(0, others.length - 3));
-      const score = (e, i) => (e.compound ? 20 : 0) + (isLegArena(e.arena) === legs ? 0 : 10) - i / 100;
-      const drop = others.map((e, i) => [e, score(e, i)]).filter(x => !armSet.has(x[0].questId)).sort((a, b) => a[1] - b[1]).slice(0, nDrop).map(x => x[0]);
-      exercises = [...block, ...others.filter(e => !drop.includes(e))];
-      if (drop.length) notes.push(`Pliométrie : ${drop.map(e => e.name).join(' et ')} laissé${drop.length > 1 ? 's' : ''} de côté aujourd’hui pour faire place aux sauts.`);
-      notes.push(`Pliométrie : les sauts d’abord, quand tu es frais, après l’échauffement (environ ${block.reduce((n, e) => n + e.sets * e.targetReps[0], 0)} répétitions au total). Chaque saut au maximum, réception propre, repos complet.`);
+      exercises = [...block, ...others];
+      room = Math.max(others.length, 3 + block.length) + (lancer ? 1 : 0);
     } else notes.push('Séance avec pliométrie prévue, mais tu ne suis encore aucun exercice de sauts : ajoute-les depuis Coach → Réglages → Pliométrie.');
   }
   if (lancer && !exercises.some(e => e.questId === lancer.questId)) exercises = [lancer, ...exercises];
   exercises = applyExMax(state, exercises, di.iso, opts.exStyles, notes);
-  const meth = applyMethods(state, exercises, { iso: di.iso, deload: eff.deload, minutes: target || 0, dayStyle: opts.dayStyle, exStyles: opts.exStyles || {} });
+  // 5.3 (Gabin) : le coach choisit ce qui compte le plus aujourd'hui (choice.js) ; les formes de séries peuvent ajouter des
+  // séries (objectif « plus de muscle ») : on refait alors le choix avec un peu moins de place
+  const lim = sessionLimits(target);
+  const jumpIds = new Set(exercises.filter(e => /^ply_/.test(e.catalogId || '') && !(lancer && e.questId === lancer.questId)).map(e => e.questId));
+  const all = exercises;
+  let meth = null;
+  let choice = null;
+  for (let less = 0, k = 0; k < 6; k++) {
+    choice = chooseExercises(all, {
+      state, iso: di.iso, maxEx: Math.min(lim.maxEx, room), maxSets: lim.maxSets - less, minutes: target, estimate: coachEstimateMin, focus, goalArenas: [...goalArenas], matchWeek: !!opts.matchWeek, light: !!eff.deload,
+      arm: new Set([...armSet, ...(lancer ? [lancer.questId] : [])]), throws: new Set(lancer ? [lancer.questId] : []), jumps: jumpIds, locked: new Set(Object.keys(opts.exStyles || {})),
+    });
+    meth = applyMethods(state, choice.exercises, { iso: di.iso, deload: eff.deload, minutes: target || 0, dayStyle: opts.dayStyle, exStyles: opts.exStyles || {} });
+    const over = totalSets(meth.exercises) - lim.maxSets;
+    if (over <= 0) break;
+    less += over;
+  }
   exercises = meth.exercises;
+  const kept = new Set(exercises.map(e => e.questId));
+  notes.unshift(...later.map(f => f(id => kept.has(id))).filter(Boolean));
+  const jumpsIn = exercises.filter(e => jumpIds.has(e.questId));
+  if (jumpsIn.length) notes.push(`Pliométrie : les sauts d’abord, quand tu es frais, après l’échauffement (environ ${jumpsIn.reduce((n, e) => n + e.sets * e.targetReps[0], 0)} répétitions au total). Chaque saut au maximum, réception propre, repos complet.`);
+  const dropped = choice.dropped.filter(e => !kept.has(e.questId));
+  if (dropped.length) notes.push(`Le coach a choisi : ${dropped.slice(0, 3).map(e => e.name).join(', ')}${dropped.length > 3 ? ` et ${dropped.length - 3} autre${dropped.length > 4 ? 's' : ''}` : ''} ${dropped.length > 1 ? 'attendront' : 'attendra'} une prochaine séance. Mieux vaut moins d’exercices, bien faits.`);
   notes.push(...meth.notes);
   const w = Number(state.userWeightKg) || 82;
   const estMin = Math.round(coachEstimateMin(exercises) + testWarmMin(exercises));
@@ -299,7 +323,7 @@ function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
     : '';
   // Suggestions pour compléter une séance trop courte
   let fillSuggestions = [];
-  if (target && estMin < target - 8 && !eff.deload) {
+  if (target && estMin < target - 8 && !eff.deload && exercises.length < lim.maxEx && totalSets(exercises) < lim.maxSets - 2) {
     const legsAllowed = di.legsOk && !opts.matchWeek;
     const arenas = (allowedArenas || COACH_ARENAS)
       .filter(a => !isAbsArena(a) && (!isLegArena(a) || legsAllowed) && exercises.filter(e => e.arena === a).length < (arenaTier(a) === 1 ? 2 : 1))
@@ -308,7 +332,7 @@ function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
     const sugState = { ...state, coach: coachOn(state.coach, di.iso) }; // séance exceptionnellement à la maison : suggestions faisables
     arenas.forEach(a => coachSuggestExercises(sugState, a, 2).forEach(c => fillSuggestions.push({ id: c.id, name: c.name, arena: a })));
   }
-  return { exercises, notes, estMin, estKcal, warmup, fillSuggestions, slot, target };
+  return { exercises, notes, estMin, estKcal, warmup, fillSuggestions, slot, target, leftOut: dropped.map(e => e.questId) };
 }
 
 // Construit une séance complète (liste d'exercices avec objectifs chiffrés), mode full body A/B

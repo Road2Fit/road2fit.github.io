@@ -171,7 +171,8 @@ describe('pliométrie', () => {
     const strength = s.exercises.length - jumps;
     expect(strength).toBeGreaterThanOrEqual(Math.min(3, normal.exercises.length));
     expect(strength).toBeLessThan(normal.exercises.length);
-    expect(s.notes.join(' ')).toMatch(/laissés? de côté aujourd’hui pour faire place aux sauts/);
+    expect(s.leftOut.length).toBeGreaterThan(0); // 5.3 : le coach dit ce qui attend la prochaine séance
+    expect(s.notes.join(' ')).toMatch(/Le coach a choisi : .* attend(ra|ront) une prochaine séance/);
   });
 
   it('les sauts ne sont jamais programmés dans une séance normale', () => {

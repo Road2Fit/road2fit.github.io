@@ -439,7 +439,7 @@ export function CoachNextSession({
                 ))}
               </ul>
             )}
-            {showRating && <p className="text-xs text-slate-500">Règles de bon sens (récupération, volume, équilibre) inspirées des repères ACSM et Schoenfeld : une aide, pas une vérité exacte.</p>}
+            {showRating && <p className="text-xs text-slate-500">Règles de bon sens (récupération, volume, équilibre) inspirées des repères ACSM, Schoenfeld, Iversen et Remmert : une aide, pas une vérité exacte.</p>}
           </div>
         );
       })()}

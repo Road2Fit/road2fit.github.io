@@ -4,12 +4,13 @@ import { COACH_TYPES, coachDaysBetween, getCoachSettings } from './settings';
 import { addDaysISO, getTodayISODate, getWeekStart } from '../lib/dates';
 import { getAllEntries, isStartEntry } from '../lib/quests';
 import { pick } from '../edition';
-import { arenasOf, coreArenas, isAbsArena, isLegArena } from '../data/muscles';
+import { arenasOf, coreArenas, fineGroupOf, isAbsArena, isLegArena } from '../data/muscles';
+import { MAX_PER_MUSCLE, isJump, totalSets } from './choice';
 
 // Note de 1 à 10 pour une séance (proposée par le coach ou composée par l'utilisateur),
 // avec des remarques écrites. Ce sont des règles de bon sens appuyées sur les repères ACSM 2009 /
 // Schoenfeld 2016-2017 (fréquence, volume, récupération) : une aide à la décision, pas une mesure scientifique exacte.
-export function coachRateSession(state, session) {
+export function coachRateSession(state, session, today = getTodayISODate()) {
   const coach = getCoachSettings(state);
   const iso = session.date;
   const ex = session.exercises || [];
@@ -22,19 +23,23 @@ export function coachRateSession(state, session) {
   const ok = text => items.push({ level: 'ok', text, fix: '' });
   const di = coachDayInfo(iso, coach);
   const wkStart = getWeekStart(iso);
-  const wk = coachPlanWeek(state, wkStart, getTodayISODate());
+  const wk = coachPlanWeek(state, wkStart, today);
   const setsBy = {};
-  let total = 0;
-  ex.forEach(e => { setsBy[e.arena] = (setsBy[e.arena] || 0) + e.sets; total += e.sets; });
+  const total = Math.round(totalSets(ex)); // sauts et lancers : comptés pour moitié
+  ex.forEach(e => { setsBy[e.arena] = (setsBy[e.arena] || 0) + e.sets; });
   const legSets = Object.entries(setsBy).filter(([a]) => isLegArena(a)).reduce((s, [, n]) => s + n, 0);
   const entries = getAllEntries(state).filter(e => e.quest.type === 'strength' && !isStartEntry(e));
   const wkEnd = addDaysISO(wkStart, 6);
+  const quests = Object.fromEntries((state.quests || []).map(q => [q.id, q]));
+  const questOf = e => quests[String(e.questId || '').split('#')[0]] || e;
+  const light = !!wk.deload || !!(coach.readiness && coach.readiness.date === iso && coach.readiness.level === 'low') || (wk.matchInWeek && session.type === 'LEGS'); // semaine allégée, « Cuit », ou jambes une semaine de match
+  const maxDay = session.style === 'max'; // test de max : peu de séries et peu d'exercices, c'est voulu
 
   // 1. Jour choisi
   if (di.isMatch) add(3, 'bad', 'Tu as placé la séance un jour de match.', 'Choisis un autre jour : la veille et le lendemain d’un match sont aussi à éviter pour les jambes.');
   else if (di.isVolley) add(1, 'warn', `Ce jour-là est un jour ${di.sport.de} : séance de muscu + ${di.sport.label} = fatigue cumulée.`, `Fais-la plutôt un jour sans ${di.sport.label}, ou réduis le volume (4 à 5 exercices).`);
   else ok(`Le jour choisi est libre ${di.sport.de} et de match.`);
-  if (legSets > 0 && !di.legsOk) add(3, 'bad', `Il y a des jambes (${legSets} séries) alors que ce n’est pas le bon moment (${di.legsWhy}).`, 'Retire les exercices de jambes ou déplace la séance : des jambes fatiguées gênent ${di.sport.poss} et augmentent le risque de blessure.');
+  if (legSets > 0 && !di.legsOk) add(3, 'bad', `Il y a des jambes (${legSets} séries) alors que ce n’est pas le bon moment (${di.legsWhy}).`, `Retire les exercices de jambes ou déplace la séance : des jambes fatiguées gênent ${di.sport.poss} et augmentent le risque de blessure.`);
   else if (legSets > 0) ok(`Les jambes sont compatibles avec ton calendrier ${di.sport.de} et de match.`);
   if (wk.matchInWeek && legSets > 6) add(1, 'warn', 'Semaine de match : beaucoup de séries de jambes.', 'Limite-toi à environ 6 séries de jambes cette semaine-là.');
 
@@ -60,7 +65,8 @@ export function coachRateSession(state, session) {
   // 3. Nombre de séances dans la semaine
   const weekDays = new Set(entries.filter(e => e.date >= wkStart && e.date <= wkEnd && e.date !== iso).map(e => e.date));
   const cnt = weekDays.size + 1;
-  if (cnt > 3) add(2, 'bad', `Ce serait ta ${cnt}e séance de muscu cette semaine, et tu veux 3 maximum.`, 'Reporte-la à la semaine suivante ou remplace-la par du cardio léger.');
+  const most = Math.max(3, Number(coach.sessionsPerWeek) || 0);
+  if (cnt > most) add(2, 'bad', `Ce serait ta ${cnt}e séance de muscu cette semaine, et tu en veux ${most} maximum.`, 'Reporte-la à la semaine suivante ou remplace-la par du cardio léger.');
   else if (cnt > coach.sessionsPerWeek) add(0.5, 'warn', `Ce serait ta ${cnt}e séance de la semaine (objectif : ${coach.sessionsPerWeek}).`, 'Pas grave si tu récupères bien, mais l’objectif de 2 séances est déjà une dose efficace (Spiering 2021).');
   else ok(`Séance n°${cnt} de la semaine : dans ton objectif.`);
 
@@ -69,22 +75,27 @@ export function coachRateSession(state, session) {
   const sessType = session.type ? COACH_TYPES[session.type] : null;
   const core = coreArenas().filter(a => !sessType || sessType.arenas.includes(a));
   let covPen = 0;
+  const inSession = new Set(ex.flatMap(e => arenasOf(questOf(e)))); // muscle secondaire compris, comme pour la semaine
+  const later = (wk.planned || []).some(d => d > iso); // une autre séance est prévue cette semaine
   const missing = [];
   core.forEach(a => {
-    if (setsBy[a]) return;
+    if (setsBy[a] || inSession.has(a) || maxDay) return;
     if (isLegArena(a) && !di.legsOk) return;
-    if (weekArenas.has(a)) return;
+    if (weekArenas.has(a) || recentArenas.has(a)) return; // fait cette semaine, ou hier (au repos exprès)
     missing.push(a);
   });
   missing.forEach(a => {
+    if (later) { items.push({ level: 'info', text: `${a} : pas aujourd’hui, le coach le garde pour la suite de la semaine.`, fix: '' }); return; }
     if (covPen < 2.25) { covPen += 0.75; add(0.75, 'warn', `Aucun exercice de ${a} dans cette séance (ni plus tôt cette semaine).`, `Ajoute un exercice de ${a}, ou prévois-le dans ta prochaine séance : chaque groupe gagne à être travaillé au moins 2 fois par semaine (Schoenfeld 2016).`); }
   });
   if (!missing.length) ok(sessType ? `La séance couvre bien le type « ${sessType.label} ».` : 'Tous les grands groupes sont couverts cette semaine.');
-  if (!setsBy['Abdominaux'] && !weekArenas.has('Abdominaux')) add(0.25, 'info', 'Pas d’abdos cette semaine.', 'Un exercice de gainage ou d’abdos (2 à 3 séries) complète bien la séance et aide pour le volley.');
+  if (!setsBy['Abdominaux'] && !weekArenas.has('Abdominaux') && !later) add(0.25, 'info', 'Pas d’abdos cette semaine.', 'Un exercice de gainage ou d’abdos (2 à 3 séries) complète bien la séance et aide pour le volley.');
 
   // 5. Équilibre poussée / tirage
   const pecs = setsBy['Pectoraux'] || 0, back = setsBy['Dos'] || 0;
-  if (pecs > 0 && back === 0) add(1, 'warn', 'Tu pousses (pectoraux) sans aucun exercice de tirage.', 'Ajoute un exercice de dos (tirage, rowing) : ' + pick('le volley sollicite déjà beaucoup les épaules', 'la vie de tous les jours sollicite déjà beaucoup les épaules') + ', l’équilibre protège l’articulation (pratique courante, preuves limitées).');
+  const oneSide = maxDay || (sessType && !['Pectoraux', 'Dos'].every(a => sessType.arenas.includes(a))); // séance « Poussée » : pas de dos, c'est voulu
+  if (oneSide) { /* rien à équilibrer dans cette séance */ }
+  else if (pecs > 0 && back === 0 && !recentArenas.has('Dos')) add(1, 'warn', 'Tu pousses (pectoraux) sans aucun exercice de tirage.', 'Ajoute un exercice de dos (tirage, rowing) : ' + pick('le volley sollicite déjà beaucoup les épaules', 'la vie de tous les jours sollicite déjà beaucoup les épaules') + ', l’équilibre protège l’articulation (pratique courante, preuves limitées).');
   else if (pecs > 0 && back > 0) {
     const r = back / pecs;
     if (r < 0.5) add(0.5, 'warn', 'Beaucoup plus de poussée que de tirage.', 'Ajoute une série ou deux de dos.');
@@ -93,15 +104,21 @@ export function coachRateSession(state, session) {
   }
 
   // 6. Volume et durée
-  if (total < 6) add(1.5, 'warn', `Séance très courte (${total} séries).`, 'Vise au moins 8 à 12 séries au total pour que la séance compte.');
+  if ((light || maxDay) && total <= 18) ok(maxDay ? `Peu de séries (${total}) : normal pour un test de max.` : `Séance allégée (${total} séries) : c’est voulu.`);
+  else if (total < 6) add(1.5, 'warn', `Séance très courte (${total} séries).`, 'Vise au moins 8 à 12 séries au total pour que la séance compte.');
   else if (total > 24) add(1.5, 'warn', `Séance très longue (${total} séries).`, 'Au-delà d’environ 20 séries, la qualité baisse : retire les exercices les moins utiles.');
-  else if (total > 18) add(0.5, 'info', `Séance chargée (${total} séries).`, 'Surveille ta fatigue et ta durée.');
+  else if (total > 20) add(0.5, 'info', `Séance chargée (${total} séries).`, 'Surveille ta fatigue et ta durée.');
   else ok(`Volume raisonnable (${total} séries).`);
-  Object.keys(setsBy).forEach(a => {
-    if (setsBy[a] > 10) add(0.75, 'warn', `${setsBy[a]} séries sur ${a} dans une seule séance.`, 'Au-delà de 10 séries par groupe dans une séance, le gain supplémentaire est faible : répartis sur une autre séance.');
+  // par muscle précis, même en mode simple (« Jambes » = quadriceps, ischios, fessiers, mollets) ; les sauts ne comptent pas
+  const perMuscle = {};
+  ex.filter(e => !isJump(e)).forEach(e => { const g = fineGroupOf(questOf(e)); perMuscle[g] = (perMuscle[g] || 0) + e.sets; });
+  Object.keys(perMuscle).forEach(a => {
+    if (perMuscle[a] > MAX_PER_MUSCLE) add(0.75, 'warn', `${perMuscle[a]} séries sur ${a} dans une seule séance.`, 'Au-delà de 10 séries par groupe dans une séance, le gain supplémentaire est faible : répartis sur une autre séance.');
   });
   const tgt = Number(coach.sessionMinutes) || 0;
-  if (tgt && session.estMin < tgt - 12) add(1, 'warn', `Durée estimée de ${session.estMin} min, alors que tu veux environ ${tgt} min.`, 'Ajoute une série sur tes gros exercices ou un exercice pour un groupe peu travaillé : la séance vaut mieux le déplacement.');
+  const enough = total >= 18 || light || maxDay;
+  if (tgt && enough && session.estMin < tgt - 6) ok(`Durée estimée de ${session.estMin} min, un peu moins que tes ${tgt} min : le travail utile y est.`);
+  else if (tgt && session.estMin < tgt - 12) add(1, 'warn', `Durée estimée de ${session.estMin} min, alors que tu veux environ ${tgt} min.`, 'Ajoute une série sur tes gros exercices ou un exercice pour un groupe peu travaillé : la séance vaut mieux le déplacement.');
   else if (tgt && session.estMin < tgt - 6) add(0.5, 'info', `Durée estimée de ${session.estMin} min (objectif ${tgt} min).`, 'Il te manque quelques minutes : une série ou un exercice en plus suffit.');
   else if (tgt) ok(`Durée estimée de ${session.estMin} min : proche de ton objectif de ${tgt} min.`);
   if (session.estMin > Math.max(90, tgt + 20)) add(1, 'warn', `Durée estimée de ${session.estMin} min.`, 'C’est long à tenir : réduis le nombre d’exercices ou de séries.');
@@ -110,7 +127,8 @@ export function coachRateSession(state, session) {
 
   // 7. Ordre des exercices
   const firstCompound = ex.findIndex(e => e.compound);
-  const isoBeforeCompound = ex.some((e, i) => !e.compound && !isAbsArena(e.arena) && ex.slice(i + 1).some(x => x.compound));
+  // les sauts et l'exercice d'un objectif passent en premier exprès : on progresse le plus sur ce qu'on fait frais (Nunes 2021)
+  const isoBeforeCompound = ex.some((e, i) => !e.compound && e.method !== 'plyo' && e.method !== 'max_test' && !e.focus && !isAbsArena(e.arena) && ex.slice(i + 1).some(x => x.compound));
   if (firstCompound >= 0 && isoBeforeCompound) add(0.5, 'info', 'Des exercices d’isolation passent avant des exercices polyarticulaires.', 'Commence par les gros mouvements (squat, développé, rowing) quand tu es frais.');
 
   // 8. Progression
