@@ -252,4 +252,22 @@ describe('version neutre : plus aucune trace de Rondoudou, même dans les ancien
     expect(t).not.toMatch(/rondou|doudou|pok[eé]|dresseur/i);
     expect(h.errors).toEqual([]);
   }, TIMEOUT);
+
+  it('5.9.1 : toucher le logo ramène à la séance, d’un autre onglet comme d’une autre page du Coach', async () => {
+    const h = await launch({ openCoach: true, empty: true, storage: { ...NEUTRAL, rondoudou_save_v1: JSON.stringify({ onboarded: true, heroName: 'Léa', xp: 0, quests: [], weightHistory: [] }) } });
+    open.push(h);
+    await advance(h, 300);
+    const seance = () => { const t = byTest(h, 'coach-page-seance'); return !!t && t.getAttribute('aria-selected') === 'true'; };
+    await clickEl(h, byTest(h, 'coach-page-reglages'));
+    expect(seance()).toBe(false);
+    await clickEl(h, byTest(h, 'logo-home'));
+    expect(seance()).toBe(true);
+    await clickEl(h, byTest(h, 'coach-page-semaine'));
+    await clickEl(h, h.doc.querySelector('[data-tab="journal"]'));
+    expect(seance()).toBe(false);
+    await clickEl(h, byTest(h, 'logo-home'));
+    await advance(h, 300);
+    expect(seance()).toBe(true);
+    expect(h.errors).toEqual([]);
+  }, TIMEOUT);
 });

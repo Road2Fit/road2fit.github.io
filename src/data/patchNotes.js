@@ -2,6 +2,12 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '5.9.1',
+    date: '2027-01-01',
+    title: 'Le logo ramène à la séance',
+    items: ['Touche le logo R2F en haut de l’écran : tu reviens à ta séance, où que tu sois dans l’appli.'],
+  },
+  {
     version: '5.9',
     date: '2027-01-01',
     title: 'Réglages en tuiles et nouvel accueil',

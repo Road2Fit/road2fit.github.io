@@ -252,6 +252,8 @@ body:has(.msg-card[data-front]) .fab-stack { bottom: calc(var(--bnav-h, 64px) + 
 .road-base { stroke: #262626; stroke-width: 28; }
 .road-dash { stroke: #5c5c5c; stroke-width: 2; stroke-dasharray: 8 9; }
 .road-lit { stroke: var(--neon, rgb(var(--pink-500))); stroke-width: 7; filter: drop-shadow(0 0 5px rgb(var(--neon-rgb, 244 114 182) / 0.7)); }
+.logo-home { display: block; transition: transform 0.12s; }
+.logo-home:active { transform: scale(0.94); }
 .gate-main { background: var(--neon, rgb(var(--pink-600))); color: #111; box-shadow: 0 0 18px rgb(var(--neon-rgb, 244 114 182) / 0.35); }
 /* 5.9 : première page, la route vers l'horizon (E1). L'horizon et la zone du logo se règlent ensemble (430 / 812 = 53 %, 300 / 812 = 37 %). */
 .gate { background: #08090a; --g: var(--neon, rgb(var(--pink-500))); --g-rgb: var(--neon-rgb, 244 114 182); --scene-h: max(100%, 34rem); }
