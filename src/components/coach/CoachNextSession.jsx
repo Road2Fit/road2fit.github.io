@@ -4,6 +4,7 @@ import { painAdvice, painFor } from '../../coach/pains';
 import { assistText } from '../../lib/assist';
 import { METHODS, METHOD_IDS, methodFits, planShort } from '../../coach/methods';
 import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { openMovement } from '../../lib/movement';
 import { coachSwapOptions } from '../../coach/advice';
 import { COACH_CHANGE_BADGES, coachFmt } from '../../coach/labels';
@@ -24,10 +25,11 @@ import { PlankSidesToggle } from '../PlankSides';
 import { sportInfo } from '../../data/sports';
 import { hasArena } from '../../data/muscles';
 import { perfOf } from '../../data/perfMeasure';
+import { moveTo, startDrag } from '../../lib/dragSort';
 
 export function CoachNextSession({
   duo = null, setMethod, setCustom, addSel, adjustTarget, adjustMaxTest = null, pickExStyle = null, availQuests, coach, doSwap, first, gameState, onAddExercise, onGoTab, onOpenLevelUp,
-  onStartGuided, ov, plan, planAdd, planDate, planDayInfo, planMove, planRemove, rating,
+  onStartGuided, ov, plan, planAdd, planDate, planDayInfo, planOrder, planRemove, rating,
   sessionToStart, setAddSel, setShortMode, setSwapFor, shortMode, shownDate, shownSession,
   startCustom, strengthQuests, swapFor, tiredToday, today, todayInfo, updateCoach, preview = false, onTakeOver, setGameState,
 }) {
@@ -50,6 +52,17 @@ export function CoachNextSession({
     </div>
   );
   const atHome = isHomeDay(coach, shownDate);
+  // 5.6 (Gabin : « attraper l'exercice à gauche et le glisser ») : poignée pendant la modification ; un test de max passe toujours en premier
+  const fixedEx = e => !!e.repeat || e.method === 'max_test';
+  const canSort = !!(plan && planEdit && planOrder && shownSession && shownSession.exercises.filter(e => !fixedEx(e)).length > 1);
+  const reorder = (from, to) => flushSync(() => planOrder(moveTo(shownSession.exercises, from, to).filter(e => !e.repeat).map(e => e.questId)));
+  const sortKey = (ev, i) => {
+    const to = ev.key === 'ArrowUp' ? i - 1 : ev.key === 'ArrowDown' ? i + 1 : -1;
+    const x = shownSession.exercises[to];
+    if (!x) return;
+    ev.preventDefault();
+    if (!fixedEx(x)) { reorder(i, to); ev.currentTarget.focus(); }
+  };
   return (
     <section className={card}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -166,7 +179,7 @@ export function CoachNextSession({
             after={!plan && placeOf(coach) !== 'home' ? { id: 'place', icon: 'compass', label: 'Lieu', value: atHome ? 'À la maison' : 'En salle', force: atHome,
               body: <HomeOnceToggle coach={coach} date={shownDate} today={today} updateCoach={updateCoach} gameState={gameState} setGameState={setGameState} /> } : null} />}
           <div className="space-y-2">
-            {shownSession.exercises.map(e => {
+            {shownSession.exercises.map((e, at) => {
               const b = COACH_CHANGE_BADGES[e.change] || COACH_CHANGE_BADGES.new;
               const uniform = e.targetReps.every(r => r === e.targetReps[0]);
               const ru = e.timed ? 's' : 'reps';
@@ -178,9 +191,15 @@ export function CoachNextSession({
               const restShort = sec => `${Math.floor(sec / 60)}’${sec % 60 ? String(sec % 60).padStart(2, '0') : ''}`;
               const loadTxt = e.plan ? '' : e.kind === 'load' ? ` à ${coachFmt(e.load)} kg` : e.kind === 'assisted' ? ` · ${assistText(e.assist)}` : '';
               return (
-                <div key={e.questId} className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2" data-testid="next-ex">
+                <div key={e.questId} className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2" data-testid="next-ex" data-drag-row="" data-drag-fixed={fixedEx(e) ? '' : undefined}>
                   {/* deux lignes : nom, puis séries · charge · repos ; tout le reste est sous le crayon */}
                   <div className="flex items-center gap-2">
+                    {canSort && (fixedEx(e) ? <span className="drag-grip-space" aria-hidden="true" /> : (
+                      <button type="button" className="drag-grip tap-free" data-testid="ex-grip" aria-label={`Déplacer ${e.name}`} title="Attrape et glisse pour changer l’ordre"
+                        onPointerDown={ev => startDrag(ev, reorder)} onKeyDown={ev => sortKey(ev, at)} onContextMenu={ev => ev.preventDefault()}>
+                        <svg viewBox="0 0 12 20" width="12" height="20" fill="currentColor" aria-hidden="true">{[4, 10, 16].map(y => [3, 9].map(x => <circle key={`${x}${y}`} cx={x} cy={y} r="1.6" />))}</svg>
+                      </button>
+                    ))}
                     <div className="min-w-0 flex-1">
                       <p className="font-extrabold text-white text-sm truncate">{e.icon} {e.name}</p>
                       <p className="text-sm flex items-center gap-1 min-w-0 whitespace-nowrap overflow-hidden" data-testid="ex-line2">
@@ -228,8 +247,6 @@ export function CoachNextSession({
                       </div>
                     );
                     const act = 'tap-free py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs font-bold text-slate-100 flex flex-col items-center gap-0.5 disabled:opacity-40';
-                    const idx = shownSession.exercises.findIndex(x => x.questId === e.questId);
-                    const last = shownSession.exercises.length - 1;
                     // 4.60.6 : séries et reps PRINCIPALES (sans les mini-séries d'un repos-pause, d'une dégressive…)
                     const bReps = Array.isArray(e.baseReps) && e.baseReps.length ? e.baseReps : e.targetReps;
                     const bSets = Number(e.baseSets) || e.sets;
@@ -342,11 +359,9 @@ export function CoachNextSession({
                             <Art name="repeat" />Revenir à la proposition du coach
                           </button>
                         )}
-                        {/* changer, monter / descendre, retirer */}
-                        <div className={`grid gap-1.5 ${plan ? 'grid-cols-4' : 'grid-cols-1'}`}>
+                        {/* changer, retirer (l'ordre se règle avec la poignée, 5.6) */}
+                        <div className={`grid gap-1.5 ${plan ? 'grid-cols-2' : 'grid-cols-1'}`}>
                           <button type="button" onClick={() => setSwapFor(swapFor === e.questId ? null : e.questId)} aria-expanded={swapFor === e.questId} className={act} data-testid="ex-swap"><Art name="repeat" size={16} bare />Changer</button>
-                          {plan && <button type="button" onClick={() => planMove(e.questId, -1)} disabled={idx <= 0} className={act} data-testid="ex-up"><span aria-hidden="true">▲</span>Monter</button>}
-                          {plan && <button type="button" onClick={() => planMove(e.questId, 1)} disabled={idx >= last} className={act} data-testid="ex-down"><span aria-hidden="true">▼</span>Descendre</button>}
                           {plan && <button type="button" onClick={() => planRemove(e.questId)} className={`${act} !text-rose-300 !border-rose-500/50`} data-testid="ex-remove"><span aria-hidden="true">✕</span>Retirer</button>}
                         </div>
                         <p className="text-xs text-slate-400"><span className="font-bold text-slate-300">{b[1]} : </span>{e.reason}</p>

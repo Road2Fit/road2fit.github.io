@@ -345,15 +345,8 @@ export function CoachPanel({
     if (k) { let n = 1; return { ...pl, repeats: reps.filter(r => r.questId !== base || ++n !== Number(k)) }; }
     return { ...pl, questIds: pl.questIds.filter(x => x !== id), repeats: reps.filter(r => r.questId !== id) };
   });
-  const planMove = (id, dir) =>
-    patchPlan(pl => {
-      const arr = pl.questIds.slice();
-      const i = arr.indexOf(id);
-      const j = i + dir;
-      if (i < 0 || j < 0 || j >= arr.length) return pl;
-      [arr[i], arr[j]] = [arr[j], arr[i]];
-      return { ...pl, questIds: arr };
-    });
+  // 5.6 : nouvel ordre (exercices attrapés par leur poignée) ; un exercice absent de la liste montrée reste à la fin
+  const planOrder = ids => patchPlan(pl => ({ ...pl, questIds: [...ids.filter(i => pl.questIds.includes(i)), ...pl.questIds.filter(i => !ids.includes(i))] }));
   const doSwap = (oldId, newId) => {
     if (!newId || !shownSession) return;
     const ids = shownSession.exercises.map(e => e.questId);
@@ -653,7 +646,7 @@ export function CoachPanel({
         planAdd={planAdd}
         planDate={planDate}
         planDayInfo={planDayInfo}
-        planMove={planMove}
+        planOrder={planOrder}
         planRemove={planRemove}
         rating={rating}
         sessionToStart={sessionToStart}

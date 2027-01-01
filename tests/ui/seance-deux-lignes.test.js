@@ -1,5 +1,5 @@
 // Prochaine séance : chaque exercice en deux lignes ; le crayon ouvre charge, répétitions, séries, forme,
-// changer / monter / descendre / retirer.
+// changer / retirer. L'ordre : poignée à gauche, pendant « Modifier les exercices » (5.6).
 import { afterEach, describe, expect, it } from 'vitest';
 import { advance, clickEl, clickText, launch } from './harness';
 
@@ -53,7 +53,7 @@ describe('prochaine séance en deux lignes', () => {
     expect(h.errors).toEqual([]);
   }, TIMEOUT);
 
-  it('séance modifiée : monter, descendre et retirer sous le crayon', async () => {
+  it('séance modifiée : ordre avec la poignée, retirer sous le crayon', async () => {
     const h = await launch({ openCoach: true });
     open.push(h);
     await advance(h, 300);
@@ -63,10 +63,28 @@ describe('prochaine séance en deux lignes', () => {
     expect(before.length).toBeGreaterThan(2);
     await clickEl(h, all(h, 'next-ex')[0].querySelector('[data-testid="ex-adjust"]'));
     const p0 = () => all(h, 'next-ex').find(r => r.querySelector('[data-testid="ex-panel"]'));
-    expect(p0().querySelector('[data-testid="ex-up"]').disabled).toBe(true);
-    await clickEl(h, p0().querySelector('[data-testid="ex-down"]'));
-    expect(names()[1]).toBe(before[0]);
-    expect(names()[0]).toBe(before[1]);
+    expect(p0().textContent).not.toMatch(/Monter|Descendre/); // plus de flèches
+    // attrapé par la poignée et glissé sous le 3e (lignes de 60 px, tous les 68 px)
+    const rows = () => all(h, 'next-ex');
+    const lay = () => rows().forEach((r, i) => { r.getBoundingClientRect = () => ({ top: 200 + i * 68, height: 60, bottom: 260 + i * 68, left: 0, right: 300, width: 300 }); });
+    const drag = async (i, dy, last = 'pointerup') => {
+      lay();
+      const g = rows()[i].querySelector('[data-testid="ex-grip"]');
+      const ev = (type, y) => { const e = new h.w.MouseEvent(type, { bubbles: true, cancelable: true, clientY: y, button: 0 }); Object.defineProperty(e, 'pointerId', { value: 1 }); Object.defineProperty(e, 'isPrimary', { value: true }); g.dispatchEvent(e); };
+      ev('pointerdown', 230); ev('pointermove', 230 + dy / 2); ev('pointermove', 230 + dy);
+      expect(rows()[i].style.transform).toContain('translateY');
+      ev(last, 230 + dy);
+      await advance(h, 400);
+      rows().forEach(r => expect(r.style.transform).toBe(''));
+    };
+    await drag(0, 140);
+    expect(names().slice(0, 3)).toEqual([before[1], before[2], before[0]]);
+    await drag(2, -140);
+    expect(names()).toEqual(before);
+    await drag(0, 140, 'pointercancel'); // geste interrompu : rien ne change
+    expect(names()).toEqual(before);
+    await drag(0, 70);
+    expect(names().slice(0, 2)).toEqual([before[1], before[0]]);
     await clickEl(h, p0().querySelector('[data-testid="ex-remove"]'));
     expect(names()).not.toContain(before[0]);
     expect(names()).toHaveLength(before.length - 1);
@@ -74,6 +92,7 @@ describe('prochaine séance en deux lignes', () => {
     expect(one(h, 'plan-box')).toBeTruthy();
     await clickEl(h, one(h, 'plan-edit'));
     expect(one(h, 'plan-box')).toBeNull();
+    expect(one(h, 'ex-grip')).toBeNull(); // poignées seulement pendant la modification
     await clickEl(h, one(h, 'plan-edit'));
     expect(one(h, 'plan-box')).toBeTruthy();
     // revenir à la proposition du coach, puis retrouver sa séance perso

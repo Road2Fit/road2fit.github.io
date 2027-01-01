@@ -2,6 +2,15 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '5.6',
+    date: '2027-01-01',
+    title: 'Glisse tes exercices pour changer l’ordre',
+    items: [
+      'Dans « Modifier les exercices », attrape un exercice par les points à gauche et glisse-le vers le haut ou le bas. Les autres s’écartent, et la liste défile toute seule près des bords de l’écran.',
+      'Les flèches « Monter » et « Descendre » sont retirées.',
+    ],
+  },
+  {
     version: '5.5.1',
     date: '2027-01-01',
     title: '« Modifier les exercices » ne change plus rien tout seul',
