@@ -8,12 +8,14 @@ const TIMEOUT = 120000;
 const start = async () => { const h = await launch(); open.push(h); return h; };
 const dialog = h => h.doc.querySelector('[role="dialog"][aria-label="Voir le mouvement"]');
 const boutons = h => [...h.doc.querySelectorAll('button[aria-label="Voir le mouvement"]')];
+// la fenêtre se charge à la demande : sur une machine chargée, elle arrive un peu après le clic
+const openMove = async h => { await clickEl(h, boutons(h)[0]); for (let i = 0; i < 40 && !dialog(h); i++) await advance(h, 200); };
 
 describe('voir le mouvement', () => {
   it('depuis une carte d’exercice : animation, trajet, conseils', async () => {
     const h = await start();
     await openQuestSheet(h);
-    await clickEl(h, boutons(h)[0]);
+    await openMove(h);
     const d = dialog(h);
     expect(d).toBeTruthy();
     expect(d.querySelector('svg')).toBeTruthy();
@@ -27,7 +29,7 @@ describe('voir le mouvement', () => {
   it('l’animation avance, se met en pause et se règle avec la barre', async () => {
     const h = await start();
     await openQuestSheet(h);
-    await clickEl(h, boutons(h)[0]);
+    await openMove(h);
     const svgBefore = dialog(h).querySelector('svg').innerHTML;
     await advance(h, 1500);
     await new Promise(r => setTimeout(r, 120));

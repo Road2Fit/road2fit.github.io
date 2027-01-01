@@ -89,7 +89,7 @@ export const duoPool = state => duoQuests(state).map(q => q.catalogId);
 
 /** Mon objectif du jour pour un exercice : EXACTEMENT le calcul habituel (4.98.1, Gabin : 3 × 3 à 70 kg au lieu de ses 9 reps à 60). */
 function ownTarget(state, q, iso) {
-  return computeExerciseTarget(q, { ...profileOpts(state, iso), today: iso });
+  return computeExerciseTarget(q, { ...profileOpts(state, iso), learned: {}, today: iso });
 }
 const lowReps = t => Math.max(1, Math.min(...(t.targetReps && t.targetReps.length ? t.targetReps : [8])));
 const ownReps = (state, quests, iso) => Object.fromEntries(quests.map(q => [q.catalogId, lowReps(ownTarget(state, q, iso))]));
@@ -282,7 +282,7 @@ export function duoSession(state, duo, iso) {
       });
       continue;
     }
-    const t = computeExerciseTarget(q, { ...profileOpts(state, iso), today: iso });
+    const t = computeExerciseTarget(q, { ...profileOpts(state, iso), learned: {}, today: iso });
     const R = Math.max(1, Math.min(30, Number(it.reps) || 8));
     const N = Math.max(1, Math.min(6, Number(it.sets) || 3));
     const R0 = Number((t.targetReps || [])[0]) || R;

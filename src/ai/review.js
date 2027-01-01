@@ -4,6 +4,7 @@
 import { COACH_DAY_NAMES, coachDow, getCoachSettings } from '../coach/settings';
 import { exStylesOf } from '../coach/contraction';
 import { coachDayInfo } from '../coach/planning';
+import { lessonText, liveLessons } from '../coach/lessons';
 import { isOwnChoice, knownMaxes, selfReview, stampChanges, weekSets } from '../coach/review';
 import { reviewAllowed } from '../coach/sessions';
 import { doable } from '../coach/equipment';
@@ -39,6 +40,8 @@ export function reviewFacts(state, session, { iso = session.date, rating = null,
   L.push(`Autres exercices suivis possibles ce jour-là (seuls newQuestId permis) : ${can.length ? can.map(id => `${id} (${byId[id].name})`).join(', ') : 'aucun'}.`);
   const ins = coach.insights || [];
   L.push(`Tes conclusions des relectures passées : ${ins.length ? ins.map(i => `[${i.id}] ${i.at} ${i.text}`).join(' ; ') : 'aucune pour l’instant'}.`);
+  const les = coach.lessons || [];
+  if (les.length) L.push(`Règles que l'appli applique déjà seule grâce à toi : ${liveLessons(coach).map(l => lessonText(l, state.quests)).join(' ; ') || 'aucune'}.${les.some(l => l.off) ? ` Corrections que la personne a ANNULÉES, ne les repropose pas : ${les.filter(l => l.off).map(l => lessonText(l, state.quests)).join(' ; ')}.` : ''}`);
   return L.join('\n');
 }
 

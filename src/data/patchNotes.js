@@ -2,6 +2,17 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '5.8',
+    date: '2027-01-01',
+    title: 'L’appli apprend du coach IA',
+    items: [
+      'Quand le coach IA corrige une séance, l’appli retient la correction et l’applique ensuite toute seule, sans internet.',
+      'Le coach IA relit donc surtout tes premières séances. Il revient si tes objectifs, tes douleurs ou tes exercices changent, et pour un contrôle toutes les 6 semaines.',
+      'Dans la mémoire du coach, tu vois ce que l’appli applique toute seule et tu peux l’effacer. Annuler une correction annule aussi la règle.',
+      'Tu veux quand même un avis ? Le bouton est dans « Avis du coach ».',
+    ],
+  },
+  {
     version: '5.7',
     date: '2027-01-01',
     title: 'Le coach relit ses séances et les corrige',

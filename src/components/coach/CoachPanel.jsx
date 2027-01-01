@@ -8,7 +8,8 @@ import { coachBalance, coachDayAdvice, coachEta, coachMissed, coachMissedSession
 import { sessionFocus } from '../../coach/focus';
 import { coachDayInfo, coachPlanWeek, coachSlotFor } from '../../coach/planning';
 import { coachRateSession } from '../../coach/rating';
-import { applyChanges, selfReview } from '../../coach/review';
+import { applyChanges, selfReview, teach } from '../../coach/review';
+import { addLessons, switchLessons } from '../../coach/lessons';
 import { useSessionReview } from '../../hooks/useSessionReview';
 import { planDuo } from '../../coach/duo';
 import { coachBuildCustomSession, coachBuildPlanned, keepSession, reviewAllowed } from '../../coach/sessions';
@@ -347,13 +348,15 @@ export function CoachPanel({
   const applyReview = () => setGameState(prev => {
     const cs = getCoachSettings(prev);
     if (!cs.plan || !reviewUi || !reviewUi.result) return prev;
-    return { ...prev, coach: { ...cs, plan: { ...cs.plan, questIds: reviewUi.result.exercises.filter(e => !e.repeat).map(e => e.questId), ...keepSession(prev, reviewUi.result) } } };
+    // 5.8 : corrections du coach IA acceptées par la personne : l'appli les retient pour la suite
+    const rules = ai.manual && !ai.manual.blocked ? teach(prev, shownSession, reviewUi.changes, { iso: shownDate, today, own: true, matchWeek: reviewCtx.matchWeek }) : [];
+    return { ...prev, coach: addLessons({ ...cs, plan: { ...cs.plan, questIds: reviewUi.result.exercises.filter(e => !e.repeat).map(e => e.questId), ...keepSession(prev, reviewUi.result) } }, rules, today) };
   });
   const toggleReview = () => setGameState(prev => {
     const cs = getCoachSettings(prev);
     const k = shownSession.review.key;
     const r = (cs.reviews || {})[k];
-    return r ? { ...prev, coach: { ...cs, reviews: { ...cs.reviews, [k]: { ...r, off: !r.off } } } } : prev;
+    return r ? { ...prev, coach: switchLessons({ ...cs, reviews: { ...cs.reviews, [k]: { ...r, off: !r.off } } }, k, !r.off) } : prev;
   });
   const muscuToday = !coachOff && !!(shownSession && shownSession.exercises.length > 0 && sessionToStart && sessionToStart.exercises.length > 0 && shownDate === today);
   // Édition du plan personnalisé (mises à jour fonctionnelles pour éviter les écrasements)
@@ -778,7 +781,7 @@ export function CoachPanel({
         {gameState.aiConsent && (
           <label className="flex items-start gap-3 bg-slate-900 border border-slate-800 rounded-2xl p-4 text-xs" data-testid="ai-review-setting">
             <input type="checkbox" checked={coach.aiReview === true} onChange={e => updateCoach({ aiReview: e.target.checked })} className="mt-0.5 w-5 h-5 shrink-0" />
-            <span><span className="block text-sm font-black text-white">Le coach IA relit chaque séance</span><span className="text-slate-400">Il la critique, la corrige et retient ses conclusions. Compte pour une demande par séance.</span></span>
+            <span><span className="block text-sm font-black text-white">Le coach IA relit tes séances</span><span className="text-slate-400">Surtout au début : ensuite l’appli applique seule ce qu’elle a appris. Il revient quand tes objectifs changent, ou toutes les 6 semaines.</span></span>
           </label>
         )}
 

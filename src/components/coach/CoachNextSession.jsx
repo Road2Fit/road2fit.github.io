@@ -432,7 +432,7 @@ export function CoachNextSession({
             </button>
             {reviewUi && ai.asking && (
               <div className="notice space-y-2 text-xs" data-testid="ai-review-notice">
-                <p><b className="text-white">Le coach IA peut relire chaque séance tout seul.</b> Il la critique, la corrige et te dit pourquoi. Il reçoit pour ça le même résumé que quand tu lui parles.</p>
+                <p><b className="text-white">Le coach IA peut relire tes séances tout seul.</b> Il les critique, les corrige et te dit pourquoi. L’appli retient ses corrections pour s’en passer ensuite. Il reçoit pour ça le même résumé que quand tu lui parles.</p>
                 <div className="flex gap-2">
                   <button type="button" data-testid="ai-review-yes" onClick={() => ai.choose(true)} className="px-3 py-2 rounded-xl font-black bg-pink-600 text-white">D’accord</button>
                   <button type="button" data-testid="ai-review-no" onClick={() => ai.choose(false)} className="px-3 py-2 rounded-xl font-black bg-slate-800 text-slate-100">Non merci</button>
@@ -441,7 +441,7 @@ export function CoachNextSession({
             )}
             {showRating && reviewUi && (
               <ReviewDetails review={reviewUi.review} quests={gameState.quests} after={reviewUi.after} changes={reviewUi.changes} proposal={reviewUi.proposal} off={reviewUi.off} loading={ai.loading} error={ai.error}
-                onApply={applyReview} onToggle={reviewUi.toggle ? toggleReview : null} onAsk={plan && ai.ask && !ai.manual ? ai.ask : null} onAddExercise={onAddExercise} />
+                onApply={applyReview} onToggle={reviewUi.toggle ? toggleReview : null} onAsk={ai.ask && !ai.manual ? ai.ask : null} onAddExercise={onAddExercise} />
             )}
             {showRating && shownSession && !preview && shownSession.notes.map((n, i) => (
               <p key={`n${i}`} className="text-xs text-slate-300" data-testid="session-note">{n}</p>

@@ -315,7 +315,7 @@ export function programSession(state, next) {
   const exercises = next.session.exercises.map(e => {
     const q = byId[e.questId];
     if (!q) return null;
-    const base = computeExerciseTarget(q, { ...profileOpts(state, next.date), today: next.date });
+    const base = computeExerciseTarget(q, { ...profileOpts(state, next.date), learned: {}, today: next.date });
     const reps = (e.reps || []).length ? e.reps.slice() : base.targetReps;
     const load = q.unit === 'kg' ? (e.load !== null && e.load !== undefined ? e.load : base.load) : base.load;
     // aide ou lest prévu par le coach sur un exercice au poids du corps (aide négative = lest) : l'exercice se règle alors en kg

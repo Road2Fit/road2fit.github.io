@@ -112,4 +112,26 @@ describe('relecture de la séance par le coach IA', () => {
       expect(Object.values(c.reviews || {}).every(r => !r.changes)).toBe(true);
     }
   }, 120000);
+
+  it('5.8 : règle retenue et visible ; situation déjà connue = aucune demande, sauf au bouton', async () => {
+    const one = await start(answer);
+    await show(one.h);
+    await until(one.h, () => (saved(one.h).coach.lessons || []).length);
+    const c = saved(one.h).coach;
+    expect(c.lessons).toMatchObject([{ kind: 'sets', sets: 2 }]);
+    await clickEl(one.h, t(one.h, 'coach-rating').querySelector('button'));
+    await clickEl(one.h, t(one.h, 'review-undo'));
+    expect(saved(one.h).coach.lessons[0].off).toBe(true);
+    // même situation, déjà approuvée : l'IA n'est pas rappelée
+    const known = { reviewLog: Object.fromEntries(Object.entries(c.reviewLog).map(([k, v]) => [k, { ...v, clean: true }])) };
+    const two = await start(answer, known);
+    await show(two.h);
+    await advance(two.h, 5000);
+    expect(two.reviews()).toHaveLength(0);
+    await clickEl(two.h, t(two.h, 'coach-rating').querySelector('button'));
+    await clickEl(two.h, t(two.h, 'review-ask'));
+    expect(await until(two.h, () => two.reviews().length === 1)).toBeTruthy();
+    expect(await until(two.h, () => t(two.h, 'review-changes'))).toBeTruthy();
+    expect([...one.h.errors, ...two.h.errors]).toEqual([]);
+  }, 120000);
 });

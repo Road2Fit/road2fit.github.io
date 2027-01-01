@@ -1,5 +1,6 @@
 import { getWeekStart } from '../lib/dates';
 import { strengthQuestIds, weightGoal } from './goals';
+import { learnedReps } from './lessons';
 import { coachDaysBetween, getCoachSettings } from './settings';
 
 // Profils de travail du coach : puissance (force), hypertrophie, endurance de force.
@@ -52,6 +53,13 @@ export const PROFILES = {
 export const STRENGTH_GOAL = {
   ...PROFILES.puissance, goal: true, label: 'Force (ton objectif)', lo: 4, hi: 6, start: 5, sets: 3, setsAccessory: 3, pctStart: 80, pctText: '80 à 88 %',
 };
+/** 5.8 : répétitions retenues d'une relecture du coach IA : petite fourchette autour, la charge suit les séances de la personne. */
+export function learnedProfile(reps, compound, { base = null, goalSets = 3, bigStep = false } = {}) {
+  const r = Math.max(compound ? 3 : 9, Math.min(20, Math.round(reps))); // petite articulation : jamais sous 8 reps
+  const sets = Math.max(1, Math.min(6, Number(goalSets) || 3)); // seules les répétitions sont retenues : les séries restent celles du profil
+  const P = r <= 6 && compound ? PROFILES.puissance : r <= 14 ? PROFILES.hypertrophie : PROFILES.endurance;
+  return { ...P, goal: true, label: 'retenu par le coach', lo: Math.max(2, r - 1), hi: r + (bigStep ? 4 : 1), start: r, sets: base ? base.sets : sets, setsAccessory: base ? base.setsAccessory : sets, pctStart: Math.round(pctForReps(r + 2)) };
+}
 const PROFILE_IDS = Object.keys(PROFILES);
 export const PROFILE_CHOICES = [{ id: 'auto', label: 'Automatique (selon ton objectif)' }, ...PROFILE_IDS.map(id => ({ id, label: `${PROFILES[id].icon} ${PROFILES[id].label}` }))];
 
@@ -146,5 +154,6 @@ export function activeProfile(state, iso) {
 /** Options à passer à computeExerciseTarget pour le jour `iso`. */
 export function profileOpts(state, iso) {
   // 4.60.3 : coach.evenReps = même nombre de reps à chaque série (choix de Gabin : « 11 - 9 - 9 - 9, j'en ai marre »)
-  return { profile: activeProfile(state, iso).id, maxRecords: (state && state.maxRecords) || {}, evenReps: !!(state && state.coach && state.coach.evenReps), strength: strengthQuestIds(state && state.coach) };
+  const profile = activeProfile(state, iso).id;
+  return { learned: learnedReps((state && state.coach) || {}, iso, profile, (state && state.quests) || []), profile, maxRecords: (state && state.maxRecords) || {}, evenReps: !!(state && state.coach && state.coach.evenReps), strength: strengthQuestIds(state && state.coach) };
 }

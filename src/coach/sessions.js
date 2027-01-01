@@ -12,7 +12,7 @@ import { composeTemplates, computeExerciseTarget } from './targets';
 import { MATCH_LEG_SETS, MAX_PER_MUSCLE, busiest, chooseExercises, pushPull, sessionLimits, totalSets, weakSide } from './choice';
 
 import { profileOpts } from './profiles';
-import { applyChanges, reviewFor, reviewSig, selfReview } from './review';
+import { applyChanges, learnedChanges, reviewFor, reviewSig, selfReview } from './review';
 import { applyMethods } from './methodChoice';
 import { restFor } from './rest';
 import { exerciseMinutes, sessionMinutes, setWorkSec } from './methods';
@@ -261,6 +261,7 @@ function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
       ...profileOpts(state, di.iso),
       today: di.iso,
       deload: eff.deload,
+      matchLegs: !!opts.matchWeek && isLegArena(arenaOf(q)),
       reduceSets: !!opts.matchWeek && isLegArena(arenaOf(q)) ? true : cut ? 'Ton sport fait déjà travailler ce muscle : une série de moins.' : false
     });
     if (cut && /Ton sport/.test(e.reason || '')) { cutNames.add(arenaOf(q)); return { ...e, sportCut: true }; } // jamais remise pour remplir la durée
@@ -442,7 +443,10 @@ function reviewed(state, s, slot, di, opts) {
   const light = !!(opts.deload || opts.tired);
   const ctx = { iso: di.iso, light, deload: light, matchWeek: !!opts.matchWeek, exStyles, allowed: reviewAllowed(state, di.iso, di, s) };
   const s0 = light ? { ...s, light: true } : s;
-  const own = applyChanges(state, s0, selfReview(state, s0, { exStyles }).changes, ctx);
+  const own0 = applyChanges(state, s0, selfReview(state, s0, { exStyles }).changes, ctx);
+  // 5.8 : puis les règles retenues des relectures passées du coach IA (sans internet)
+  const known = applyChanges(state, own0.session, learnedChanges(state, own0.session, di.iso), ctx);
+  const own = { session: known.session, applied: [...own0.applied, ...known.applied] };
   const sig = reviewSig(state, own.session);
   const ai = reviewFor(state, key, sig);
   const r = ai && !ai.off ? applyChanges(state, own.session, ai.changes, ctx) : { session: own.session, applied: [] };
@@ -581,6 +585,7 @@ export function keepSession(state, session) {
     sets[e.questId] = Number(e.baseSets) || e.sets;
     if (e.method === 'max_test') return;
     base[e.questId] = {
+      ...(!duo && e.lr ? { lr: e.lr } : {}),
       // 5.5.1 (Gabin : « juste en cliquant sur modifier, ça change l'exercice ») : la façon de travailler est gardée aussi
       ...(duo ? {} : { m: e.method || 'straight', why: e.methodWhy || '', ...(e.fast ? { fast: true } : {}), ...(e.superset ? { ss: e.superset } : {}) }),
       reps: (Array.isArray(e.baseReps) && e.baseReps.length ? e.baseReps : e.targetReps).slice(),
@@ -618,10 +623,16 @@ export function coachBuildCustomSession(state, questIds, dateIso, opts = {}) {
   const duo = opts.duo && Object.values((state.coach && state.coach.duos) || {}).some(d => d && d.id === opts.duo.id) ? opts.duo : null;
   const commonRest = duo ? Object.fromEntries(((cleanDuoPlan(Object.values(state.coach.duos).find(d => d && d.id === duo.id).plan) || {}).ex || []).map(x => [x.c, x.rest])) : {};
   const exercises = quests.map(q => {
+    const po = profileOpts(state, dateIso);
+    // 5.8 : règle retenue APRÈS que cette séance a été gardée : elle ne la change pas (règle 5.5.1)
+    const kept = opts.base && opts.base[q.id];
+    if (duo) po.learned = {}; // à deux : séries communes, aucune règle personnelle
+    else if (kept && po.learned[q.id] !== kept.lr) po.learned = { ...po.learned, [q.id]: kept.lr };
     const e = computeExerciseTarget(q, {
-      ...profileOpts(state, dateIso),
+      ...po,
       today: dateIso,
       deload: deloadOn,
+      matchLegs: !!opts.matchWeek && isLegArena(arenaOf(q)),
       reduceSets: !!opts.matchWeek && isLegArena(arenaOf(q))
     });
     // séance dictée ou collée (« Prochaine séance » de la dictée) : charge, séries et répétitions telles quelles,

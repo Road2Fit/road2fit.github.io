@@ -10,11 +10,12 @@ import { addDaysISO } from '../lib/dates';
 import { stripAccents } from '../lib/text';
 import { estimateQuestMax } from '../lib/maxima';
 import { MATCH_LEG_SETS, MAX_PER_MUSCLE, busiest, isJump, sessionLimits, totalSets } from './choice';
-import { allGoals, focusQuestIds, strengthQuestIds } from './goals';
+import { focusQuestIds, strengthQuestIds } from './goals';
+import { goalsKey, lessonChanges, lessonsFrom } from './lessons';
 import { applyMethods } from './methodChoice';
 import { sessionMinutes, withMethod } from './methods';
 import { painFor } from './pains';
-import { profileOpts } from './profiles';
+import { activeProfile, profileOpts } from './profiles';
 import { restFor } from './rest';
 import { coachRateSession } from './rating';
 import { coachRealEntries, coachRound, coachStep, getCoachSettings } from './settings';
@@ -109,8 +110,7 @@ export function selfReview(state, session, { exStyles = {}, light = !!session.li
 
 /** Empreinte d'une séance proposée : une relecture ne vaut que pour la séance et les objectifs qu'elle a lus. */
 export function reviewSig(state, session) {
-  const goals = allGoals(getCoachSettings(state)).map(g => [g.kind, g.questId || g.arena || g.sport || '', g.target || '', g.load || ''].join(':')).sort();
-  return [session.exercises.map(e => e.questId).sort().join(','), goals.join(','), session.light ? 'L' : ''].join('|');
+  return [session.exercises.map(e => e.questId).sort().join(','), goalsKey(getCoachSettings(state)), session.light ? 'L' : ''].join('|');
 }
 
 const entriesOf = (state, id) => coachRealEntries((state.quests || []).find(q => q.id === id) || {}).length;
@@ -136,7 +136,7 @@ function setOne(state, e, c, { iso, light, matchWeek }) {
     // une douleur sur la zone, en séance allégée, ou pour les jambes avant une compétition
     const h = coachRealEntries(q).slice(-1)[0];
     const last = h && h.date >= addDaysISO(iso, -14) ? Math.max(Number(h.value) || 0, ...(Array.isArray(h.setLoads) ? h.setLoads.map(x => Number(x) || 0) : [])) : 0;
-    const careful = light || ['resume', 'down'].includes(e.change) || (matchWeek && isLegArena(e.arena)) || !!painFor(q, getCoachSettings(state));
+    const careful = light || e.careful || ['resume', 'down'].includes(e.change) || (matchWeek && isLegArena(e.arena)) || !!painFor(q, getCoachSettings(state));
     const top = careful ? e.load : Math.max(e.load, last * 1.1);
     if (Number(c.load) > 0) load = Math.max(coachRound(e.load * 0.8, step), Math.min(Number(c.load), top));
     load = coachRound(load, step);
@@ -156,6 +156,7 @@ function setOne(state, e, c, { iso, light, matchWeek }) {
     ...rest, sets, targetReps: newReps, load,
     restSec: onlySets ? e.restSec : isJump(e) ? Math.max(90, e.restSec) : restFor({ id: e.catalogId, name: e.name, reps: Math.min(...newReps), timed: e.timed, compound: e.compound, arena: e.arena }).sec,
     change: 'review', reviewed: c.why || '', reason: c.why || e.reason,
+    ...(e.careful || ['resume', 'down'].includes(e.change) ? { careful: true } : {}), // la prudence survit à une 2e correction
   };
   // la forme de séries reste si seules les séries changent ; sinon séries simples (sauts : toujours « pliométrie »)
   const m = isJump(e) ? 'plyo' : onlySets ? e.method : 'straight';
@@ -250,6 +251,14 @@ export function judgeReview(state, session, review, ctx = {}) {
   const blocked = review.changes.length - applied.length + cut;
   return blocked ? { ...review, verdict: '', points: [], changes: applied, learn: [], forget: [], blocked } : honest({ ...review, changes: applied });
 }
+
+// 5.8 : ce que l'appli sait déjà corriger seule, et ce qu'elle retient d'une relecture (coach/lessons.js)
+const lessonCtx = (state, session, iso) => {
+  const by = Object.fromEntries((state.quests || []).map(q => [q.id, q]));
+  return { iso, profile: activeProfile(state, iso).id, week: weekSets(state, session, iso), groupOf: id => (by[id] ? fineGroupOf(by[id]) : ''), isJump };
+};
+export const learnedChanges = (state, session, iso) => ((state.coach && state.coach.lessons) || []).length ? lessonChanges(getCoachSettings(state), session, lessonCtx(state, session, iso)) : [];
+export const teach = (state, session, changes, { iso, day = iso, today, own = false, matchWeek = false }) => (session.light || matchWeek ? [] : lessonsFrom(getCoachSettings(state), session, changes, { ...lessonCtx(state, session, iso), today, own }).map(l => ({ ...l, day })));
 
 /** Relecture enregistrée pour ce jour, si elle parle bien de cette séance. */
 export function reviewFor(state, iso, sig) {
