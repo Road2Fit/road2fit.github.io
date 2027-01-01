@@ -68,6 +68,16 @@ export function needsOf(item) {
 export const placeOf = coach => (coach && PLACES.some(p => p.id === coach.place) ? coach.place : 'gym');
 export const equipmentOf = coach => ((coach && Array.isArray(coach.equipment) ? coach.equipment : []).filter(id => HOME_IDS.has(id)));
 
+// ---- Lancers de ballon (5.5, Gabin : « dans une salle de sport, ça fait du bruit et ça gêne les autres ») ----
+// coach.throwsOk : false = pas de lancers là où la personne s'entraîne. Le coach n'en propose plus et n'en ajoute plus ; ils restent
+// dans la liste avec leur historique, et la personne peut toujours en mettre elle-même dans une séance.
+const THROWS = new Set(['ply_mb_slam', 'ply_mb_chest_pass', 'ply_x_ball_overhead', 'ply_x_spike_throw', 'ply_x_reverse_throw', 'fp_wall_ball']);
+/** Exercice qui remplace le lancer au-dessus de la tête : même geste, bras tendus, fait vite avec une charge légère. */
+export const FAST_PULL = 'fp_straight_arm_pd';
+export const isThrow = id => THROWS.has(id);
+export const throwsOff = coach => !!coach && coach.throwsOk === false;
+export const throwBlocked = (id, coach) => throwsOff(coach) && isThrow(id);
+
 /** Faisable chez soi avec ce matériel ? */
 export function doableAtHome(item, coach) {
   const have = new Set(equipmentOf(coach));
@@ -75,6 +85,7 @@ export function doableAtHome(item, coach) {
 }
 /** Faisable là où la personne s'entraîne ? (salle ou « les deux » : oui ; chez soi : selon son matériel) */
 export function doable(item, coach) {
+  if (item && throwBlocked(item.catalogId || item.id, coach)) return false;
   return placeOf(coach) !== 'home' || doableAtHome(item, coach);
 }
 /** Ce qui manque pour faire cet exercice chez soi (texte court), ou '' s'il est faisable. */
@@ -110,7 +121,7 @@ export function coachableQuests(state, iso = null) {
   const base = placeOn(coach, iso) === 'home' ? qs.filter(q => q.type !== 'strength' || doableAtHome(q, coach)) : qs.filter(q => !q.homeOnly || placeOf(coach) !== 'gym');
   // sauts et lancers (pliométrie, 4.42) : ajoutés seulement en début de séance les jours de pliométrie (sessions.js)
   // 4.69 : la mobilité et le cou aussi ne sont jamais mis d'office
-  return base.filter(q => !manualOnly(q.catalogId));
+  return base.filter(q => !manualOnly(q.catalogId) && !throwBlocked(q.catalogId, coach));
 }
 
 /** Réglages du coach comme si la personne s'entraînait chez elle (pour préparer une séance exceptionnelle à la maison). */

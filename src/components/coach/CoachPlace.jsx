@@ -2,9 +2,10 @@
 // quand des exercices suivis ne sont pas faisables chez soi.
 import { Art } from '../Art';
 import { card } from './ui';
-import { HOME_EQUIPMENT, PLACES, asHome, equipmentOf, equipmentText, isHomeDay, missingText, placeOf, toggleHomeDay, undoableQuests } from '../../coach/equipment';
+import { HOME_EQUIPMENT, PLACES, asHome, equipmentOf, equipmentText, isHomeDay, missingText, placeOf, throwsOff, toggleHomeDay, undoableQuests } from '../../coach/equipment';
 import { getCoachSettings } from '../../coach/settings';
 import { applyHomeSwap, homeSwapPlan } from '../../lib/homeSwap';
+import { setThrows } from '../../coach/goalSetup';
 import { getTodayISODate } from '../../lib/dates';
 
 const chip = on => `px-3 py-1.5 rounded-lg text-xs font-black border ${on ? 'bg-pink-600 border-pink-400 text-white' : 'bg-slate-900 border-slate-700 text-slate-300'}`;
@@ -49,6 +50,13 @@ export function CoachPlace({ gameState, setGameState, triggerToast }) {
     <section className={card} data-testid="coach-place">
       <h3 className="font-black text-white"><Art name="lifter" />Où tu t’entraînes</h3>
       <PlacePicker place={place} equipment={equipment} onChange={set} />
+      <div className="space-y-1.5" data-testid="throws-ok">
+        <p className="text-xs font-bold text-slate-300">Lancers de ballon possibles (mur ou sol)</p>
+        <div className="flex gap-2">
+          {[[true, 'Oui'], [false, 'Non']].map(([v, label]) => <button key={label} type="button" aria-pressed={throwsOff(coach) === !v} data-testid={`throws-${v ? 'yes' : 'no'}`} onClick={() => setGameState(prev => setThrows(prev, v, getTodayISODate()))} className={chip(throwsOff(coach) === !v)}>{label}</button>)}
+        </div>
+        {throwsOff(coach) && <p className="text-[11px] text-slate-400">Le coach ne propose plus de lancers. Au volley, un pull-over à la poulie léger et rapide prend la place du lancer.</p>}
+      </div>
       {place === 'home' && plan.length > 0 && (
         <div className="space-y-1.5 rounded-xl border border-amber-500/40 bg-slate-950 p-3 text-xs" data-testid="place-undoable">
           <p className="font-bold text-amber-100">Pas faisables chez toi : le coach ne les programme plus (leur historique est gardé).</p>

@@ -11,7 +11,8 @@ import { PAIN_MUSCLES, PAIN_ZONES, isSided, painLabel } from '../coach/pains';
 import { LEVELS } from '../coach/experience';
 import { PROFILES } from '../coach/profiles';
 import { getCoachSettings } from '../coach/settings';
-import { getWeekStart } from '../lib/dates';
+import { setThrows } from '../coach/goalSetup';
+import { getTodayISODate, getWeekStart } from '../lib/dates';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -57,6 +58,7 @@ export function normalizeSettings(x, state, today) {
   if (typeof x.maxTest1rm === 'boolean') o.maxTest1rm = x.maxTest1rm;
   if (typeof x.adaptDuration === 'boolean') o.adaptDuration = x.adaptDuration; // 4.75 : durée estimée d'après le rythme réel
   if (typeof x.evenReps === 'boolean') o.evenReps = x.evenReps; // 4.60.3 : même nombre de reps à chaque série
+  if (typeof x.throwsOk === 'boolean') o.throwsOk = x.throwsOk; // 5.5 : lancers de ballon possibles dans la salle
   if (typeof x.sound === 'boolean') o.sound = x.sound;
   if (typeof x.bodyHero === 'boolean') o.bodyHero = x.bodyHero; // 4.80 : personnage dans le rond de l'accueil
   if (typeof x.name === 'string') { const n = x.name.replace(/\s+/g, ' ').trim().slice(0, 30); if (n) o.name = n; }
@@ -81,7 +83,8 @@ export function applySettings(state, o) {
   if (o.sound !== undefined) top.soundEnabled = o.sound;
   if (o.bodyHero !== undefined) top.bodyHero = o.bodyHero;
   if (o.name) top.heroName = o.name;
-  return { ...state, ...top, coach };
+  const next = { ...state, ...top, coach };
+  return o.throwsOk === undefined ? next : setThrows(next, o.throwsOk, getTodayISODate());
 }
 
 export function settingsLabel(o) {
@@ -97,6 +100,7 @@ export function settingsLabel(o) {
   if (o.adaptDuration !== undefined) bits.push(o.adaptDuration ? 'durée estimée adaptée à ton rythme' : 'durée estimée fixe');
   if (o.evenReps !== undefined) bits.push(o.evenReps ? 'même nombre de reps à chaque série' : 'reps différentes selon la série possibles');
   if (o.maxTest1rm !== undefined) bits.push(o.maxTest1rm ? 'vrai 1RM au test de max, même si c’est tôt' : 'test de max prudent (5 reps au début)');
+  if (o.throwsOk !== undefined) bits.push(o.throwsOk ? 'lancers de ballon possibles' : 'pas de lancers de ballon dans ta salle');
   if (o.sound !== undefined) bits.push(o.sound ? 'son activé' : 'son coupé');
   if (o.bodyHero !== undefined) bits.push(o.bodyHero ? 'personnage sur l’accueil' : 'schéma des muscles sur l’accueil');
   if (o.name) bits.push(`pseudo : ${o.name}`);
@@ -173,5 +177,5 @@ export function exerciseLabel(o, state) {
 export function settingsLine(state) {
   const c = getCoachSettings(state);
   const slots = Object.entries(c.gymSlots || {}).map(([d, v]) => `${Number(d) === 0 ? 7 : d} ${v.start}-${v.end}`).join(', ');
-  return `Réglages modifiables (action settings) : lieu ${c.place || 'gym'} ; matériel ${(c.equipment || []).join(', ') || 'aucun'} ; séances à la maison ${(c.homeDays || []).join(', ') || 'aucune'} ; semaines allégées ${(c.deloadWeeks || []).join(', ') || 'aucune'} ; cycle ${Number(c.cycleWeeks) ? `${c.cycleWeeks} semaines (${(c.cycleProfiles || []).join(' puis ') || 'semaine allégée'})` : 'aucun'} ; créneaux ${slots || 'aucun'} ; vrai 1RM forcé au test de max : ${c.maxTest1rm ? 'oui' : 'non'} ; même nombre de reps à chaque série (evenReps) : ${c.evenReps ? 'oui' : 'non'} ; son ${state.soundEnabled === false ? 'coupé' : 'activé'} ; personnage sur l’accueil (bodyHero) : ${state.bodyHero ? 'oui' : 'non'}.`;
+  return `Réglages modifiables (action settings) : lieu ${c.place || 'gym'} ; matériel ${(c.equipment || []).join(', ') || 'aucun'} ; séances à la maison ${(c.homeDays || []).join(', ') || 'aucune'} ; semaines allégées ${(c.deloadWeeks || []).join(', ') || 'aucune'} ; cycle ${Number(c.cycleWeeks) ? `${c.cycleWeeks} semaines (${(c.cycleProfiles || []).join(' puis ') || 'semaine allégée'})` : 'aucun'} ; créneaux ${slots || 'aucun'} ; vrai 1RM forcé au test de max : ${c.maxTest1rm ? 'oui' : 'non'} ; même nombre de reps à chaque série (evenReps) : ${c.evenReps ? 'oui' : 'non'} ; lancers de ballon possibles dans sa salle (throwsOk) : ${c.throwsOk === false ? 'non' : 'oui'} ; son ${state.soundEnabled === false ? 'coupé' : 'activé'} ; personnage sur l’accueil (bodyHero) : ${state.bodyHero ? 'oui' : 'non'}.`;
 }

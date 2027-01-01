@@ -4,6 +4,7 @@ import { card } from './ui';
 import { missingPlyo, plyoPerWeek } from '../../coach/contraction';
 import { sportPerf } from '../../data/sportPerf';
 import { armOn, startArm } from '../../coach/goalSetup';
+import { throwBlocked, throwsOff } from '../../coach/equipment';
 import { STYLE_LABEL } from './perfLabels';
 import { makeQuestFromCatalog } from '../../lib/questFactory';
 import { sportInfo } from '../../data/sports';
@@ -60,10 +61,10 @@ export function CoachVolley({ gameState, setGameState, onAddExercise, sport }) {
         <div className="rounded-xl bg-slate-950 border border-slate-800 p-2.5 space-y-1.5" data-testid="sport-arm">
           <p className="text-xs font-black text-white">{perf.arm.label.charAt(0).toUpperCase() + perf.arm.label.slice(1)} : {perf.arm.what}</p>
           <div className="flex flex-wrap gap-1 text-[11px]">
-            {perf.arm.ids.map(id => { const c = EXERCISE_CATALOG.find(x => x.id === id); const has = gameState.quests.some(q => q.catalogId === id); return c ? <span key={id} className={`px-2 py-0.5 rounded-md border ${has ? 'border-emerald-500/40 text-emerald-300' : 'border-slate-700 text-slate-300'}`}>{c.name}</span> : null; })}
+            {perf.arm.ids.filter(id => !throwBlocked(id, gameState.coach)).map(id => { const c = EXERCISE_CATALOG.find(x => x.id === id); const has = gameState.quests.some(q => q.catalogId === id); return c ? <span key={id} className={`px-2 py-0.5 rounded-md border ${has ? 'border-emerald-500/40 text-emerald-300' : 'border-slate-700 text-slate-300'}`}>{c.name}</span> : null; })}
           </div>
           {armOn(gameState, sport.id)
-            ? <p className="text-xs text-emerald-300" data-testid="sport-arm-on">En place : 1 lancer et 2 de ces exercices en priorité dans tes séances haut du corps et corps entier.</p>
+            ? <p className="text-xs text-emerald-300" data-testid="sport-arm-on">En place : {throwsOff(gameState.coach) ? 'le pull-over poulie rapide (à la place du lancer)' : '1 lancer'} et 2 de ces exercices en priorité dans tes séances haut du corps et corps entier.</p>
             : <button type="button" onClick={() => setGameState(prev => startArm(prev, sport.id, getTodayISODate()))} data-testid="sport-arm-start" className="w-full py-2 rounded-xl bg-pink-600 text-white text-sm font-black">Les mettre en priorité</button>}
         </div>
       )}
@@ -71,7 +72,7 @@ export function CoachVolley({ gameState, setGameState, onAddExercise, sport }) {
         <div className="rounded-xl bg-slate-950 border border-slate-800 p-2.5 space-y-1.5" data-testid="sport-plyo">
           <p className="text-xs font-black text-white">Performance : {perf.focus}</p>
           <div className="flex flex-wrap gap-1 text-[11px]">
-            {perf.pack.map(id => { const c = EXERCISE_CATALOG.find(x => x.id === id); return c ? <span key={id} className={`px-2 py-0.5 rounded-md border ${missing.includes(id) ? 'border-slate-700 text-slate-300' : 'border-emerald-500/40 text-emerald-300'}`}>{c.name}</span> : null; })}
+            {perf.pack.filter(id => !throwBlocked(id, gameState.coach)).map(id => { const c = EXERCISE_CATALOG.find(x => x.id === id); return c ? <span key={id} className={`px-2 py-0.5 rounded-md border ${missing.includes(id) ? 'border-slate-700 text-slate-300' : 'border-emerald-500/40 text-emerald-300'}`}>{c.name}</span> : null; })}
           </div>
           <p className="text-xs text-slate-300">{perf.perWeek > 0 ? `${perf.perWeek} séance${perf.perWeek > 1 ? 's' : ''} par semaine commence${perf.perWeek > 1 ? 'nt' : ''} par ces sauts, quand tu es frais.` : 'Ces exercices entrent dans tes séances habituelles.'}{perf.style ? ` Conseil : de temps en temps, une séance « ${STYLE_LABEL[perf.style]} » (Façon de travailler).` : ''}</p>
           {!missing.length && (perf.perWeek === 0 || per >= perf.perWeek)

@@ -4,7 +4,7 @@ import { getExperience } from './experience';
 import { dayTypeOf, themeLabel } from './dayTheme';
 import { COACH_ARENAS, COACH_TYPES, coachDaysBetween, coachIsCompound, coachRealEntries, coachRound, coachStep, getCoachSettings } from './settings';
 import { coachSuggestExercises } from './suggest';
-import { coachOn, coachableQuests, doableAtHome, isHomeDay, placeOf } from './equipment';
+import { FAST_PULL, coachOn, coachableQuests, doableAtHome, isHomeDay, placeOf, throwsOff } from './equipment';
 import { allGoals, focusQuestIds, muscleGoalArenas, packQuestIds } from './goals';
 import { sportArmIds, sportPerf } from '../data/sportPerf';
 import { sportCovered } from './sportLoad';
@@ -177,7 +177,7 @@ function armPrograms(state, coach, iso) {
     const ids = g.gesture ? g.gesture.ids || [] : sportArmIds(sport);
     const list = (state.quests || []).filter(q => q.type === 'strength' && ids.includes(q.catalogId) && !q.paused && q.goalMode !== 'free_mode' && (!home || doableAtHome(q, coach)))
       .sort((a, b) => last(a).localeCompare(last(b)) || ids.indexOf(a.catalogId) - ids.indexOf(b.catalogId));
-    return { label: g.gesture ? g.gesture.label : (sportPerf(sport).arm || {}).label, custom: !!g.gesture, throws: list.filter(q => /^ply_/.test(q.catalogId)), strength: list.filter(q => !/^ply_/.test(q.catalogId)) };
+    return { label: g.gesture ? g.gesture.label : (sportPerf(sport).arm || {}).label, custom: !!g.gesture, throws: list.filter(q => /^ply_/.test(q.catalogId) && !throwsOff(coach)), strength: list.filter(q => !/^ply_/.test(q.catalogId)) };
   }).filter(p => p.throws.length || p.strength.length);
 }
 
@@ -202,6 +202,11 @@ function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
   const programs = armPrograms(state, coach, di.iso).filter(p => p.custom || upperDay)
     .map(p => ({ ...p, strength: p.strength.filter(armOk), throws: p.throws.filter(q => (p.custom ? armHere(q) : true)) }))
     .filter(p => p.strength.length || p.throws.length);
+  const matchNext = (coach.matchDates || []).some(d => coachDaysBetween(di.iso, d) === 1);
+  // 5.5 : pas de lancer possible dans la salle → le pull-over poulie bras tendus, léger et rapide, prend sa place (en premier, frais)
+  const fastQ = throwsOff(coach) && !matchNext && !eff.deload
+    ? programs.filter(p => !p.custom).flatMap(p => p.strength).find(q => q.catalogId === FAST_PULL && !focusQ.includes(q)) || null : null;
+  if (fastQ) { programs.forEach(p => { p.strength = p.strength.filter(q => q.id !== fastQ.id); p.throws = p.custom ? p.throws : [fastQ]; }); quests = quests.filter(q => q.id !== fastQ.id); }
   // élastique ou poulie : le même geste une seule fois par séance
   const sameMove = q => String(q.catalogId).replace(/_(band|cable)_/, '_');
   const armIn = [];
@@ -217,7 +222,7 @@ function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
     });
   }
   // un lancer, pas la veille d'un match (la personne peut toujours l'ajouter)
-  const throwQ = (coach.matchDates || []).some(d => coachDaysBetween(di.iso, d) === 1) ? null
+  const throwQ = matchNext ? null
     : programs.flatMap(p => p.throws)[0] || null;
   // 4.65 : programme d'un objectif (sport, souplesse, santé) : 2 de ses exercices par séance au plus, les moins récents d'abord,
   // là où ils ont leur place ; ils peuvent être retirés pour tenir la durée (pas comme l'exercice d'un objectif chiffré)
@@ -264,7 +269,8 @@ function coachAssemble(state, quests, di, opts, notes, allowedArenas) {
   const slot = coachSlotFor(coach, di.iso);
   const target = coachTargetMinutes(coach, di.iso, opts);
   if (slot && slot.min > 0) notes.push(`Créneau de salle : ${slot.start}–${slot.end} (${slot.min} min)${target && target < (Number(coach.sessionMinutes) || 0) ? ` : séance adaptée à ${target} min.` : target && target <= slot.min - 10 ? `. Ta durée de séance voulue est réglée sur ${target} min : pour utiliser tout ton créneau, change-la dans les réglages du coach.` : '.'}`);
-  const lancer = throwQ ? capPlyoBlock([computeExerciseTarget(throwQ, { ...profileOpts(state, di.iso), today: di.iso, deload: eff.deload })], 40)[0] : null;
+  const throwT = throwQ ? computeExerciseTarget(throwQ, { ...profileOpts(state, di.iso), today: di.iso, deload: eff.deload }) : null;
+  const lancer = !throwT ? null : throwQ === fastQ ? { ...throwT, fast: true } : capPlyoBlock([throwT], 40)[0];
   exercises = coachFitDuration(state, exercises, di, { ...eff, focus, keep: armSet, extraMin: lancer ? exerciseMinutes(lancer) : 0 }, target, notes);
   const short = notes.findIndex(n => /^Séance ajustée à ta durée/.test(n));
   if (short >= 0 && notes.some(n => /durée de séance voulue est réglée/.test(n))) notes.splice(short, 1); // déjà dit avec le créneau

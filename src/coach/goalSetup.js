@@ -8,7 +8,7 @@ import { sportInfo } from '../data/sports';
 import { sportArmIds, sportPerf } from '../data/sportPerf';
 import { fineGroupOf } from '../data/muscles';
 import { makeQuestFromCatalog } from '../lib/questFactory';
-import { doable } from './equipment';
+import { FAST_PULL, doable } from './equipment';
 import { MAX_EXTRA_GOALS, allGoals, extraGoals, sameGoal } from './goals';
 
 const cat = id => EXERCISE_CATALOG.find(c => c.id === id);
@@ -107,6 +107,19 @@ export function startArm(state, sport, today) {
     else coach.goals = [...(coach.goals || []).filter(g => !sameGoal(g, goal)), goal];
   }
   return { ...state, quests, coach };
+}
+
+/**
+ * 5.5 : lancers possibles ou non dans la salle. « Non » : si la personne travaille un geste de sport dont le programme contient le
+ * pull-over poulie (volley), il est ajouté d'office à ses exercices pour prendre la place du lancer (rien en double).
+ */
+export function setThrows(state, ok, today) {
+  const coach = { ...(state.coach || {}), throwsOk: !!ok };
+  const next = { ...state, coach };
+  const wants = !ok && allGoals(coach).some(g => g.kind === 'sport' && !g.gesture && sportArmIds(g.sport || coach.sport).includes(FAST_PULL));
+  const c = cat(FAST_PULL);
+  if (!wants || !c || !doable(c, coach) || (state.quests || []).some(q => q.catalogId === FAST_PULL)) return next;
+  return { ...next, quests: [...(state.quests || []), makeQuestFromCatalog(c, next, today, 'ajouté pour remplacer le lancer').quest] };
 }
 
 /** Objectif en plus qui serait remplacé par un nouveau (déjà MAX_EXTRA_GOALS) : dit à la personne AVANT d'appliquer. */

@@ -23,8 +23,8 @@ export function DayThemePicker({ coach, date, today, updateCoach, gameState = nu
       // pliométrie choisie sans exercice de sauts : on ajoute ceux du sport (ou le programme général)
       setGameState(prev => {
         const have = new Set((prev.quests || []).map(q => q.catalogId));
-        const ids = plyoPackFor(prev.coach && prev.coach.sport).filter(x => /^ply_/.test(x));
-        const list = (ids.length ? ids : plyoPackFor(null)).filter(x => !have.has(x));
+        const ids = plyoPackFor(prev.coach && prev.coach.sport, prev.coach).filter(x => /^ply_/.test(x));
+        const list = (ids.length ? ids : plyoPackFor(null, prev.coach)).filter(x => !have.has(x));
         const fresh = list.map(x => EXERCISE_CATALOG.find(c => c.id === x)).filter(Boolean).map(c => makeQuestFromCatalog(c, prev, today, 'pliométrie').quest);
         return { ...prev, quests: [...prev.quests, ...fresh], coach: { ...prev.coach, dayStyles: next } };
       });

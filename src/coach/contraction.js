@@ -9,6 +9,7 @@
 import { fullName } from '../data/shortNames';
 import { EXERCISE_CATALOG } from '../data/catalog';
 import { SPORT_PERF, sportPerf } from '../data/sportPerf';
+import { throwBlocked } from './equipment';
 
 export const CONTRACTION_MODES = [
   { id: 'concentric', label: 'Concentrique', short: 'Le muscle se raccourcit en déplaçant la charge : la montée d’un curl, la poussée d’un développé.' },
@@ -63,7 +64,8 @@ export const isLegPlyo = q => isPlyo(q) && !UPPER_PLYO.has(q.catalogId);
  */
 export const PERF_SPORTS = Object.keys(SPORT_PERF).filter(id => id !== 'autre');
 export const perfSport = id => (SPORT_PERF[id] ? id : null);
-export const plyoPackFor = sport => sportPerf(sport).pack;
+/** `coach` : sans les lancers si la personne a dit que ce n'est pas possible dans sa salle (5.5). */
+export const plyoPackFor = (sport, coach = null) => sportPerf(sport).pack.filter(id => !throwBlocked(id, coach));
 
 /**
  * Nombre de contacts au sol par séance : repère courant des guides d'entraînement (pas une étude) :
@@ -73,7 +75,7 @@ export const plyoContacts = level => (level === 'advanced' || level === 'expert'
 
 /** Exercices de pliométrie que la personne suit (non mis en pause), les jambes seulement si elles peuvent travailler ce jour-là. */
 export function plyoQuests(state, legsOk = true) {
-  return ((state && state.quests) || []).filter(q => q.type === 'strength' && isPlyo(q) && !q.paused && q.goalMode !== 'free_mode' && (legsOk || !isLegPlyo(q)));
+  return ((state && state.quests) || []).filter(q => q.type === 'strength' && isPlyo(q) && !throwBlocked(q.catalogId, state.coach) && !q.paused && q.goalMode !== 'free_mode' && (legsOk || !isLegPlyo(q)));
 }
 
 /**
@@ -223,5 +225,5 @@ export function plyoWeekDays(coach, planned, info, types = {}) {
 /** Exercices du programme d'un sport pas encore suivis (identifiants du catalogue). */
 export function missingPlyo(state, sport) {
   const have = new Set(((state && state.quests) || []).map(q => q.catalogId));
-  return plyoPackFor(sport).filter(id => !have.has(id) && EXERCISE_CATALOG.some(c => c.id === id));
+  return plyoPackFor(sport, state && state.coach).filter(id => !have.has(id) && EXERCISE_CATALOG.some(c => c.id === id));
 }

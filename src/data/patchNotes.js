@@ -2,6 +2,16 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '5.5',
+    date: '2027-01-01',
+    title: 'Lancers de ballon : oui ou non',
+    items: [
+      'Nouveau réglage dans Coach → Réglages → Où tu t’entraînes : « Lancers de ballon possibles ». Mets « Non » si ça fait trop de bruit ou gêne les autres dans ta salle.',
+      'Sur « Non », le coach ne propose plus de lancers. Au volley, un pull-over à la poulie, léger et très rapide, prend la place du lancer en début de séance.',
+      'Tes exercices de lancer restent dans ta liste : tu peux toujours en mettre un toi-même. Le coach IA peut aussi changer ce réglage.',
+    ],
+  },
+  {
     version: '5.4',
     date: '2027-01-01',
     title: 'Exercices à la poulie redessinés',

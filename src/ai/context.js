@@ -18,7 +18,7 @@ import { longTermText } from '../coach/longTerm';
 import { coachBuildCustomSession } from '../coach/sessions';
 import { planDuo } from '../coach/duo';
 import { machineText } from '../data/machines';
-import { equipmentLine } from '../coach/equipment';
+import { equipmentLine, throwBlocked, throwsOff } from '../coach/equipment';
 import { painsLine } from '../coach/pains';
 import { cardioLine } from '../coach/cardio';
 import { analyzeProgram } from '../coach/program';
@@ -125,7 +125,7 @@ export function coachContext(state, today, { overview } = {}) {
   { const pq = (state.quests || []).filter(q => q.type === 'strength' && isPlyo(q)).map(q => q.name); lines.push(`Pliométrie : ${plyoPerWeek(c)} séance(s) avec des sauts par semaine${pq.length ? `, exercices de sauts suivis : ${pq.join(', ')}` : ', aucun exercice de sauts suivi'}.`); const pf = sportPerf(c.sport); lines.push(`Programme de performance du sport de la personne (action plyo) : vise ${pf.focus} ; ${pf.perWeek} séance(s) de sauts conseillée(s) par semaine${pf.style ? ` ; séances « ${pf.style} » de temps en temps` : ''} ; études : ${pf.sources.map(x => x.ref.split(' (')[0]).join(', ')}.`); }
   { const arm = sportPerf(c.sport).arm; if (arm) {
     const have = id => (state.quests || []).find(q => q.catalogId === id);
-    lines.push(`Exercices PRIORITAIRES du ${arm.label} (${c.sport} : ${arm.what}), les plus utiles d’abord : ${arm.ids.map(id => { const q = have(id); const m = EXERCISE_CATALOG.find(x => x.id === id); return m ? `${m.name} (${q ? `suivi, questId ${q.id}` : `pas encore suivi, catalogId ${id}`})` : ''; }).filter(Boolean).join(' ; ')}. ${armOn(state, c.sport) ? 'Priorité DÉJÀ en place : l’appli met 1 lancer et 2 de ces exercices dans chaque séance haut du corps ou corps entier.' : 'Priorité pas encore en place : main_goal {"kind":"sport"} l’installe.'}`);
+    lines.push(`Exercices PRIORITAIRES du ${arm.label} (${c.sport} : ${arm.what}), les plus utiles d’abord : ${arm.ids.filter(id => !throwBlocked(id, c)).map(id => { const q = have(id); const m = EXERCISE_CATALOG.find(x => x.id === id); return m ? `${m.name} (${q ? `suivi, questId ${q.id}` : `pas encore suivi, catalogId ${id}`})` : ''; }).filter(Boolean).join(' ; ')}. ${armOn(state, c.sport) ? `Priorité DÉJÀ en place : l’appli met ${throwsOff(c) ? 'le pull-over poulie bras tendus, léger et rapide (LANCERS PAS POSSIBLES dans sa salle : n’en propose aucun, sauf si la personne en demande un)' : '1 lancer'} et 2 de ces exercices dans chaque séance haut du corps ou corps entier.` : 'Priorité pas encore en place : main_goal {"kind":"sport"} l’installe.'}`);
   } }
   lines.push(equipmentLine(state));
   if (painsLine(state)) lines.push(painsLine(state));

@@ -17,7 +17,7 @@ export function CoachPlyo({ gameState, setGameState }) {
   const coach = getCoachSettings(gameState);
   const per = plyoPerWeek(coach);
   const sport = perfSport(coach.sport);
-  const pack = plyoPackFor(sport);
+  const pack = plyoPackFor(sport, coach);
   const missing = missingPlyo(gameState, sport);
   const setPer = n => setGameState(prev => ({ ...prev, coach: { ...prev.coach, plyo: { ...((prev.coach && prev.coach.plyo) || {}), perWeek: n } } }));
   const add = ids => setGameState(prev => {

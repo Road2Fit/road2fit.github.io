@@ -16,8 +16,17 @@ import { profileOpts } from './profiles';
 import { entriesBeforeMethods, knowsExercise, knownMethods, priorityArenas } from './experience';
 import { getCoachSettings } from './settings';
 import { focusQuestIds, goalFor, methodKind, muscleGoalArenas, powerGoal } from './goals';
+import { coachRound } from './settings';
+
+/** Pull-over rapide : 3 séries au moins, 7 reps (la forme explosive enlève 3 reps et 10 % de charge), environ 70 % de la charge habituelle. */
+const fastPull = e => {
+  if (e.manualSets || e.repsFixed) return e;
+  const sets = Math.max(3, Math.min(4, e.sets));
+  return { ...e, sets, targetReps: Array(sets).fill(10), load: e.load > 0 ? coachRound(e.load * 0.78, 2.5) : e.load };
+};
 
 export const METHOD_WHY = {
+  fast: 'À la place du lancer de ballon, pas possible dans ta salle : même geste, bras tendus, avec une charge légère. Tire le plus vite possible, freine au retour, et arrête dès que ça ralentit.',
   straight: 'Séries classiques : la base la plus étudiée, efficace pour tout.',
   iso_pause: 'Pause isométrique : l’effort dure plus longtemps à l’angle travaillé ; la force gagnée en isométrique est surtout gagnée autour de cet angle (Lum et Barbosa 2019).',
   iso_hold: 'Tenue isométrique : gains de force et de muscle à toutes les intensités, plus de muscle quand la position est étirée (revue Oranchuk 2019).',
@@ -119,6 +128,8 @@ export function applyMethods(state, exercises, { iso, deload = false, minutes = 
     if (q.coachMethod === 'custom') {
       if (Array.isArray(q.coachCustom) && q.coachCustom.length) return withMethod({ ...ex, custom: q.coachCustom }, 'custom', 'Ta forme personnalisée : le coach la reprend à chaque séance, avec des charges qui suivent ta progression.');
     } else if (q.coachMethod && q.coachMethod !== 'auto') return withMethod(ex, q.coachMethod, 'Forme de séries choisie par toi (Ajuster).');
+    // 5.5 : pull-over qui remplace le lancer : léger et rapide (séries et reps choisies par la personne gardées)
+    if (e.fast && methodFits('explosive', ex)) return withMethod(fastPull(ex), 'explosive', METHOD_WHY.fast);
     // sauts et lancers : toujours en pliométrie (peu de reps, repos complet)
     if (isPlyo(q) || isPlyo(e)) return withMethod(ex, 'plyo', METHOD_WHY.plyo);
     // haltérophilie, épreuves HYROX, figures, condition physique : séries simples, la forme propre de l'exercice (repScheme.js)
