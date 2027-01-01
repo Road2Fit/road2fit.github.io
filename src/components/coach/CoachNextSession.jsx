@@ -45,7 +45,7 @@ export function CoachNextSession({
     <div className="flex flex-wrap items-center gap-2 text-xs">
       <input type="date" aria-label="Jour de la séance" data-testid="plan-date" min={today} value={(plan ? plan.date : shownDate) || today}
         onChange={e => { const d = e.target.value; if (!d || d < today) return; if (!plan) startCustom(); planDate(d); }} className="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white" />
-      {planDayInfo && planDayInfo.isMatch && <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold">match</span>}
+      {planDayInfo && planDayInfo.isMatch && <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold">compétition</span>}
       {planDayInfo && planDayInfo.isVolley && <span className="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/40 font-bold">{planDayInfo.sport.icon} {planDayInfo.sport.label}</span>}
     </div>
   );
@@ -87,7 +87,7 @@ export function CoachNextSession({
       )}
       {ov.hasExercises && !first && !plan && (
         <p className="text-sm text-slate-300">
-          Aucun créneau libre dans les deux prochaines semaines avec tes contraintes ({sportInfo(coach.sport).label}, matchs). Tu peux quand même choisir un jour toi-même ou lancer une séance maintenant.
+          Aucun créneau libre dans les deux prochaines semaines avec tes contraintes ({sportInfo(coach.sport).label}, compétitions). Tu peux quand même choisir un jour toi-même ou lancer une séance maintenant.
         </p>
       )}
 

@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import { describe, expect, it } from 'vitest';
 import { coachDayAdvice } from '../coach/advice';
 import { coachDayInfo } from '../coach/planning';
@@ -53,5 +55,16 @@ describe('sport régulier adapté', () => {
     expect([fixed.mainGoal.text, ...fixed.goals.map(g => g.text)]).toEqual(['Progresser au volley', 'Progresser en escalade', 'Poids : 80 kg']);
     expect(fixSportGoalTexts(fixed)).toBe(fixed);
     expect(fixSportGoalTexts({ sport: '' })).toEqual({ sport: '' });
+  });
+});
+
+// 5.3.2 (Gabin : tous les sports n'ont pas de matchs) : on affiche « compétition »
+describe('« compétition » au lieu de « match »', () => {
+  it('aucun texte affiché du coach ne dit « match »', () => {
+    const files = ['src/coach', 'src/components/coach', 'src/modals'].flatMap(d => fs.readdirSync(d).filter(f => /\.jsx?$/.test(f) && !/\.test\.js$/.test(f)).map(f => path.join(d, f)));
+    const bad = files.flatMap(f => fs.readFileSync(f, 'utf8').split(/\r?\n/)
+      .map(l => l.replace(/^\s*(\/\/|\*|\/\*).*$/, '').replace(/\/\/ .*$/, '').replace(/\{\/\*.*?\*\/\}/g, '').replace(/'match'/g, ''))
+      .filter(l => /(\b(un|de|des|les|tes|jour|jours|plusieurs|aucun|pas de) matchs?\b|\bMatchs?\b|\bmatch (demain|dans|à))/.test(l)).map(l => `${f} : ${l.trim().slice(0, 120)}`));
+    expect(bad).toEqual([]);
   });
 });

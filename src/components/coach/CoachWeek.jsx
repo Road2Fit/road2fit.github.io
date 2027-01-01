@@ -80,7 +80,7 @@ export function CoachWeek({ coach = {}, cardioWeeks = [], dayShort, first, ov, p
     <div className="mt-3 space-y-3">
       {shown && (() => {
         const g = gymOf(shown);
-        const sp = shown.sportKind === 'match' ? 'Match' : shown.sportKind ? sport.cap : '';
+        const sp = shown.sportKind === 'match' ? 'Compétition' : shown.sportKind ? sport.cap : '';
         const cd = cardioOf(shown.iso);
         const ex = g && !g.done ? exercisesOf(shown) : null;
         const min = g && !g.done ? gymMin(shown) : 0;
@@ -133,7 +133,7 @@ export function CoachWeek({ coach = {}, cardioWeeks = [], dayShort, first, ov, p
         <div key={w.weekStart}>
           <p className="text-xs text-slate-400 mb-1.5">
             Semaine du {w.weekStart.slice(8, 10)}/{w.weekStart.slice(5, 7)}
-            {w.matchInWeek ? ' · match' : ''}
+            {w.matchInWeek ? ' · compétition' : ''}
             {w.shortfall > 0 ? ` · ${w.shortfall} séance(s) à reporter (${w.split ? 'pas assez de jours de salle libres' : 'pas assez de jours libres espacés de 48 h'})` : ''}
           </p>
           <div className={`week-road ${wi ? 'week-road-s' : ''}`} data-testid="week-road">
@@ -152,7 +152,7 @@ export function CoachWeek({ coach = {}, cardioWeeks = [], dayShort, first, ov, p
             })()}
             {w.days.map((d, i) => {
               const g = gymOf(d);
-              const sp = d.sportKind === 'match' ? { icon: '🏆', label: 'Match' } : d.sportKind ? { icon: sport.icon, label: sport.cap } : null;
+              const sp = d.sportKind === 'match' ? { icon: '🏆', label: 'Compétition' } : d.sportKind ? { icon: sport.icon, label: sport.cap } : null;
               const cd = cardioOf(d.iso);
               const canEdit = d.iso >= today && !!updateCoach;
               const parts = partsOf(d, g, sp, cd);

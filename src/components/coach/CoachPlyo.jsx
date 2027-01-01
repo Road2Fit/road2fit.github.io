@@ -37,7 +37,7 @@ export function CoachPlyo({ gameState, setGameState }) {
               className={`tap-free w-10 py-1.5 rounded-lg text-sm font-black border ${per === n ? 'bg-pink-600 border-pink-400 text-white' : 'bg-slate-900 border-slate-700 text-slate-300'}`}>{n}</button>
           ))}
         </div>
-        <p className="text-[11px] text-slate-400">Les sauts se font en début de séance, les jours où tes jambes peuvent travailler{coach.sport ? ' (jamais la veille d’un match)' : ''}, avec au moins un jour d’écart.</p>
+        <p className="text-[11px] text-slate-400">Les sauts se font en début de séance, les jours où tes jambes peuvent travailler{coach.sport ? ' (jamais la veille d’une compétition)' : ''}, avec au moins un jour d’écart.</p>
       </div>
       <div className="flex flex-wrap gap-1.5 text-xs" data-testid="plyo-pack">
         {pack.map(id => {

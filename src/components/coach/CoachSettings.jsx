@@ -16,7 +16,7 @@ export function CoachSettings({
   const sp = sportInfo(coach.sport);
   return (
     <section className={card}>
-      <h3 className="font-black text-white"><Art name="gear" />Réglages & calendrier des matchs</h3>
+      <h3 className="font-black text-white"><Art name="gear" />Réglages & calendrier des compétitions</h3>
       <div className="space-y-2 text-xs">
         <p className="text-slate-300 font-bold">Organisation des séances</p>
         <div className="flex flex-wrap gap-2" data-testid="split-modes">
@@ -153,13 +153,13 @@ export function CoachSettings({
         </div>
       </div>
       <div className="space-y-2">
-        <p className="text-xs text-slate-300 font-bold"><Art name="trophy" />Jours de match</p>
+        <p className="text-xs text-slate-300 font-bold"><Art name="trophy" />Jours de compétition</p>
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <input type="date" value={matchInput} min={today} onChange={e => setMatchInput(e.target.value)} className="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-white" />
           <button disabled={!matchInput} onClick={() => { addMatches([matchInput]); setMatchInput(''); }} className="px-3 py-1.5 rounded-lg bg-amber-500 disabled:bg-slate-800 disabled:text-slate-400 text-slate-950 font-black">Ajouter</button>
         </div>
         <details className="text-xs">
-          <summary className="cursor-pointer text-slate-400 font-bold">Ajouter plusieurs matchs d’un coup</summary>
+          <summary className="cursor-pointer text-slate-400 font-bold">Ajouter plusieurs compétitions d’un coup</summary>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <span className="text-slate-400">Tous les</span>
             <select value={serie.dow} onChange={e => setSerie({ ...serie, dow: e.target.value })} className="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-white">
@@ -173,7 +173,7 @@ export function CoachSettings({
           </div>
         </details>
         {matchList.length === 0 ? (
-          <p className="text-xs text-slate-500">Aucun match à venir enregistré.</p>
+          <p className="text-xs text-slate-500">Aucune compétition à venir enregistrée.</p>
         ) : (
           <>
             <div className="flex flex-wrap gap-1.5">
@@ -184,8 +184,8 @@ export function CoachSettings({
               ))}
             </div>
             <div className="flex items-center justify-between text-xs text-slate-500">
-              <span>{matchList.length} match(s) à venir. Touche une date pour la retirer.</span>
-              <button onClick={() => { if (window.confirm('Retirer tous les matchs à venir ?')) updateCoach({ matchDates: (coach.matchDates || []).filter(d => d < today) }); }} className="text-rose-300 font-bold">Tout effacer</button>
+              <span>{matchList.length} compétition{matchList.length > 1 ? 's' : ''} à venir. Touche une date pour la retirer.</span>
+              <button onClick={() => { if (window.confirm('Retirer toutes les compétitions à venir ?')) updateCoach({ matchDates: (coach.matchDates || []).filter(d => d < today) }); }} className="text-rose-300 font-bold">Tout effacer</button>
             </div>
           </>
         )}

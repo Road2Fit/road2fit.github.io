@@ -2,6 +2,15 @@
 // ce qui change pour la personne qui utilise l'appli, pas le détail technique. `version` doit être unique.
 export const PATCH_NOTES = [
   {
+    version: '5.3.2',
+    date: '2027-01-01',
+    title: '« Compétition » au lieu de « match »',
+    items: [
+      'Le coach parle maintenant de « compétition » partout : réglages, semaine, conseils et avis. Ça convient à tous les sports, pas seulement à ceux qui ont des matchs.',
+      'Tes dates déjà enregistrées ne changent pas.',
+    ],
+  },
+  {
     version: '5.3.1',
     date: '2027-01-01',
     title: 'Tirage et poussée équilibrés d’office',

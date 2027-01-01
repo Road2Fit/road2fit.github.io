@@ -121,7 +121,7 @@ export function QuickCardioModal({
           </div>
 
           <input
-            type="text" placeholder="Note (ex : match du jeudi, sortie du dimanche…)" value={quickCardioNote} onChange={e => setQuickCardioNote(e.target.value)}
+            type="text" placeholder="Note (ex : compétition du jeudi, sortie du dimanche…)" value={quickCardioNote} onChange={e => setQuickCardioNote(e.target.value)}
             className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"
           />
 

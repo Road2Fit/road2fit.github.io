@@ -30,10 +30,10 @@ export function coachDayInfo(iso, coach) {
   const afterMatch = matches.has(prev1);
   const legsOk = !isVolley && !isMatch && !volleyNext && !matchSoon && !afterMatch;
   let legsWhy = '';
-  if (isVolley || isMatch) legsWhy = isMatch ? 'jour de match' : `jour ${sp.de}`;
-  else if (matches.has(next1)) legsWhy = 'match demain';
-  else if (matchSoon) legsWhy = 'match dans 2 jours';
-  else if (afterMatch) legsWhy = 'lendemain de match';
+  if (isVolley || isMatch) legsWhy = isMatch ? 'jour de compétition' : `jour ${sp.de}`;
+  else if (matches.has(next1)) legsWhy = 'compétition demain';
+  else if (matchSoon) legsWhy = 'compétition dans 2 jours';
+  else if (afterMatch) legsWhy = 'lendemain de compétition';
   else if (volleyNext) legsWhy = `${sp.label} demain`;
   return { iso, dow, sport: sp, isVolley, isMatch, blocked: isVolley || isMatch, legsOk, legsWhy };
 }

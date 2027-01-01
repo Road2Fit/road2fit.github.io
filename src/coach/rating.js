@@ -36,12 +36,12 @@ export function coachRateSession(state, session, today = getTodayISODate()) {
   const maxDay = session.style === 'max'; // test de max : peu de séries et peu d'exercices, c'est voulu
 
   // 1. Jour choisi
-  if (di.isMatch) add(3, 'bad', 'Tu as placé la séance un jour de match.', 'Choisis un autre jour : la veille et le lendemain d’un match sont aussi à éviter pour les jambes.');
+  if (di.isMatch) add(3, 'bad', 'Tu as placé la séance un jour de compétition.', 'Choisis un autre jour : la veille et le lendemain d’une compétition sont aussi à éviter pour les jambes.');
   else if (di.isVolley) add(1, 'warn', `Ce jour-là est un jour ${di.sport.de} : séance de muscu + ${di.sport.label} = fatigue cumulée.`, `Fais-la plutôt un jour sans ${di.sport.label}, ou réduis le volume (4 à 5 exercices).`);
-  else ok(`Le jour choisi est libre ${di.sport.de} et de match.`);
+  else ok(`Le jour choisi est libre ${di.sport.de} et de compétition.`);
   if (legSets > 0 && !di.legsOk) add(3, 'bad', `Il y a des jambes (${legSets} séries) alors que ce n’est pas le bon moment (${di.legsWhy}).`, `Retire les exercices de jambes ou déplace la séance : des jambes fatiguées gênent ${di.sport.poss} et augmentent le risque de blessure.`);
-  else if (legSets > 0) ok(`Les jambes sont compatibles avec ton calendrier ${di.sport.de} et de match.`);
-  if (wk.matchInWeek && totalSets(ex.filter(e => isLegArena(e.arena))) > MATCH_LEG_SETS) add(1, 'warn', 'Semaine de match : beaucoup de séries de jambes.', 'Limite-toi à environ 6 séries de jambes cette semaine-là.');
+  else if (legSets > 0) ok(`Les jambes sont compatibles avec ton calendrier ${di.sport.de} et de compétition.`);
+  if (wk.matchInWeek && totalSets(ex.filter(e => isLegArena(e.arena))) > MATCH_LEG_SETS) add(1, 'warn', 'Semaine de compétition : beaucoup de séries de jambes.', 'Limite-toi à environ 6 séries de jambes cette semaine-là.');
 
   // 2. Récupération
   const before = entries.map(e => e.date).filter(d => d < iso).sort();
